@@ -7,6 +7,7 @@ import { Stethoscope, ShieldCheck, Upload, Loader2, Trash2, UserRound } from 'lu
 import { signUpUser, postJson, SPECIALIZATIONS } from '../_lib'
 import { CountrySelect } from '../../../components/country-select'
 import { StateSelect } from '../../../components/state-select'
+import { DistrictSelect } from '../../../components/district-select'
 import { PhoneInput } from '../../../components/phone-input'
 import { rememberCountry } from '../../../lib/detect-country'
 import { FaqAccordion } from '../../../components/seo/FaqAccordion'
@@ -215,14 +216,14 @@ export default function DoctorRegisterPage() {
             <Field label="Experience (years)">
               <input type="number" min={0} value={form.experienceYears} onChange={(e) => setForm({ ...form, experienceYears: e.target.value })} className="input" placeholder="e.g. 8" />
             </Field>
-            <Field label={<>City / district <span className="text-rose-600">*</span></>}>
-              <input value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })} required placeholder="e.g. Ernakulam, Mumbai, Dubai" className="input" />
+            <Field label="Country">
+              <CountrySelect value={form.country} onChange={(c) => setForm({ ...form, country: c, state: '', district: '' })} />
             </Field>
             <Field label="State / region">
-              <StateSelect country={form.country} value={form.state} onChange={(s) => setForm({ ...form, state: s })} />
+              <StateSelect country={form.country} value={form.state} onChange={(s) => setForm({ ...form, state: s, district: '' })} />
             </Field>
-            <Field label="Country">
-              <CountrySelect value={form.country} onChange={(c) => setForm({ ...form, country: c, state: '' })} />
+            <Field label={<>City / district <span className="text-rose-600">*</span></>}>
+              <DistrictSelect country={form.country} state={form.state} value={form.district} onChange={(d) => setForm({ ...form, district: d })} />
             </Field>
           </div>
 
