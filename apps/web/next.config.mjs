@@ -63,12 +63,22 @@ export default {
       // Old /news/* CMS: current news lives under /articles + /articles/[id].
       { source: '/news',                     destination: '/articles',    permanent: true },
       { source: '/news/:path*',              destination: '/articles',    permanent: true },
-      // Old doctor CUIDs starting with 'cmp' (from a previous DB) — safe to
-      // blackhole because current live doctors use 'cmq' and 'cmr' prefixes.
-      // Verified before adding to avoid killing live profiles.
-      { source: '/doctors/:id(cmp.*)',       destination: '/doctors',     permanent: true },
+      // REMOVED 2026-07-25 — the assumption that only cmq/cmr prefixes were
+      // live was wrong. Prod DB has 14 doctors with 'cmp*' CUIDs (all live
+      // signups), and this rule was blackholing every direct link to their
+      // profile — WhatsApp share links, Google results, everything landing on
+      // /doctors instead. If truly-legacy 'cmp*' IDs re-appear from an older
+      // DB import, prefer scoping the pattern to that specific ID list rather
+      // than a broad prefix regex.
+      // { source: '/doctors/:id(cmp.*)',    destination: '/doctors',     permanent: true },
       // 2026-07-08 — Screaming Frog audit 404s. Treatment slugs never had
       // dedicated pages; funnel to /panchakarma (the closest current surface).
+      // 2026-07-25 — external site linked /treatments/swarnamritha-prashana
+      // (non-standard spelling of suvarnaprashana). No dedicated treatment
+      // page exists in _data/conditions.ts; closest existing content is the
+      // Lehana Vidhi infant-feeding note which covers suvarnaprashana in
+      // depth. 301 there so search visitors land on real content.
+      { source: '/treatments/swarnamritha-prashana', destination: '/learn/notes/lehana-vidhi-infant-feeding', permanent: true },
       { source: '/treatments/pizhichil',     destination: '/panchakarma', permanent: true },
       { source: '/treatments/panchakarma',   destination: '/panchakarma', permanent: true },
       { source: '/treatments/sirodhara',     destination: '/panchakarma', permanent: true },
