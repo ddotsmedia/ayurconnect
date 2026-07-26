@@ -41,8 +41,8 @@ export function BookingCard({ doctorId, doctorName, specialization }: { doctorId
       {/* Desktop sticky card */}
       <div className="bg-white border border-gray-100 rounded-card shadow-cardLg p-5 lg:sticky lg:top-24 self-start">
         <h2 className="font-serif text-xl text-ink">Consult {doctorName.replace(/^Dr\.?\s*/, 'Dr. ')}</h2>
-        <WhatsAppMessagePicker phone={WA_PHONE} context="doctor" entityName={entityLabel} className="block mt-4">
-          <button type="button" className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-gold-500 hover:bg-gold-600 text-white font-semibold rounded-md text-sm">
+        <WhatsAppMessagePicker phone={WA_PHONE} context="doctor" entityName={entityLabel}>
+          <button type="button" className="mt-4 w-full inline-flex items-center justify-center gap-2 px-4 py-3 bg-gold-500 hover:bg-gold-600 text-white font-semibold rounded-md text-sm">
             <MessageCircle className="w-4 h-4" /> Book via WhatsApp
           </button>
         </WhatsAppMessagePicker>
@@ -69,13 +69,8 @@ export function BookingCard({ doctorId, doctorName, specialization }: { doctorId
       </div>
 
       {/* Mobile fixed bottom bar */}
-      <WhatsAppMessagePicker
-        phone={WA_PHONE}
-        context="doctor"
-        entityName={entityLabel}
-        className="fixed bottom-16 left-0 right-0 z-40 lg:hidden block"
-      >
-        <button type="button" className="w-full bg-gold-500 hover:bg-gold-600 text-white font-semibold flex items-center justify-center gap-2 py-3.5 shadow-cardLg">
+      <WhatsAppMessagePicker phone={WA_PHONE} context="doctor" entityName={entityLabel}>
+        <button type="button" className="fixed bottom-16 left-0 right-0 z-40 lg:hidden w-full bg-gold-500 hover:bg-gold-600 text-white font-semibold flex items-center justify-center gap-2 py-3.5 shadow-cardLg">
           <MessageCircle className="w-5 h-5" /> Book {doctorName.split(' ').slice(0, 2).join(' ')} on WhatsApp
         </button>
       </WhatsAppMessagePicker>

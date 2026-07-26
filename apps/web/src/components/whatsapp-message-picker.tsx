@@ -9,11 +9,19 @@
 //     <button className="…">Message on WhatsApp</button>
 //   </WhatsAppMessagePicker>
 //
-// The passed child is rendered as the trigger; the picker manages its own
-// open state. On "Open WhatsApp" the browser navigates to the wa.me link in
-// a new tab (window.open with 'noopener,noreferrer').
+// The child MUST be a single React element (button/anchor/etc.). We clone it
+// and inject an onClick that opens the modal, composing with any pre-existing
+// onClick on the child so its handler runs first. On "Open WhatsApp" the
+// browser navigates to the wa.me link in a new tab.
+//
+// Design note (2026-07-26): earlier version wrapped the trigger in a
+// <span role="button"> whose onClick called setOpen(true). That produced
+// nested-interactive-elements (button-inside-span-role-button) which
+// silently broke click delivery on some browsers — the trigger appeared
+// to do nothing. cloneElement injects onClick directly onto the real
+// interactive element, avoiding the nesting entirely.
 
-import { useEffect, useRef, useState } from 'react'
+import { Children, cloneElement, isValidElement, useEffect, useRef, useState, type MouseEvent, type ReactElement } from 'react'
 import { MessageCircle, X } from 'lucide-react'
 
 export type WhatsAppMessageContext = 'doctor' | 'hospital'
@@ -25,10 +33,8 @@ type Props = {
   context: WhatsAppMessageContext
   /** Optional entity name — appended to the pre-filled message header. */
   entityName?: string
-  /** Trigger element (usually a button). Clicking it opens the picker. */
-  children: React.ReactNode
-  /** Extra classes on the outer <span> wrapper (keeps layout parity with a link). */
-  className?: string
+  /** Trigger element (single React element — button, anchor, div, etc.). */
+  children: ReactElement<{ onClick?: (e: MouseEvent<HTMLElement>) => void }>
 }
 
 // Cache templates in memory per context so opening the picker multiple times
@@ -45,7 +51,6 @@ export function WhatsAppMessagePicker({
   context,
   entityName,
   children,
-  className,
 }: Props) {
   const [open, setOpen] = useState(false)
   const [templates, setTemplates] = useState<Template[] | null>(
@@ -118,25 +123,33 @@ export function WhatsAppMessagePicker({
     setCustomText('')
   }
 
+  // Validate + clone the trigger. Children.only throws a clear error at dev
+  // time if callers accidentally pass a fragment / text node instead of a
+  // single element.
+  const trigger = Children.only(children)
+  if (!isValidElement(trigger)) {
+    // Defensive: shouldn't happen given the type, but ReactNode is broad.
+    return null
+  }
+
+  const originalOnClick = trigger.props.onClick
+  const triggerWithOpen = cloneElement(trigger, {
+    onClick: (e: MouseEvent<HTMLElement>) => {
+      // Preserve any custom handler the caller wired up (analytics etc.).
+      originalOnClick?.(e)
+      // Prevent default navigation if the trigger happens to be an <a>.
+      if (e.currentTarget.tagName === 'A') e.preventDefault()
+      setOpen(true)
+    },
+  })
+
   return (
     <>
-      <span
-        className={className}
-        onClick={(e) => {
-          // If child is an <a>, prevent default navigation.
-          if ((e.target as HTMLElement).closest('a')) e.preventDefault()
-          setOpen(true)
-        }}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOpen(true) } }}
-      >
-        {children}
-      </span>
+      {triggerWithOpen}
 
       {open && (
         <div
-          className="fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4"
+          className="fixed inset-0 z-[100] bg-black/50 flex items-end sm:items-center justify-center sm:p-4"
           onClick={() => setOpen(false)}
         >
           <div
