@@ -11,7 +11,8 @@ import {
   Users, Mail, Phone, Share2, Flag, ArrowRight,
 } from 'lucide-react'
 import { API_INTERNAL as API } from '../../../lib/server-fetch'
-import { physicianLd, breadcrumbLd, ldGraph, pageMetadata } from '../../../lib/seo'
+import { physicianLd, breadcrumbLd, ldGraph, SITE_URL, DEFAULT_OG_IMAGE, abs, clip } from '../../../lib/seo'
+import type { Metadata } from 'next'
 import { getServerSession } from '../../../lib/auth'
 import { VerificationBadges } from '../../../components/seo/VerificationBadges'
 import { ReviewForm } from '../../../components/review-form'
@@ -77,26 +78,93 @@ function initials(name: string) {
   return name.replace(/^Dr\.?\s*/i, '').split(/\s+/).slice(0, 2).map((s) => s[0]?.toUpperCase()).join('')
 }
 
-export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id: rawId } = await params
+  // Resolve legacy slug → real seed id so the metadata fetch hits the same
+  // record the default export will render (otherwise a slug URL would
+  // trigger the null-fallback even though the page renders fine).
+  const id = LEGACY_SLUG_TO_SEED_ID[rawId] ?? rawId
+  const canonical = `/doctors/${id}`
   const doctor = await fetchDoctor(id)
-  if (!doctor) return { title: 'Doctor not found', robots: { index: false, follow: false } }
+
+  // Fallback when the metadata-context fetch returns null. This used to
+  // emit `title: 'Doctor not found'` + `noindex/nofollow` on EVERY doctor
+  // page (Bug 1 + Bug 2, 2026-07-26 GSC report) because the default export
+  // renders the doctor from its own fetch even when the metadata fetch
+  // races/fails. Give the URL neutral, indexable defaults so the page
+  // itself decides whether it renders or redirects; if the default export
+  // redirects to /doctors (its null-branch behaviour), Google follows the
+  // redirect and the metadata never gets indexed anyway.
+  if (!doctor) {
+    return {
+      title: 'Ayurveda Doctor',
+      description: 'Verified Ayurveda doctor profile on AyurConnect — Kerala\'s free directory of BAMS + MD-Ayurveda practitioners.',
+      alternates: { canonical },
+      openGraph: {
+        type: 'profile',
+        url:  abs(canonical),
+        siteName: 'AyurConnect',
+        title: 'Ayurveda Doctor',
+        description: 'Verified Ayurveda doctor profile on AyurConnect.',
+        images: [{ url: DEFAULT_OG_IMAGE, width: 1200, height: 630, alt: 'AyurConnect' }],
+      },
+    }
+  }
+
+  // ─── Build spec-compliant title / description / OG ─────────────────────
+  // Root layout's title.template adds "| AyurConnect", so return just the
+  // "{name} — {specialization}" part here.
+  const title = `${doctor.name} — ${doctor.specialization}`
   const years = typeof doctor.experienceYears === 'number' && doctor.experienceYears > 0
-    ? `${doctor.experienceYears}yrs`
-    : null
-  // Spec description shape: "{name} — {specialization} | {experience}yrs".
-  // Fall back to profile/bio only when years is unknown so social previews
-  // always lead with the doctor's key claim.
-  const description = years
-    ? `${doctor.name} — ${doctor.specialization} | ${years} experience · ${doctor.district}, Kerala`.slice(0, 160)
-    : (doctor.profile ?? doctor.bio ?? `${doctor.name} — ${doctor.qualification ?? 'BAMS'}, ${doctor.specialization} specialist in ${doctor.district}, Kerala.`).slice(0, 160)
-  return pageMetadata({
-    path:        `/doctors/${doctor.id}`,
-    title:       `${doctor.name} — ${doctor.specialization} in ${doctor.district}`,
+    ? `${doctor.experienceYears} year${doctor.experienceYears === 1 ? '' : 's'} experience`
+    : 'active practice'
+  const qualification = doctor.qualification ?? 'BAMS'
+  const location = [doctor.district, doctor.state ?? 'Kerala'].filter(Boolean).join(', ')
+  const description = clip(
+    `${doctor.name} — ${qualification}, ${doctor.specialization} specialist with ${years} in ${location}. Book a free consultation on AyurConnect.`,
+    160,
+  )
+  const ogImage = doctor.photoUrl ? abs(doctor.photoUrl) : DEFAULT_OG_IMAGE
+
+  return {
+    title,
     description,
-    image:       doctor.photoUrl ?? null,
-    type:        'profile',
-  })
+    alternates: {
+      canonical,
+      languages: { 'en-IN': canonical, 'x-default': canonical },
+    },
+    openGraph: {
+      type: 'profile',
+      url:  abs(canonical),       // canonical doctor URL, not homepage
+      siteName: 'AyurConnect',
+      title: doctor.name,          // doctor's name only, not the full title
+      description,
+      locale: 'en_IN',
+      alternateLocale: ['ml_IN'],
+      images: [{ url: ogImage, width: 1200, height: 630, alt: doctor.name }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      site: '@ayurconnect',
+      title: doctor.name,
+      description,
+      images: [{ url: ogImage, alt: doctor.name }],
+    },
+    // Explicit index: true overrides any inherited noindex. Kept scoped to
+    // approved/public doctors — the /doctors API endpoint already gates
+    // visibility, so anything reaching this point is a public profile.
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-snippet': -1,
+        'max-image-preview': 'large',
+        'max-video-preview': -1,
+      },
+    },
+  }
 }
 
 export default async function DoctorProfilePage({ params }: { params: Promise<{ id: string }> }) {
