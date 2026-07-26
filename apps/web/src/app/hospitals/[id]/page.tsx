@@ -396,9 +396,8 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
                 phone={(h.whatsapp ?? h.contact ?? '')}
                 context="hospital"
                 entityName={h.name}
-                className="mt-2 block w-full"
               >
-                <button type="button" className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#25d366] hover:opacity-90 text-white font-semibold rounded-md text-sm">
+                <button type="button" className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#25d366] hover:opacity-90 text-white font-semibold rounded-md text-sm">
                   <MessageCircle className="w-4 h-4" /> WhatsApp
                 </button>
               </WhatsAppMessagePicker>
