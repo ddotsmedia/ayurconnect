@@ -92,6 +92,8 @@ model User {
   referralsReceived Referral[]    @relation("ReferredUser")
   studyThreads      StudyThread[] @relation("StudyThreadAuthor")
   studyReplies      StudyReply[]  @relation("StudyReplyAuthor")
+  authoredNewsPosts NewsPost[]    @relation("NewsPostAuthor")
+  approvedNewsPosts NewsPost[]    @relation("NewsPostApprover")
 }
 
 // ─── Patient health journal (added 2026-05-10) ────────────────────────────
@@ -2616,4 +2618,35 @@ model WhatsAppMessageTemplate {
   updatedAt DateTime @updatedAt
 
   @@index([context, sortOrder])
+}
+
+// News system — DB-backed replacement for the file-based news-seed.ts feed.
+// status enforces the approval workflow: admins go straight to 'published',
+// doctors go to 'pending_approval' and need an admin to approve/reject. The
+// existing /news public page still reads from news-seed.ts — swapping it to
+// this table is a follow-up task.
+model NewsPost {
+  id               String    @id @default(cuid())
+  title            String    @unique
+  slug             String    @unique
+  excerpt          String
+  content          String    // HTML from TipTap; sanitised on read
+  imageUrl         String?
+  category         String    // 'announcement' | 'industry' | 'event' | 'guide'
+  authorId         String
+  status           String    @default("draft") // 'draft' | 'pending_approval' | 'published' | 'rejected'
+  approvedBy       String?
+  rejectionReason  String?
+  isHighlighted    Boolean   @default(false)
+  viewCount        Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  publishedAt      DateTime?
+
+  author   User @relation("NewsPostAuthor",   fields: [authorId],   references: [id], onDelete: Restrict)
+  approver User? @relation("NewsPostApprover", fields: [approvedBy], references: [id], onDelete: SetNull)
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([category, publishedAt(sort: Desc)])
+  @@index([authorId])
 }

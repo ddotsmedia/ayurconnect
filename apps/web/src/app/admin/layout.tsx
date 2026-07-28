@@ -20,6 +20,7 @@ const NAV: Array<{ href: string; label: string; group?: string }> = [
   { href: '/admin/events',              label: 'Events',              group: 'content' },
   { href: '/admin/articles',                label: 'Articles',           group: 'content' },
   { href: '/admin/articles/categories',     label: 'Article categories', group: 'content' },
+  { href: '/admin/news',          label: 'News',              group: 'content' },
   { href: '/admin/health-tips',   label: 'Health tips',       group: 'content' },
   { href: '/admin/health-videos', label: 'Health videos',     group: 'content' },
   { href: '/admin/testimonials',  label: 'Stories of Healing', group: 'content' },
