@@ -1,7 +1,19 @@
 // Shared SEO helpers — JSON-LD builders, meta-description shaping, canonical URLs.
 // All builders return plain objects safe to JSON.stringify into a <script type="application/ld+json">.
 
-export const SITE_URL = process.env.NEXT_PUBLIC_APP_URL ?? 'https://ayurconnect.com'
+// Defensive guard (2026-07-29): a stray .env.local on VPS or a wrong PM2 env
+// value would otherwise bake `http://localhost:3100` into every canonical +
+// og:url in the production bundle (previously observed via GSC). If we're
+// in a production build and the env still points at localhost, warn and
+// fall through to the hard-coded prod default so the deploy self-heals.
+export const SITE_URL = (() => {
+  const raw = process.env.NEXT_PUBLIC_APP_URL
+  if (process.env.NODE_ENV === 'production' && raw && raw.includes('localhost')) {
+    console.warn(`[seo] Ignoring localhost NEXT_PUBLIC_APP_URL="${raw}" in production build`)
+    return 'https://ayurconnect.com'
+  }
+  return raw ?? 'https://ayurconnect.com'
+})()
 export const SITE_NAME = 'AyurConnect'
 export const SITE_TAGLINE = "Kerala's #1 Ayurveda Platform"
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/opengraph-image`
