@@ -13,7 +13,7 @@ import { ConsultationRequestForm } from './_request-form'
 
 export const metadata = {
   title: 'Online Ayurvedic Consultation UAE — Book Kerala Doctors Online',
-  description: 'Best online ayurvedic consultation in UAE — book verified Kerala Ayurveda doctors via video, audio, or chat. Same-day slots, digital prescriptions, Malayalam · English · Hindi · Arabic. Serving Dubai, Abu Dhabi, Sharjah and globally.',
+  description: "Consult verified Ayurveda doctors online from anywhere. Video & chat consultations with Kerala's top BAMS practitioners on AyurConnect.",
   alternates: { canonical: '/online-consultation' },
   keywords: Array.from(new Set([
     // Priority phrases from the user's catalogue

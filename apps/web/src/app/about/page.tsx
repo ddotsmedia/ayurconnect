@@ -4,7 +4,7 @@ import { ShieldCheck, Users, BookOpen, Stethoscope, Globe, Award, ChevronRight }
 
 export const metadata = {
   title: 'About AyurConnect — Kerala\'s Verified Ayurveda Platform',
-  description: 'Why AyurConnect exists, who we are, how we vet practitioners, and our position on what Ayurveda can and cannot do. Built in Kerala, trusted globally.',
+  description: 'AyurConnect connects patients with verified Ayurveda doctors across Kerala and UAE. CCIM-verified practitioners, NABH-accredited hospitals.',
   alternates: { canonical: '/about' },
 }
 

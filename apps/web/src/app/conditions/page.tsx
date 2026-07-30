@@ -7,7 +7,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs'
 
 export const metadata = {
   title: 'Ayurvedic Treatment by Condition — Kerala + UAE',
-  description: 'Browse Ayurvedic treatment approaches for PCOS, arthritis, diabetes, migraine, IBS, anxiety, psoriasis, back pain. Classical understanding + verified Kerala doctors. Online consultation across UAE and globally.',
+  description: 'Browse 100+ Ayurvedic conditions with symptoms, treatments & home remedies. Find the right Ayurveda doctor for your health concern on AyurConnect.',
   alternates: { canonical: '/conditions' },
   keywords: Array.from(new Set([
     ...AYURVEDA_KEYWORDS.conditions,

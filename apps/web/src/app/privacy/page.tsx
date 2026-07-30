@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
-  description: "How AyurConnect handles your personal information, medical data, and cookies.",
+  description: "Read AyurConnect's privacy policy. Learn how we protect your health data, consultation records, and personal information.",
   alternates: { canonical: '/privacy' },
 }
 
