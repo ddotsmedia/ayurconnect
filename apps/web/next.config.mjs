@@ -9,6 +9,19 @@ export default {
   poweredByHeader: false,
   outputFileTracingRoot: resolve(__dirname, '../..'),
   transpilePackages: ['@ayurconnect/ui'],
+  // Next 15 streams HTML for dynamic pages, which pushes <title> and
+  // <meta name="description"> tags into <body> rather than <head>. On live
+  // ayurconnect.com the description was landing near byte 91,930 —
+  // inside the body — which some crawlers do not read. htmlLimitedBots
+  // tells Next: "for these user agents, block the response until the
+  // metadata is ready and emit it in <head>". `/.*/` is a regex that
+  // matches every user agent, so every request gets the correct behaviour.
+  // Perf cost: a small TTFB increase on the affected pages (metadata
+  // resolution can no longer overlap with data fetch). SEO gain: title +
+  // description reliably land in <head> where every bot expects them.
+  experimental: {
+    htmlLimitedBots: /.*/,
+  },
   async rewrites() {
     return [
       { source: '/api/:path*', destination: 'http://localhost:4100/:path*' },

@@ -1,3 +1,11 @@
+// force-static (2026-08-01): the homepage only uses ISR data fetches
+// (srvFetch + `next: { revalidate: 300|3600 }`) and no dynamic APIs
+// (cookies/headers/searchParams). Marking the route static tells Next
+// to pre-render the shell at build time, so <title> + <meta description>
+// land in <head> instead of streaming into <body>. Data still refreshes
+// via ISR every 5-60 min.
+export const dynamic = 'force-static'
+
 import Link from 'next/link'
 import { DoctorCard, LeafPattern, LogoMark, t, type DoctorCardData } from '@ayurconnect/ui'
 import {
