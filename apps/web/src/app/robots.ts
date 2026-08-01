@@ -29,6 +29,21 @@ const DISALLOW_ALL = [
   // "blocked by robots" reports for URLs that we WANT crawled + indexed.
   // Canonical tags on the target pages strip the query param so Google
   // doesn't index the variants as duplicates.
+
+  // Added 2026-08-01 — GSC reported 1,016+ excluded URLs from faceted
+  // navigation. All these params are filters on list pages; the base
+  // /doctors and /hospitals are the canonical entry points and every
+  // filtered variant carries a canonical link back to base. Blocking
+  // the crawl saves budget for the pages Google should actually index.
+  '/*?*district=',
+  '/*?*specialty=',
+  '/*?*specialization=',   // longer form used in some UI links
+  '/*?*country=',
+  '/*?*city=',
+  '/*?*page=',             // paginated list URLs (?page=2, ?page=3, …)
+  '/*?*q=',                // free-text search on directory + formulary
+  '/*?*category=',
+  '/*?*language=',
 ]
 
 // Heavy/aggressive AI training crawlers — Allow only the ones we explicitly
