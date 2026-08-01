@@ -67,6 +67,10 @@ function TreeMark({ dark = DARK, light = LIGHT }: { dark?: string; light?: strin
 }
 
 // ─── compact mark — for navbar, favicons, small spots ────────────────────
+// aria-label is the accessible name for screen readers; an SVG <title>
+// child would be redundant per WAI-ARIA spec AND caused false positives
+// in `grep '<title>'` audits (looked like duplicate HTML <head> titles).
+// Kept the `title` prop for API compatibility with existing callers.
 export function LogoMark({ className = '', title = 'AyurConnect' }: { className?: string; title?: string }) {
   return (
     <svg
@@ -76,7 +80,6 @@ export function LogoMark({ className = '', title = 'AyurConnect' }: { className?
       aria-label={title}
       className={className}
     >
-      <title>{title}</title>
       <TreeMark />
     </svg>
   )
@@ -114,7 +117,6 @@ export function LogoCircular({ className = '', size = 200 }: { className?: strin
       aria-label="AyurConnect"
       className={className}
     >
-      <title>AyurConnect</title>
       <TreeMark />
       {/* invisible arc that the wordmark text follows */}
       <defs>
