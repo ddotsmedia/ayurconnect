@@ -35,7 +35,11 @@ async function fetchHerbs(): Promise<Herb[]> {
 }
 
 export const metadata = {
-  title: 'Kerala Ayurvedic Herb Database — ആയുർവേദ ഔഷധ സസ്യങ്ങൾ',
+  // Shortened 2026-08-01 — old title + template exceeded SERP width and
+  // truncated the Malayalam mid-word. Malayalam alternate lives in the
+  // description (leads with "ആയുർവേദ ഔഷധ സസ്യങ്ങൾ") for Malayalam-search
+  // discoverability.
+  title: 'Ayurvedic Herb Database — 145+ Monographs',
   alternates: { canonical: '/herbs' },
   description: 'ആയുർവേദ ഔഷധ സസ്യങ്ങൾ — comprehensive Ayurvedic herb encyclopedia with Sanskrit, Malayalam, English names; Rasa-Guna-Virya-Vipaka properties and classical uses from Charaka Samhita.',
   keywords: [

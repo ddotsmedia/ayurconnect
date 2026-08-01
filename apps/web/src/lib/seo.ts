@@ -1,5 +1,32 @@
 // Shared SEO helpers — JSON-LD builders, meta-description shaping, canonical URLs.
 // All builders return plain objects safe to JSON.stringify into a <script type="application/ld+json">.
+//
+// Title / description length helpers (2026-08-01 SEO Phase 2). Prefer using
+// the root layout's title.template ('%s | AyurConnect') for consistent
+// branding — these helpers exist for pages that want a single, explicit,
+// pre-composed title string (e.g. Malayalam-inclusive titles that need
+// bespoke truncation logic beyond what the template can express).
+//
+//   createMetaTitle('Ayurveda Online — Book Verified Kerala Doctors')
+//     → 'Ayurveda Online — Book Verified Kerala Doctors | AyurConnect'
+//   createMetaDescription(veryLongString) → 160-char clipped variant
+export function createMetaTitle(pageTitle: string, append = '| AyurConnect'): string {
+  const maxChars  = 60
+  const suffix    = ` ${append}`
+  const available = maxChars - suffix.length
+  if (pageTitle.length > available) {
+    return `${pageTitle.substring(0, available).trim()}…${suffix}`
+  }
+  return `${pageTitle}${suffix}`
+}
+
+export function createMetaDescription(description: string): string {
+  const maxChars = 160
+  if (description.length > maxChars) {
+    return `${description.substring(0, maxChars - 3).trim()}…`
+  }
+  return description
+}
 
 // Defensive guard (2026-07-29): a stray .env.local on VPS or a wrong PM2 env
 // value would otherwise bake `http://localhost:3100` into every canonical +

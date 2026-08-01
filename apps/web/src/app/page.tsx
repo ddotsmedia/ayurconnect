@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { DoctorCard, LeafPattern, LogoMark, t, type DoctorCardData } from '@ayurconnect/ui'
 import {
@@ -138,8 +139,11 @@ async function getFeaturedDoctors(): Promise<DoctorWithMeta[]> {
 // meta keywords removed (Task 11) — Google + Bing have ignored them since 2009;
 // the ~1500-char dump bloats HTML for zero ranking value. Title + description +
 // canonical are what matters here.
-export const metadata = {
-  title: "AyurConnect — Verified Ayurveda Doctors Online | Kerala + UAE",
+// title uses `absolute` so the root layout's `%s | AyurConnect` template
+// doesn't append the brand a second time (the string already leads with
+// "AyurConnect —"). Result: one brand mention in the SERP, not two.
+export const metadata: Metadata = {
+  title: { absolute: "AyurConnect — Verified Ayurveda Doctors Online | Kerala + UAE" },
   description: "Kerala's free Ayurveda platform — verified doctors, 145+ herbs, 100+ formulations, BAMS study resources, Ayurveda jobs, and DHA/MOH licensing guides. Free for all.",
   alternates: { canonical: '/' },
 }

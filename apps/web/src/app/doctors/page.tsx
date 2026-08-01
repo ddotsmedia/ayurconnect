@@ -40,7 +40,11 @@ async function fetchDoctorCountries(): Promise<CountryCount[]> {
 }
 
 export const metadata = {
-  title: 'Find Ayurveda Doctors in Kerala — Verified | ആയുർവേദ ഡോക്ടർ',
+  // Shortened 2026-08-01 — old title + template appended to 87 chars and
+  // truncated in SERPs, cutting the Malayalam alternate mid-word. Malayalam
+  // discoverability is preserved via the description below (still leads
+  // with "ആയുർവേദ ഡോക്ടർ" phrasing).
+  title: 'Find Verified Ayurveda Doctors — Kerala + UAE',
   description: 'Verified Ayurveda doctors across all 14 Kerala districts. ആയുർവേദ ഡോക്ടറെ കണ്ടെത്തുക — filter by district, specialization, language, and availability.',
   alternates: { canonical: '/doctors' },
   keywords: [
