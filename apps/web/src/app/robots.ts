@@ -10,6 +10,11 @@ const DISALLOW_ALL = [
   '/jobs/dashboard',
   '/api/',
   '/sign-in',
+  // Legacy sign-in aliases — /login, /signin, /auth/login all 301 to
+  // /sign-in (Phase 6 audit). Blocking them defensively so crawlers don't
+  // burn budget on redirect chains.
+  '/login',
+  '/signup',
   '/dr/',          // private doctor surface
   // '/_next/' removed 2026-07-08 — was blocking /_next/static/*.css and
   // /_next/static/*.js which Google needs to render the page. Still block
@@ -23,6 +28,11 @@ const DISALLOW_ALL = [
   '/*?*utm_',      // dedupe tracking-parameter URLs
   '/*?*fbclid=',
   '/*?*gclid=',
+  // Sortable + filterable list URLs — the canonical page is always the
+  // unsorted/unfiltered one. Google sometimes discovers these via faceted
+  // navigation links and treats them as duplicates.
+  '/*?*sort=',
+  '/*?*filter=',
   // Removed 2026-07-07: '/*?*ref=' — the referral/ambassador system
   // uses ?ref= for legitimate registration links (/doctors/register?ref=<id>,
   // /register/doctor?ref=ambassador). Blocking them was causing 33 GSC
