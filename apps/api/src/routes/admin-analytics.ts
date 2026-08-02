@@ -122,6 +122,163 @@ const route: FastifyPluginAsync = async (fastify) => {
       funnel,
     }
   })
+
+  // ─── GET /admin/analytics/advanced ─────────────────────────────────────
+  // Feeds the /admin/analytics-advanced dashboard. Real data from Prisma
+  // for anything cheap; explicit zeros + a `_stubbedMetrics` flag for
+  // pageview / session / funnel numbers that need event-tracking infra
+  // this repo does not yet have. The dashboard is expected to render the
+  // stubbed cards in a muted state so it is honestly "ready to integrate".
+  //
+  // Query param `range` — 'week' (7d) | 'month' (30d) | 'quarter' (90d) |
+  // 'year' (365d). Anything else → 30d.
+  fastify.get('/advanced', async (request, reply) => {
+    const q = request.query as { range?: string }
+    const days = q.range === 'week'    ? 7
+              : q.range === 'quarter' ? 90
+              : q.range === 'year'    ? 365
+              : 30
+    const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000)
+    const bucket = days <= 30 ? 'day' : days <= 90 ? 'day' : 'week'
+
+    try {
+      const [
+        userCount, doctorCount, hospitalCount, appointmentCount,
+        userSignupsRaw, doctorRegsRaw, apptBookingsRaw,
+        apptStatuses,
+        cohortsRaw,
+      ] = await Promise.all([
+        fastify.prisma.user.count(),
+        fastify.prisma.doctor.count(),
+        fastify.prisma.hospital.count(),
+        fastify.prisma.appointment.count(),
+        // Time-series — group by day/week bucket. date_trunc keeps the
+        // grouping DB-side which is far cheaper than pulling all rows.
+        fastify.prisma.$queryRawUnsafe<Array<{ bucket: Date; count: bigint }>>(
+          `SELECT date_trunc('${bucket}', "createdAt") AS bucket, COUNT(*)::bigint AS count
+             FROM "User" WHERE "createdAt" >= $1
+             GROUP BY 1 ORDER BY 1`,
+          since,
+        ),
+        fastify.prisma.$queryRawUnsafe<Array<{ bucket: Date; count: bigint }>>(
+          `SELECT date_trunc('${bucket}', "createdAt") AS bucket, COUNT(*)::bigint AS count
+             FROM "Doctor" WHERE "createdAt" >= $1
+             GROUP BY 1 ORDER BY 1`,
+          since,
+        ),
+        fastify.prisma.$queryRawUnsafe<Array<{ bucket: Date; count: bigint }>>(
+          `SELECT date_trunc('${bucket}', "createdAt") AS bucket, COUNT(*)::bigint AS count
+             FROM "Appointment" WHERE "createdAt" >= $1
+             GROUP BY 1 ORDER BY 1`,
+          since,
+        ),
+        // Consultation completion rate = completed / (completed + total-terminal states).
+        fastify.prisma.appointment.groupBy({
+          by: ['status'],
+          where: { createdAt: { gte: since } },
+          _count: { _all: true },
+        }),
+        // Retention D1/D7/D30 — cohort of users who signed up ≥30d ago,
+        // check whether they had any Session or Appointment after +1/+7/+30 days.
+        // We use Appointment as the activity signal since Session rows are
+        // Better-Auth internal and can be sparse for users who never revisit.
+        fastify.prisma.$queryRawUnsafe<Array<{
+          cohort_size: bigint
+          returned_d1: bigint
+          returned_d7: bigint
+          returned_d30: bigint
+        }>>(
+          `WITH cohort AS (
+             SELECT id, "createdAt"
+               FROM "User"
+              WHERE "createdAt" < NOW() - INTERVAL '30 days'
+                AND "createdAt" >= NOW() - INTERVAL '120 days'
+           ),
+           activity AS (
+             SELECT c.id,
+                    MAX(CASE WHEN a."createdAt" >= c."createdAt" + INTERVAL '1 day'
+                              AND a."createdAt" <  c."createdAt" + INTERVAL '2 days' THEN 1 ELSE 0 END) AS d1,
+                    MAX(CASE WHEN a."createdAt" >= c."createdAt" + INTERVAL '7 days'
+                              AND a."createdAt" <  c."createdAt" + INTERVAL '8 days' THEN 1 ELSE 0 END) AS d7,
+                    MAX(CASE WHEN a."createdAt" >= c."createdAt" + INTERVAL '30 days'
+                              AND a."createdAt" <  c."createdAt" + INTERVAL '31 days' THEN 1 ELSE 0 END) AS d30
+               FROM cohort c
+               LEFT JOIN "Appointment" a ON a."userId" = c.id
+              GROUP BY c.id
+           )
+           SELECT COUNT(*)::bigint AS cohort_size,
+                  SUM(d1)::bigint  AS returned_d1,
+                  SUM(d7)::bigint  AS returned_d7,
+                  SUM(d30)::bigint AS returned_d30
+             FROM activity`,
+        ),
+      ])
+
+      const completed  = apptStatuses.find((s) => s.status === 'completed')?._count._all ?? 0
+      const totalAppts = apptStatuses.reduce((sum, s) => sum + s._count._all, 0)
+      const completionRate = totalAppts > 0 ? completed / totalAppts : 0
+
+      const cohort = cohortsRaw[0]
+      const cohortSize = Number(cohort?.cohort_size ?? 0n)
+      const retention = cohortSize > 0
+        ? {
+            day1:  Number(cohort!.returned_d1)  / cohortSize,
+            day7:  Number(cohort!.returned_d7)  / cohortSize,
+            day30: Number(cohort!.returned_d30) / cohortSize,
+          }
+        : { day1: 0, day7: 0, day30: 0 }
+
+      const seriesOf = (rows: Array<{ bucket: Date; count: bigint }>) =>
+        rows.map((r) => ({ date: r.bucket.toISOString().slice(0, 10), count: Number(r.count) }))
+
+      return {
+        range: q.range ?? 'month',
+        days,
+        headline: {
+          users:        userCount,
+          doctors:      doctorCount,
+          hospitals:    hospitalCount,
+          appointments: appointmentCount,
+        },
+        trends: {
+          userSignups:         seriesOf(userSignupsRaw),
+          doctorRegistrations: seriesOf(doctorRegsRaw),
+          appointmentBookings: seriesOf(apptBookingsRaw),
+          // consultation completion rate is a single scalar, not a series;
+          // exposed as a one-point series so the UI can render it uniformly.
+          consultationCompletion: [{ date: new Date().toISOString().slice(0, 10), rate: completionRate * 100 }],
+        },
+        completionRate,     // convenience scalar
+        retention,          // cohort-based, real
+        cohortSize,         // for UI to show sample size
+        // ─── Stubbed until an event-tracking / session infrastructure lands.
+        // The UI reads _stubbedMetrics.<key> to render cards in a muted state
+        // instead of showing zeros as if they were real.
+        conversionMetrics: {
+          visitToSearch:      0,
+          searchToView:       0,
+          viewToBooking:      0,
+          bookingToCompletion: completionRate,   // this one IS real
+        },
+        userBehavior: {
+          topPages:            [] as Array<{ page: string; views: number }>,
+          avgSessionDuration:  0,
+          bounceRate:          0,
+        },
+        _stubbedMetrics: [
+          'conversionMetrics.visitToSearch',
+          'conversionMetrics.searchToView',
+          'conversionMetrics.viewToBooking',
+          'userBehavior.topPages',
+          'userBehavior.avgSessionDuration',
+          'userBehavior.bounceRate',
+        ],
+      }
+    } catch (err) {
+      fastify.log.error({ err }, '/admin/analytics/advanced failed')
+      return reply.code(500).send({ error: 'analytics query failed', detail: err instanceof Error ? err.message : String(err) })
+    }
+  })
 }
 
 export default route
