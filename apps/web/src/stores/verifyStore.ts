@@ -10,6 +10,7 @@
 // adminApi.post directly; moving those into the store is a follow-up.
 
 import { create } from 'zustand'
+import { trpcVanilla } from '../trpc/client'
 
 export type Resource = 'doctor' | 'hospital'
 export type QueueStatus = 'pending' | 'needs-info' | 'flagged' | 'approved' | 'declined' | 'all'
@@ -40,24 +41,7 @@ type VerifyState = {
   reset:   () => void
 }
 
-async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, {
-    credentials: 'include',
-    signal: AbortSignal.timeout(15_000),
-    ...init,
-    headers: {
-      ...(init.body ? { 'content-type': 'application/json' } : {}),
-      ...(init.headers ?? {}),
-    },
-  })
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    throw new Error(`${path} → HTTP ${res.status}${text ? ` — ${text.slice(0, 200)}` : ''}`)
-  }
-  return (await res.json()) as T
-}
-
-export const useVerifyStore = create<VerifyState>((set, get) => ({
+export const useVerifyStore = create<VerifyState>((set) => ({
   doctors:      [],
   hospitals:    [],
   counts:       null,
@@ -66,21 +50,16 @@ export const useVerifyStore = create<VerifyState>((set, get) => ({
   lastLoadedAt: null,
 
   fetch: async (resource, status, q) => {
+    // Migrated to tRPC (Phase 3). The tRPC verify.list procedure returns
+    // a discriminated union based on `resource`; splitting the assignment
+    // preserves the store's split doctors/hospitals shape.
     set({ loading: true, error: null })
     try {
-      const params = new URLSearchParams({ status, ...(q ? { q } : {}) })
-      if (resource === 'doctor') {
-        const [data, c] = await Promise.all([
-          requestJson<{ doctors: QueueDoctor[] }>(`/api/doctors/_admin/queue?${params}`),
-          requestJson<CountsBreakdown>('/api/hospitals/_admin/queue-counts').catch(() => null),
-        ])
-        set({ doctors: data.doctors ?? [], counts: c ?? get().counts, loading: false, lastLoadedAt: Date.now() })
+      const result = await trpcVanilla.admin.verify.list.query({ resource, status, q })
+      if (result.resource === 'doctor') {
+        set({ doctors: result.doctors as unknown as QueueDoctor[], loading: false, lastLoadedAt: Date.now() })
       } else {
-        const [data, c] = await Promise.all([
-          requestJson<{ hospitals: QueueHospital[] }>(`/api/hospitals/_admin/queue?${params}`),
-          requestJson<CountsBreakdown>('/api/hospitals/_admin/queue-counts').catch(() => null),
-        ])
-        set({ hospitals: data.hospitals ?? [], counts: c ?? get().counts, loading: false, lastLoadedAt: Date.now() })
+        set({ hospitals: result.hospitals as unknown as QueueHospital[], loading: false, lastLoadedAt: Date.now() })
       }
     } catch (e) {
       set({ loading: false, error: e instanceof Error ? e.message : String(e) })
@@ -89,7 +68,7 @@ export const useVerifyStore = create<VerifyState>((set, get) => ({
 
   approve: async (resource, id) => {
     try {
-      await requestJson(`/api/${resource}s/${id}/approve`, { method: 'POST', body: JSON.stringify({}) })
+      await trpcVanilla.admin.verify.approve.mutate({ resource, id })
       // Optimistic: drop the row from the current list so the UI reflects
       // the action immediately. Caller can still call fetch() to reconcile.
       set((s) => resource === 'doctor'
@@ -103,10 +82,7 @@ export const useVerifyStore = create<VerifyState>((set, get) => ({
 
   reject: async (resource, id, reason) => {
     try {
-      await requestJson(`/api/${resource}s/${id}/decline`, {
-        method: 'POST',
-        body: JSON.stringify({ reason }),
-      })
+      await trpcVanilla.admin.verify.reject.mutate({ resource, id, reason })
       set((s) => resource === 'doctor'
         ? { doctors:   s.doctors.filter((d) => d.id !== id) }
         : { hospitals: s.hospitals.filter((h) => h.id !== id) })

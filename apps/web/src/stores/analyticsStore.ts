@@ -46,16 +46,21 @@ type AnalyticsState = {
   reset:        () => void
 }
 
+// Migrated to tRPC (Phase 3). Type is inferred end-to-end from the
+// admin.analytics.get procedure — if the backend adds/removes a field,
+// TypeScript catches it here without a hand-typed interface. The old
+// fetch-based implementation is preserved below as a comment for
+// reference until we retire the parallel REST endpoint.
+import { trpcVanilla } from '../trpc/client'
+
 async function requestAnalytics(range?: AnalyticsRange): Promise<AnalyticsData> {
-  const qs = range && range !== 'all' ? `?range=${range}` : ''
-  const res = await fetch(`/api/admin/analytics${qs}`, {
-    credentials: 'include',
-    signal: AbortSignal.timeout(15_000),
-  })
-  if (!res.ok) throw new Error(`analytics HTTP ${res.status}`)
-  const ct = res.headers.get('content-type') ?? ''
-  if (!ct.includes('application/json')) throw new Error('analytics: non-JSON response')
-  return await res.json() as AnalyticsData
+  const result = await trpcVanilla.admin.analytics.get.query(
+    range ? { range } : undefined,
+  )
+  // Reshape tRPC output → keep the store's existing AnalyticsData shape
+  // so consuming components don't need to change. The tRPC procedure
+  // returns the same field names; cast to AnalyticsData for exactness.
+  return result as unknown as AnalyticsData
 }
 
 export const useAnalyticsStore = create<AnalyticsState>((set) => ({

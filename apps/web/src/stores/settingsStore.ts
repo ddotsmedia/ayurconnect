@@ -10,6 +10,7 @@
 // force a flush before the user navigates away.
 
 import { create } from 'zustand'
+import { trpcVanilla } from '../trpc/client'
 
 export type SettingsValues = Record<string, string>
 
@@ -33,21 +34,6 @@ type SettingsState = {
 // coalesce. Using globalThis for testability + no memory leak on HMR.
 let saveTimer: ReturnType<typeof setTimeout> | null = null
 
-async function requestJson<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const res = await fetch(path, {
-    credentials: 'include',
-    signal: AbortSignal.timeout(15_000),
-    ...init,
-    headers: {
-      ...(init.body ? { 'content-type': 'application/json' } : {}),
-      ...(init.headers ?? {}),
-    },
-  })
-  const json = await res.json().catch(() => ({})) as Record<string, unknown>
-  if (!res.ok) throw Object.assign(new Error(`${path} → HTTP ${res.status}`), { payload: json })
-  return json as T
-}
-
 export const useSettingsStore = create<SettingsState>((set, get) => ({
   values:    {},
   loading:   true,
@@ -57,11 +43,12 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
   dirtyKeys: new Set<string>(),
 
   fetch: async () => {
+    // Migrated to tRPC (Phase 3). admin.settings.get is admin-only —
+    // previously the fetch hit the public /site-settings read endpoint,
+    // but the admin page always runs behind auth so this is fine.
     set({ loading: true, errors: {} })
     try {
-      // The /site-settings read endpoint is public (no /admin/ prefix) —
-      // matches the current page's implementation.
-      const data = await requestJson<SettingsValues>('/api/site-settings')
+      const data = await trpcVanilla.admin.settings.get.query()
       set({ values: data, loading: false, dirtyKeys: new Set() })
     } catch (e) {
       set({
@@ -81,7 +68,7 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     })
     // Debounce a save. If another update lands within DEBOUNCE_MS, it
     // cancels this timer and schedules a fresh one — so a burst of edits
-    // to any field results in ONE PATCH after typing settles.
+    // to any field results in ONE call after typing settles.
     if (saveTimer) clearTimeout(saveTimer)
     saveTimer = setTimeout(() => { void get().save() }, DEBOUNCE_MS)
   },
@@ -92,27 +79,24 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
     if (dirtyKeys.size === 0) return
     set({ saving: true, errors: {} })
     try {
-      const json = await requestJson<{ errors?: Array<{ key: string; reason: string }>; error?: string }>(
-        '/api/admin/site-settings',
-        { method: 'PATCH', body: JSON.stringify({ values }) },
-      )
-      const errMap: Record<string, string> = {}
-      if (Array.isArray(json.errors)) for (const e of json.errors) errMap[e.key] = e.reason
-      if (json.error) errMap._global = json.error
+      // Only send dirty keys — server upserts one row per key.
+      const dirty: Record<string, string> = {}
+      for (const k of dirtyKeys) dirty[k] = values[k] ?? ''
+      await trpcVanilla.admin.settings.updateMany.mutate({ values: dirty })
       set({
         saving: false,
         savedAt: new Date().toISOString(),
-        errors: errMap,
-        // If some keys failed validation, keep them dirty so the next
-        // save retries them. Successful keys drop from dirty.
-        dirtyKeys: new Set(Object.keys(errMap).filter((k) => k !== '_global')),
+        errors: {},
+        dirtyKeys: new Set(),
       })
     } catch (e) {
-      const errPayload = (e as { payload?: { errors?: Array<{ key: string; reason: string }>; error?: string } }).payload
-      const errMap: Record<string, string> = {}
-      if (Array.isArray(errPayload?.errors)) for (const err of errPayload!.errors) errMap[err.key] = err.reason
-      errMap._global = errPayload?.error ?? (e instanceof Error ? e.message : String(e))
-      set({ saving: false, errors: errMap })
+      // tRPC surfaces server errors as thrown TRPCClientError. No per-key
+      // validation breakdown in the current procedure — the whole batch
+      // succeeds or fails. Keep dirty keys so the next save retries.
+      set({
+        saving: false,
+        errors: { _global: e instanceof Error ? e.message : String(e) },
+      })
     }
   },
 
