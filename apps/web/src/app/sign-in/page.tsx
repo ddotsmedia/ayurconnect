@@ -24,7 +24,7 @@ function SignInForm() {
       if ((result as { error?: { message?: string } }).error) {
         setError((result as { error: { message?: string } }).error.message ?? 'Auth failed')
       } else {
-        const userRole = (result as any)?.data?.user?.role
+        const userRole = (result as any)?.user?.role
         if (userRole === 'ADMIN') {
           router.push('/admin')
         } else {
