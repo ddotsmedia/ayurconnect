@@ -1,13 +1,21 @@
 'use client'
 
-// Refactored 2026-08-03 (Phase 1B Zustand): 5 useState → useSettingsStore.
-// updateSetting debounces auto-save so typing in a field batches into a
-// single PATCH after 800ms of no edits. Manual "Save" button still
-// exposed (calls save() which flushes any pending debounce immediately).
+// Phase 2 (2026-08-03): RHF + Zod validation on top of the Phase 1B store.
+// Split of responsibilities:
+//   - useSettingsStore holds values + persists to the API (debounced save
+//     triggered by updateSetting) and reflects per-key server errors.
+//   - react-hook-form runs Zod validation on blur to surface client-side
+//     errors immediately (before the debounced save round-trips). RHF's
+//     `values` prop keeps the form's internal state synced from the
+//     store so the two never diverge.
 
 import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, Save, Facebook, Instagram, Youtube, Linkedin, MessageCircle, Send, Mail, Phone, MapPin, Sparkles } from 'lucide-react'
 import { useSettingsStore } from '../../../stores'
+import { settingsSchema, type SettingsInput } from '../../../schemas/forms'
+import { TextField } from '../../../components/form-fields'
 
 type SettingDef = {
   key: string
@@ -49,37 +57,50 @@ const GROUPS: Array<{ title: string; description: string; settings: SettingDef[]
   },
 ]
 
-const ALL_KEYS = GROUPS.flatMap((g) => g.settings).map((s) => s.key)
-
 export default function AdminSettingsPage() {
-  // All state from the store — no local useState.
   const values         = useSettingsStore((s) => s.values)
   const loading        = useSettingsStore((s) => s.loading)
   const saving         = useSettingsStore((s) => s.saving)
   const savedAt        = useSettingsStore((s) => s.savedAt)
-  const errors         = useSettingsStore((s) => s.errors)
+  const serverErrors   = useSettingsStore((s) => s.errors)
   const fetchSettings  = useSettingsStore((s) => s.fetch)
   const updateSetting  = useSettingsStore((s) => s.updateSetting)
   const save           = useSettingsStore((s) => s.save)
+
+  const { register, formState, trigger } = useForm<SettingsInput>({
+    resolver: zodResolver(settingsSchema),
+    mode: 'onBlur',   // validate on blur — matches "debounced onBlur save" spec
+    values: values as SettingsInput,   // sync from store on every fetch
+    resetOptions: { keepDirtyValues: true },
+  })
 
   useEffect(() => { fetchSettings() }, [fetchSettings])
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
-    await save()   // flush any pending debounce + PATCH now
+    const ok = await trigger()
+    if (!ok) return
+    await save()   // flush pending debounce + PATCH now
   }
 
   if (loading) return <p className="text-gray-500">Loading…</p>
+
+  // Merge client-side (RHF/Zod) + server-side (store) errors per key.
+  // Client wins because it's fresher; server error surfaces if client OK.
+  function errorFor(key: string): string | undefined {
+    const rhf = formState.errors[key as keyof SettingsInput]?.message
+    return (rhf as string | undefined) ?? serverErrors[key]
+  }
 
   return (
     <form onSubmit={onSubmit} className="space-y-8 max-w-2xl">
       <header>
         <h1 className="text-2xl font-bold text-gray-900">Site settings</h1>
-        <p className="text-sm text-gray-500 mt-1">Edit publicly visible site config — social media links, contact info, brand text. Auto-saves 0.8s after you stop typing.</p>
+        <p className="text-sm text-gray-500 mt-1">Edit publicly visible site config — social media links, contact info, brand text. Validates on blur; auto-saves 0.8s after you stop typing.</p>
       </header>
 
-      {errors._global && (
-        <div className="p-3 rounded bg-red-50 border border-red-200 text-sm text-red-800">{errors._global}</div>
+      {serverErrors._global && (
+        <div className="p-3 rounded bg-red-50 border border-red-200 text-sm text-red-800">{serverErrors._global}</div>
       )}
 
       {GROUPS.map((g) => (
@@ -89,33 +110,44 @@ export default function AdminSettingsPage() {
           <div className="space-y-3">
             {g.settings.map((s) => {
               const Icon = s.icon
+              const rhf = register(s.key as keyof SettingsInput, {
+                // Sync to store on every change; store's debounce coalesces
+                // rapid edits into one PATCH. Blur validation runs
+                // separately via mode:'onBlur'.
+                onChange: (e) => updateSetting(s.key, e.target.value),
+              })
               return (
-                <label key={s.key} className="block">
-                  <span className="block text-xs font-medium text-gray-700 mb-1.5 flex items-center gap-1.5">
-                    {Icon ? <Icon className="w-3.5 h-3.5 text-gray-500" /> : null}
-                    {s.label}
-                  </span>
-                  <input
-                    type="text"
-                    value={values[s.key] ?? ''}
-                    onChange={(e) => updateSetting(s.key, e.target.value)}
-                    placeholder={s.placeholder}
-                    className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 ${
-                      errors[s.key] ? 'border-red-400 focus:ring-red-500' : 'border-gray-200 focus:ring-green-700'
-                    }`}
-                  />
-                  {errors[s.key] && <p className="text-[11px] text-red-600 mt-1">{errors[s.key]}</p>}
-                </label>
+                <TextField
+                  key={s.key}
+                  label={s.label}
+                  placeholder={s.placeholder}
+                  error={errorFor(s.key)}
+                  icon={Icon ? <Icon className="w-3.5 h-3.5 text-gray-500" /> : undefined}
+                  defaultValue={values[s.key] ?? ''}
+                  {...rhf}
+                />
               )
             })}
           </div>
         </section>
       ))}
 
-      <div className="flex items-center justify-end gap-3 sticky bottom-0 bg-cream/80 backdrop-blur py-3">
-        {savedAt && <span className="text-xs text-green-700 inline-flex items-center gap-1"><Sparkles className="w-3 h-3" /> Saved at {new Date(savedAt).toLocaleTimeString()} — changes are live within a minute (cache TTL).</span>}
-        {saving && <span className="text-xs text-gray-500 inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Saving…</span>}
-        <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 px-5 py-2 bg-kerala-700 text-white rounded-md font-semibold hover:bg-kerala-800 disabled:opacity-50 text-sm">
+      <div className="flex items-center justify-end gap-3 sticky bottom-0 bg-cream/80 backdrop-blur py-3 flex-wrap">
+        {savedAt && !saving && (
+          <span className="text-xs text-green-700 inline-flex items-center gap-1">
+            <Sparkles className="w-3 h-3" /> Saved at {new Date(savedAt).toLocaleTimeString()} — changes are live within a minute (cache TTL).
+          </span>
+        )}
+        {saving && (
+          <span className="text-xs text-gray-500 inline-flex items-center gap-1">
+            <Loader2 className="w-3 h-3 animate-spin" /> Saving…
+          </span>
+        )}
+        <button
+          type="submit"
+          disabled={saving || formState.isSubmitting}
+          className="inline-flex items-center gap-1.5 px-5 py-2 bg-kerala-700 text-white rounded-md font-semibold hover:bg-kerala-800 disabled:opacity-50 text-sm"
+        >
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
           Save now
         </button>

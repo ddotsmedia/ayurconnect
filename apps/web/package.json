@@ -11,6 +11,7 @@
   "dependencies": {
     "@ayurconnect/db": "workspace:*",
     "@ayurconnect/ui": "workspace:*",
+    "@hookform/resolvers": "^5.7.1",
     "@prisma/client": "^6.2.1",
     "@tiptap/extension-link": "^3.29.1",
     "@tiptap/extension-text-align": "^3.29.1",
@@ -21,6 +22,8 @@
     "next": "^15.1.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-hook-form": "^7.48.0",
+    "zod": "^3.22.4",
     "zustand": "^4.4.0"
   },
   "devDependencies": {
