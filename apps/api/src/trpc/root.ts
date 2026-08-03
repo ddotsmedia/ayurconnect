@@ -4,9 +4,11 @@
 
 import { router } from './trpc.js'
 import { adminRouter } from './routers/admin.js'
+import { filesRouter } from './routers/files.js'
 
 export const appRouter = router({
   admin: adminRouter,
+  files: filesRouter,
 })
 
 export type AppRouter = typeof appRouter

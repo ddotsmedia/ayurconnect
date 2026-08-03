@@ -24,10 +24,11 @@ type SettingsState = {
   errors:      Record<string, string>   // per-key + `_global`
   dirtyKeys:   Set<string>     // keys changed since last successful save
 
-  fetch:         () => Promise<void>
-  updateSetting: (key: string, value: string) => void
-  save:          () => Promise<void>
-  reset:         () => void
+  fetch:            () => Promise<void>
+  updateSetting:    (key: string, value: string) => void
+  save:             () => Promise<void>
+  importCsvSettings: (rows: Array<Record<string, string>>) => Promise<{ imported: number; skipped: number }>
+  reset:            () => void
 }
 
 // Debounce timer lives at module scope so multiple updateSetting calls
@@ -97,6 +98,47 @@ export const useSettingsStore = create<SettingsState>((set, get) => ({
         saving: false,
         errors: { _global: e instanceof Error ? e.message : String(e) },
       })
+    }
+  },
+
+  // Bulk-import settings from a parsed CSV (e.g. FileUploader → uploadCsv).
+  // Rows are expected to have `key` + `value` columns; extra columns are
+  // ignored. Skips rows with a missing/empty key. Persists via the same
+  // settings.updateMany mutation the debounced save uses.
+  importCsvSettings: async (rows) => {
+    const updates: Record<string, string> = {}
+    let skipped = 0
+    for (const row of rows) {
+      const key   = String(row.key ?? '').trim()
+      const value = String(row.value ?? '')
+      if (!key) { skipped++; continue }
+      updates[key] = value
+    }
+    const imported = Object.keys(updates).length
+    if (imported === 0) {
+      set({ errors: { _global: 'CSV had no rows with a valid `key` column.' } })
+      return { imported: 0, skipped }
+    }
+    // Cancel any pending debounced save — we're superseding with an
+    // explicit batch write.
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null }
+    set({ saving: true, errors: {} })
+    try {
+      await trpcVanilla.admin.settings.updateMany.mutate({ values: updates })
+      set((s) => ({
+        values:    { ...s.values, ...updates },
+        saving:    false,
+        savedAt:   new Date().toISOString(),
+        dirtyKeys: new Set(),
+        errors:    {},
+      }))
+      return { imported, skipped }
+    } catch (e) {
+      set({
+        saving: false,
+        errors: { _global: e instanceof Error ? e.message : String(e) },
+      })
+      throw e
     }
   },
 

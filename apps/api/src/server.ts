@@ -4,7 +4,12 @@ import { app } from './app.js'
 import { createSocketServer } from './socket.js'
 import { forwardToBetterAuth } from './plugins/auth.js'
 
-const server = Fastify({ logger: true })
+// bodyLimit bumped from Fastify's 1MB default to 15MB so tRPC file-upload
+// procedures (PDF ≤5MB, Excel ≤10MB, Word ≤10MB, CSV ≤5MB) can accept
+// their raw payload — superjson serializes the Uint8Array as base64 which
+// inflates ~33%, so 10MB binary needs ~14MB of JSON body headroom.
+// Per-procedure size validation lives in apps/api/src/trpc/routers/files.ts.
+const server = Fastify({ logger: true, bodyLimit: 15 * 1024 * 1024 })
 
 // Register the /auth/* hook BEFORE registering app (must be before ready/listen).
 // server.auth is resolved lazily inside the hook, after register(app) sets the decorator.
