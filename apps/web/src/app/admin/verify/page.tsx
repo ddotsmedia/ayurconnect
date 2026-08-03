@@ -17,6 +17,7 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ShieldCheck, ShieldOff, ShieldAlert, ExternalLink, Search, RefreshCw, Clock, MessageSquarePlus, MailQuestion, X, AlertTriangle, RotateCcw, User as UserIcon } from 'lucide-react'
 import { adminApi } from '../../../lib/admin-api'
+import { useVerifyStore } from '../../../stores'
 
 type Owner = { id: string; email: string; name: string | null; phone: string | null; createdAt: string; role: string }
 type Reviewer = { id: string; name: string | null; email: string }
@@ -75,45 +76,53 @@ type ModalState =
   | { kind: 'decline' | 'request-info' | 'flag' | 'note'; resource: Resource; id: string; name: string }
 
 export default function VerifyQueuePage() {
-  const [resource, setResource] = useState<Resource>('doctor')
-  const [status, setStatus]     = useState<Status>('pending')
-  const [doctors, setDoctors]   = useState<Doctor[]>([])
-  const [hospitals, setHospitals] = useState<Hospital[]>([])
-  const [counts, setCounts]     = useState<{ doctors: { pending: number; needsInfo: number; flagged: number; total: number }; hospitals: { pending: number; needsInfo: number; flagged: number; total: number } } | null>(null)
-  const [q, setQ]               = useState('')
-  const [loading, setLoading]   = useState(false)
-  const [err, setErr]           = useState<string | null>(null)
-  const [busyId, setBusyId]     = useState<string | null>(null)
-  const [modal, setModal]       = useState<ModalState>({ kind: 'closed' })
+  // Data-holding state moved to store (Phase 1B Zustand). Doctor/hospital
+  // arrays, counts, loading + error live in useVerifyStore. Approve/reject
+  // route through store actions (optimistic UI + centralised error state).
+  // UI-only state (resource tab, status filter, search box, modal, per-row
+  // busyId) stays local — ephemeral per-tab, no benefit from global store.
+  const doctors    = useVerifyStore((s) => s.doctors) as Doctor[]
+  const hospitals  = useVerifyStore((s) => s.hospitals) as Hospital[]
+  const counts     = useVerifyStore((s) => s.counts)
+  const loading    = useVerifyStore((s) => s.loading)
+  const err        = useVerifyStore((s) => s.error)
+  const fetchQueue = useVerifyStore((s) => s.fetch)
+  const doApprove  = useVerifyStore((s) => s.approve)
+  const doReject   = useVerifyStore((s) => s.reject)
+
+  // Local UI state
+  const [resource, setResource]   = useState<Resource>('doctor')
+  const [status, setStatus]       = useState<Status>('pending')
+  const [q, setQ]                 = useState('')
+  const [busyId, setBusyId]       = useState<string | null>(null)
+  const [modal, setModal]         = useState<ModalState>({ kind: 'closed' })
   const [modalText, setModalText] = useState('')
 
   async function load() {
-    setLoading(true); setErr(null)
-    try {
-      if (resource === 'doctor') {
-        const params = new URLSearchParams({ status, ...(q ? { q } : {}) })
-        const data = await adminApi.get<{ doctors: Doctor[] }>(`/doctors/_admin/queue?${params}`)
-        setDoctors(data.doctors ?? [])
-      } else {
-        const params = new URLSearchParams({ status, ...(q ? { q } : {}) })
-        const data = await adminApi.get<{ hospitals: Hospital[] }>(`/hospitals/_admin/queue?${params}`)
-        setHospitals(data.hospitals ?? [])
-      }
-      const c = await adminApi.get<typeof counts>('/hospitals/_admin/queue-counts').catch(() => null)
-      if (c) setCounts(c)
-    } catch (e) { setErr(String(e)) } finally { setLoading(false) }
+    // Delegates to store — same signature (resource, status, q).
+    await fetchQueue(resource, status, q || undefined)
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load() }, [resource, status])
 
   async function act(rec: Resource, id: string, action: 'approve' | 'decline' | 'request-info' | 'flag' | 'note' | 'reset', payload?: { reason?: string; note?: string }) {
-    setBusyId(id); setErr(null)
+    setBusyId(id)
     try {
-      await adminApi.post(`/${rec}s/${id}/${action}`, payload ?? {})
-      await load()
+      // Approve + reject go through the store so cross-component consumers
+      // (e.g. dashboard counters) can react. Other actions (request-info,
+      // flag, note, reset) don't yet have store methods — fall back to
+      // adminApi.post + full re-fetch so behaviour is unchanged.
+      if (action === 'approve') {
+        await doApprove(rec, id)
+      } else if (action === 'decline') {
+        await doReject(rec, id, payload?.reason ?? '')
+      } else {
+        await adminApi.post(`/${rec}s/${id}/${action}`, payload ?? {})
+        await load()   // re-fetch to reflect status change
+      }
       setModal({ kind: 'closed' }); setModalText('')
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+    } catch {
+      // Store already set error state; nothing else to surface here.
     } finally { setBusyId(null) }
   }
 

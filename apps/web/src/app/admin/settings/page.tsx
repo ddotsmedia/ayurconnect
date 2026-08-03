@@ -1,7 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+// Refactored 2026-08-03 (Phase 1B Zustand): 5 useState → useSettingsStore.
+// updateSetting debounces auto-save so typing in a field batches into a
+// single PATCH after 800ms of no edits. Manual "Save" button still
+// exposed (calls save() which flushes any pending debounce immediately).
+
+import { useEffect } from 'react'
 import { Loader2, Save, Facebook, Instagram, Youtube, Linkedin, MessageCircle, Send, Mail, Phone, MapPin, Sparkles } from 'lucide-react'
+import { useSettingsStore } from '../../../stores'
 
 type SettingDef = {
   key: string
@@ -46,63 +52,30 @@ const GROUPS: Array<{ title: string; description: string; settings: SettingDef[]
 const ALL_KEYS = GROUPS.flatMap((g) => g.settings).map((s) => s.key)
 
 export default function AdminSettingsPage() {
-  const [values, setValues] = useState<Record<string, string>>({})
-  const [loading, setLoading] = useState(true)
-  const [saving, setSaving] = useState(false)
-  const [savedAt, setSavedAt] = useState<string | null>(null)
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  // All state from the store — no local useState.
+  const values         = useSettingsStore((s) => s.values)
+  const loading        = useSettingsStore((s) => s.loading)
+  const saving         = useSettingsStore((s) => s.saving)
+  const savedAt        = useSettingsStore((s) => s.savedAt)
+  const errors         = useSettingsStore((s) => s.errors)
+  const fetchSettings  = useSettingsStore((s) => s.fetch)
+  const updateSetting  = useSettingsStore((s) => s.updateSetting)
+  const save           = useSettingsStore((s) => s.save)
 
-  async function load() {
-    setLoading(true); setErrors({})
-    try {
-      const res = await fetch('/api/site-settings', { credentials: 'include' })
-      if (!res.ok) throw new Error(`HTTP ${res.status}`)
-      const data = (await res.json()) as Record<string, string>
-      const filtered: Record<string, string> = {}
-      for (const k of ALL_KEYS) filtered[k] = data[k] ?? ''
-      setValues(filtered)
-    } catch (e) {
-      setErrors({ _global: e instanceof Error ? e.message : String(e) })
-    } finally { setLoading(false) }
-  }
-  useEffect(() => { load() }, [])
+  useEffect(() => { fetchSettings() }, [fetchSettings])
 
-  async function save(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
-    setSaving(true); setErrors({}); setSavedAt(null)
-    try {
-      const res = await fetch('/api/admin/site-settings', {
-        method: 'PATCH',
-        credentials: 'include',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ values }),
-      })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        const errMap: Record<string, string> = {}
-        if (Array.isArray(json.errors)) for (const e of json.errors) errMap[e.key] = e.reason
-        setErrors({ ...errMap, _global: json.error ?? `HTTP ${res.status}` })
-        return
-      }
-      // Display per-key validation errors even on partial success
-      if (Array.isArray(json.errors) && json.errors.length > 0) {
-        const errMap: Record<string, string> = {}
-        for (const e of json.errors) errMap[e.key] = e.reason
-        setErrors(errMap)
-      }
-      setSavedAt(new Date().toLocaleTimeString())
-    } catch (e) {
-      setErrors({ _global: e instanceof Error ? e.message : String(e) })
-    } finally { setSaving(false) }
+    await save()   // flush any pending debounce + PATCH now
   }
 
   if (loading) return <p className="text-gray-500">Loading…</p>
 
   return (
-    <form onSubmit={save} className="space-y-8 max-w-2xl">
+    <form onSubmit={onSubmit} className="space-y-8 max-w-2xl">
       <header>
         <h1 className="text-2xl font-bold text-gray-900">Site settings</h1>
-        <p className="text-sm text-gray-500 mt-1">Edit publicly visible site config — social media links, contact info, brand text.</p>
+        <p className="text-sm text-gray-500 mt-1">Edit publicly visible site config — social media links, contact info, brand text. Auto-saves 0.8s after you stop typing.</p>
       </header>
 
       {errors._global && (
@@ -125,7 +98,7 @@ export default function AdminSettingsPage() {
                   <input
                     type="text"
                     value={values[s.key] ?? ''}
-                    onChange={(e) => setValues({ ...values, [s.key]: e.target.value })}
+                    onChange={(e) => updateSetting(s.key, e.target.value)}
                     placeholder={s.placeholder}
                     className={`w-full border rounded-md px-3 py-2 text-sm focus:outline-none focus:ring-1 ${
                       errors[s.key] ? 'border-red-400 focus:ring-red-500' : 'border-gray-200 focus:ring-green-700'
@@ -140,10 +113,11 @@ export default function AdminSettingsPage() {
       ))}
 
       <div className="flex items-center justify-end gap-3 sticky bottom-0 bg-cream/80 backdrop-blur py-3">
-        {savedAt && <span className="text-xs text-green-700 inline-flex items-center gap-1"><Sparkles className="w-3 h-3" /> Saved at {savedAt} — changes are live within a minute (cache TTL).</span>}
+        {savedAt && <span className="text-xs text-green-700 inline-flex items-center gap-1"><Sparkles className="w-3 h-3" /> Saved at {new Date(savedAt).toLocaleTimeString()} — changes are live within a minute (cache TTL).</span>}
+        {saving && <span className="text-xs text-gray-500 inline-flex items-center gap-1"><Loader2 className="w-3 h-3 animate-spin" /> Saving…</span>}
         <button type="submit" disabled={saving} className="inline-flex items-center gap-1.5 px-5 py-2 bg-kerala-700 text-white rounded-md font-semibold hover:bg-kerala-800 disabled:opacity-50 text-sm">
           {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-          Save settings
+          Save now
         </button>
       </div>
     </form>
