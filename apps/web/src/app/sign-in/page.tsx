@@ -29,7 +29,21 @@ function SignInForm() {
       if ((result as { error?: { message?: string } }).error) {
         setError((result as { error: { message?: string } }).error.message ?? 'Auth failed')
       } else {
-        router.push(next)
+        // Role-based redirect (2026-08-03): admin users default to
+        // /admin instead of the home page. If ?next= was explicitly
+        // set (e.g. middleware bounced them from a protected route),
+        // honour that — otherwise use /admin for ADMIN, / for everyone
+        // else. Check both possible BetterAuth response shapes:
+        // v1 wraps user in .data.user, but some plugin configurations
+        // surface it flat on the result.
+        const auth = result as {
+          user?:  { role?: string | null }
+          data?:  { user?: { role?: string | null } }
+        }
+        const userRole = auth.user?.role ?? auth.data?.user?.role ?? null
+        const hasExplicitNext = params.get('next') != null
+        const target = !hasExplicitNext && userRole === 'ADMIN' ? '/admin' : next
+        router.push(target)
         router.refresh()
       }
     } catch (e) {
