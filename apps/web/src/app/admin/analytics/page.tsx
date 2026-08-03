@@ -1,40 +1,46 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+// Refactored 2026-08-03 (Phase 1 Zustand): all page state moved to
+// apps/web/src/stores/{analyticsStore,filtersStore}.ts. This component
+// now selects from stores and dispatches actions — zero local useState.
+
+import { useEffect } from 'react'
 import { Users, Stethoscope, Building2, Leaf, Calendar, Star, MessageSquare, ShieldAlert, RefreshCw, Loader2, TrendingDown } from 'lucide-react'
-import { adminApi } from '../../../lib/admin-api'
+import {
+  useAnalyticsStore, useFiltersStore,
+  MIN_REFRESH_INTERVAL_MS, type FunnelStep,
+} from '../../../stores'
 
-type FunnelStep = { step: string; label: string; sessions: number; conversionFromPrev: number | null; conversionFromTop: number | null }
-
-type Analytics = {
-  headline: { users: number; doctors: number; hospitals: number; herbs: number; appts: number; reviews: number; posts: number; signups7: number }
-  verificationQueue: { doctors: number; hospitals: number }
-  usersByRole:       Array<{ role: string; count: number }>
-  doctorsByDistrict: Array<{ district: string; count: number }>
-  hospitalsByType:   Array<{ type: string; count: number }>
-  apptsByStatus:     Array<{ status: string; count: number }>
-  signupsByDay:      Array<{ day: string; count: number }>
-  eventsByName:      Array<{ name: string; count: number }>
-  topSearches:       Array<{ term: string; count: number }>
-  funnel:            FunnelStep[]
-}
+const RANGE_LABELS = { '7d': 'Last 7 days', '30d': 'Last 30 days', '90d': 'Last 90 days', 'all': 'All time' } as const
 
 export default function AdminAnalyticsPage() {
-  const [data, setData] = useState<Analytics | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [err, setErr] = useState<string | null>(null)
+  // Analytics store — data + loading + error + fetch action
+  const data       = useAnalyticsStore((s) => s.data)
+  const loading    = useAnalyticsStore((s) => s.loading)
+  const err        = useAnalyticsStore((s) => s.error)
+  const load       = useAnalyticsStore((s) => s.fetch)
 
-  async function load() {
-    setLoading(true); setErr(null)
-    try {
-      const d = await adminApi.get<Analytics>('/admin/analytics')
-      setData(d)
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setLoading(false) }
-  }
-  useEffect(() => { load() }, [])
+  // Filters store — dateRange, autoRefresh, refreshInterval, setters
+  const dateRange        = useFiltersStore((s) => s.dateRange)
+  const setDateRange     = useFiltersStore((s) => s.setDateRange)
+  const autoRefresh      = useFiltersStore((s) => s.autoRefresh)
+  const setAutoRefresh   = useFiltersStore((s) => s.setAutoRefresh)
+  const refreshInterval  = useFiltersStore((s) => s.refreshInterval)
+  const setRefreshInterval = useFiltersStore((s) => s.setRefreshInterval)
+
+  // Fetch on mount + whenever dateRange changes
+  useEffect(() => { load(dateRange) }, [load, dateRange])
+
+  // Auto-refresh — poll every `refreshInterval` ms while enabled.
+  // Guards: cleared on unmount, on toggle-off, and on interval change.
+  useEffect(() => {
+    if (!autoRefresh) return
+    const id = window.setInterval(() => load(dateRange), refreshInterval)
+    return () => window.clearInterval(id)
+  }, [autoRefresh, refreshInterval, dateRange, load])
 
   if (loading && !data) return <p className="text-gray-500"><Loader2 className="w-4 h-4 inline animate-spin mr-2" /> Loading…</p>
-  if (err) return <p className="p-3 rounded bg-red-50 border border-red-200 text-sm text-red-800">{err}</p>
+  if (err && !data) return <p className="p-3 rounded bg-red-50 border border-red-200 text-sm text-red-800">{err}</p>
   if (!data) return null
 
   return (
@@ -42,12 +48,56 @@ export default function AdminAnalyticsPage() {
       <header className="flex items-start justify-between gap-3 flex-wrap">
         <div>
           <h1 className="text-2xl font-bold text-gray-900">Site analytics</h1>
-          <p className="text-sm text-gray-500 mt-1">Live aggregates across the platform.</p>
+          <p className="text-sm text-gray-500 mt-1">Live aggregates — {RANGE_LABELS[dateRange]}.</p>
         </div>
-        <button onClick={load} disabled={loading} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-md bg-white hover:bg-gray-50">
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-        </button>
+        {/* Toolbar — stacks below h1 on mobile via flex-wrap */}
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={dateRange}
+            onChange={(e) => setDateRange(e.target.value as typeof dateRange)}
+            className="px-3 py-1.5 text-sm border border-gray-200 rounded-md bg-white hover:border-gray-300 focus:outline-none focus:ring-2 focus:ring-kerala-500"
+            aria-label="Date range"
+          >
+            {(Object.keys(RANGE_LABELS) as Array<keyof typeof RANGE_LABELS>).map((r) => (
+              <option key={r} value={r}>{RANGE_LABELS[r]}</option>
+            ))}
+          </select>
+          <label className="inline-flex items-center gap-1.5 text-xs text-gray-700 select-none">
+            <input
+              type="checkbox"
+              checked={autoRefresh}
+              onChange={(e) => setAutoRefresh(e.target.checked)}
+              className="accent-kerala-600"
+            />
+            Auto-refresh
+          </label>
+          {autoRefresh && (
+            <select
+              value={refreshInterval}
+              onChange={(e) => setRefreshInterval(Number(e.target.value))}
+              className="px-2 py-1 text-xs border border-gray-200 rounded bg-white"
+              aria-label="Refresh interval"
+            >
+              <option value={MIN_REFRESH_INTERVAL_MS}>every 15s</option>
+              <option value={60_000}>every 1 min</option>
+              <option value={5 * 60_000}>every 5 min</option>
+              <option value={15 * 60_000}>every 15 min</option>
+            </select>
+          )}
+          <button onClick={() => load(dateRange)} disabled={loading} className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm border rounded-md bg-white hover:bg-gray-50 disabled:opacity-50">
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
+        </div>
       </header>
+
+      {/* Non-blocking error banner — shows above content when a refresh fails
+          but we still have cached data. Different treatment from the fatal
+          error above (which returns early). */}
+      {err && data && (
+        <div className="p-2 rounded bg-red-50 border border-red-200 text-xs text-red-800">
+          Refresh failed — {err}. Showing previous data.
+        </div>
+      )}
 
       {/* Verification queue alert */}
       {(data.verificationQueue.doctors > 0 || data.verificationQueue.hospitals > 0) && (
