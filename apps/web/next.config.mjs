@@ -20,7 +20,6 @@ export default {
   // resolution can no longer overlap with data fetch). SEO gain: title +
   // description reliably land in <head> where every bot expects them.
   experimental: {
-    htmlLimitedBots: /.*/,
   },
   async rewrites() {
     return [
