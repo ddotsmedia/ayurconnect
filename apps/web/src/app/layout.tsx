@@ -6,7 +6,7 @@ import { Navbar, Footer, AyurBotWidget, MobileBottomNav, ServiceWorkerRegister, 
 import { getServerSession } from '../lib/auth'
 import { StreakCheckIn } from '../components/streak-check-in'
 import { InstallPrompt } from '../components/install-prompt'
-import { organizationLd, websiteLd, speakableLd, siteNavigationLd, ldGraph, SITE_URL } from '../lib/seo'
+import { organizationLd, websiteLd, speakableLd, siteNavigationLd, medicalBusinessLd, ldGraph, SITE_URL } from '../lib/seo'
 import { API_INTERNAL as API } from '../lib/server-fetch'
 import { PageViewTracker } from '../components/page-view-tracker'
 import { WhatsAppButton } from '../components/WhatsAppButton'
@@ -165,9 +165,22 @@ const PRIMARY_NAV = [
   { name: 'Tourism',              url: '/tourism' },
 ]
 
+// Service catalog for MedicalBusiness schema — mirrors the primary offerings
+// surfaced on the homepage. Keep in sync with what /doctors, /panchakarma,
+// /online-consultation etc. actually advertise.
+const MEDICAL_SERVICES = [
+  'Ayurvedic Consultation',
+  'Panchakarma Therapy',
+  'Online Ayurveda Consultation',
+  'Herbal Formulary Guidance',
+  'Prakriti Assessment',
+  'Ayurvedic Wellness Programs',
+]
+
 const ROOT_JSON_LD = ldGraph(
   organizationLd(),
   websiteLd(),
+  medicalBusinessLd(MEDICAL_SERVICES),
   speakableLd(['h1', '.lede', '.faq-question', '.faq-answer', '[data-speakable]']),
   ...siteNavigationLd(PRIMARY_NAV),
 )

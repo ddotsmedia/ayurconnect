@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import { notFound, redirect } from 'next/navigation'
 import { headers as nextHeaders } from 'next/headers'
 import { LEGACY_DOCTOR_SLUGS, LEGACY_SLUG_TO_SEED_ID } from './_legacy-slugs'
@@ -217,8 +218,19 @@ export default async function DoctorProfilePage({ params }: { params: Promise<{ 
         <div className="container mx-auto px-4 py-12 md:py-16">
           <div className="flex flex-col md:flex-row items-start gap-6">
             {doctor.photoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={doctor.photoUrl} alt={doctor.name} className="w-28 h-28 md:w-32 md:h-32 rounded-full object-cover ring-4 ring-white/20" />
+              // Hero avatar — priority=false because it's below the fold on
+              // most mobile viewports; sizes hint keeps mobile downloads
+              // small (~112px = 28*4). Falls through remotePatterns in
+              // next.config.mjs.
+              <Image
+                src={doctor.photoUrl}
+                alt={doctor.name}
+                width={128}
+                height={128}
+                sizes="(max-width: 768px) 112px, 128px"
+                quality={85}
+                className="w-28 h-28 md:w-32 md:h-32 rounded-full object-cover ring-4 ring-white/20"
+              />
             ) : (
               <div className="w-28 h-28 md:w-32 md:h-32 rounded-full bg-white/15 text-white text-3xl font-semibold flex items-center justify-center ring-4 ring-white/20">
                 {initials(doctor.name)}

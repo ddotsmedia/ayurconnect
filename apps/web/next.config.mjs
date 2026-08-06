@@ -9,6 +9,23 @@ export default {
   poweredByHeader: false,
   outputFileTracingRoot: resolve(__dirname, '../..'),
   transpilePackages: ['@ayurconnect/ui'],
+  // ── Image optimization ────────────────────────────────────────────────
+  // Serve AVIF/WebP with size negotiation via /_next/image. remotePatterns
+  // is an EXPLICIT allowlist — DO NOT use `hostname: '**'` here (SSRF-risk:
+  // it turns your Next.js server into an open image proxy). Add hosts here
+  // as new upload sources are wired up.
+  images: {
+    formats: ['image/avif', 'image/webp'],
+    minimumCacheTTL: 86400, // 24h — user-avatar CDN cache
+    remotePatterns: [
+      { protocol: 'https', hostname: 'api.ayurconnect.com' },
+      { protocol: 'https', hostname: 'ayurconnect.com' },
+      { protocol: 'https', hostname: 'cdn.ayurconnect.com' },
+      // Dev-only: API + MinIO served over http on localhost.
+      { protocol: 'http',  hostname: 'localhost' },
+      { protocol: 'http',  hostname: '127.0.0.1' },
+    ],
+  },
   // Next 15 streams HTML for dynamic pages, which pushes <title> and
   // <meta name="description"> tags into <body> rather than <head>. On live
   // ayurconnect.com the description was landing near byte 91,930 —

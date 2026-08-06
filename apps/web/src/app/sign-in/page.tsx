@@ -21,15 +21,17 @@ function SignInForm() {
       const result = mode === 'sign-up'
         ? await signUp.email({ email, password, name: name || email.split('@')[0] })
         : await signIn.email({ email, password })
-      if ((result as { error?: { message?: string } }).error) {
-        setError((result as { error: { message?: string } }).error.message ?? 'Auth failed')
+      if (result.error) {
+        setError(result.error.message ?? 'Auth failed')
       } else {
-        const userRole = (result as any)?.user?.role
-        if (userRole === 'ADMIN') {
-          router.push('/admin')
-        } else {
-          router.push(next)
-        }
+        // BetterAuth response shape is { data: { user, ... }, error: null }
+        // on success. Reading result.user directly (as prior fix did) always
+        // returns undefined, which is why the admin redirect never fired.
+        // `role` is typed via inferAdditionalFields in auth-client.ts.
+        const userRole = result.data?.user?.role ?? null
+        const hasExplicitNext = params.get('next') != null
+        const target = !hasExplicitNext && userRole === 'ADMIN' ? '/admin' : next
+        router.push(target)
         router.refresh()
       }
     } catch (e) {
