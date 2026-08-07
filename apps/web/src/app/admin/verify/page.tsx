@@ -17,6 +17,8 @@ import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { ShieldCheck, ShieldOff, ShieldAlert, ExternalLink, Search, RefreshCw, Clock, MessageSquarePlus, MailQuestion, X, AlertTriangle, RotateCcw, User as UserIcon } from 'lucide-react'
 import { adminApi } from '../../../lib/admin-api'
+import { useVerifyStore } from '../../../stores'
+import { DeclineModal } from '../../../components/admin/DeclineModal'
 
 type Owner = { id: string; email: string; name: string | null; phone: string | null; createdAt: string; role: string }
 type Reviewer = { id: string; name: string | null; email: string }
@@ -75,45 +77,53 @@ type ModalState =
   | { kind: 'decline' | 'request-info' | 'flag' | 'note'; resource: Resource; id: string; name: string }
 
 export default function VerifyQueuePage() {
-  const [resource, setResource] = useState<Resource>('doctor')
-  const [status, setStatus]     = useState<Status>('pending')
-  const [doctors, setDoctors]   = useState<Doctor[]>([])
-  const [hospitals, setHospitals] = useState<Hospital[]>([])
-  const [counts, setCounts]     = useState<{ doctors: { pending: number; needsInfo: number; flagged: number; total: number }; hospitals: { pending: number; needsInfo: number; flagged: number; total: number } } | null>(null)
-  const [q, setQ]               = useState('')
-  const [loading, setLoading]   = useState(false)
-  const [err, setErr]           = useState<string | null>(null)
-  const [busyId, setBusyId]     = useState<string | null>(null)
-  const [modal, setModal]       = useState<ModalState>({ kind: 'closed' })
+  // Data-holding state moved to store (Phase 1B Zustand). Doctor/hospital
+  // arrays, counts, loading + error live in useVerifyStore. Approve/reject
+  // route through store actions (optimistic UI + centralised error state).
+  // UI-only state (resource tab, status filter, search box, modal, per-row
+  // busyId) stays local — ephemeral per-tab, no benefit from global store.
+  const doctors    = useVerifyStore((s) => s.doctors) as Doctor[]
+  const hospitals  = useVerifyStore((s) => s.hospitals) as Hospital[]
+  const counts     = useVerifyStore((s) => s.counts)
+  const loading    = useVerifyStore((s) => s.loading)
+  const err        = useVerifyStore((s) => s.error)
+  const fetchQueue = useVerifyStore((s) => s.fetch)
+  const doApprove  = useVerifyStore((s) => s.approve)
+  const doReject   = useVerifyStore((s) => s.reject)
+
+  // Local UI state
+  const [resource, setResource]   = useState<Resource>('doctor')
+  const [status, setStatus]       = useState<Status>('pending')
+  const [q, setQ]                 = useState('')
+  const [busyId, setBusyId]       = useState<string | null>(null)
+  const [modal, setModal]         = useState<ModalState>({ kind: 'closed' })
   const [modalText, setModalText] = useState('')
 
   async function load() {
-    setLoading(true); setErr(null)
-    try {
-      if (resource === 'doctor') {
-        const params = new URLSearchParams({ status, ...(q ? { q } : {}) })
-        const data = await adminApi.get<{ doctors: Doctor[] }>(`/doctors/_admin/queue?${params}`)
-        setDoctors(data.doctors ?? [])
-      } else {
-        const params = new URLSearchParams({ status, ...(q ? { q } : {}) })
-        const data = await adminApi.get<{ hospitals: Hospital[] }>(`/hospitals/_admin/queue?${params}`)
-        setHospitals(data.hospitals ?? [])
-      }
-      const c = await adminApi.get<typeof counts>('/hospitals/_admin/queue-counts').catch(() => null)
-      if (c) setCounts(c)
-    } catch (e) { setErr(String(e)) } finally { setLoading(false) }
+    // Delegates to store — same signature (resource, status, q).
+    await fetchQueue(resource, status, q || undefined)
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { load() }, [resource, status])
 
   async function act(rec: Resource, id: string, action: 'approve' | 'decline' | 'request-info' | 'flag' | 'note' | 'reset', payload?: { reason?: string; note?: string }) {
-    setBusyId(id); setErr(null)
+    setBusyId(id)
     try {
-      await adminApi.post(`/${rec}s/${id}/${action}`, payload ?? {})
-      await load()
+      // Approve + reject go through the store so cross-component consumers
+      // (e.g. dashboard counters) can react. Other actions (request-info,
+      // flag, note, reset) don't yet have store methods — fall back to
+      // adminApi.post + full re-fetch so behaviour is unchanged.
+      if (action === 'approve') {
+        await doApprove(rec, id)
+      } else if (action === 'decline') {
+        await doReject(rec, id, payload?.reason ?? '')
+      } else {
+        await adminApi.post(`/${rec}s/${id}/${action}`, payload ?? {})
+        await load()   // re-fetch to reflect status change
+      }
       setModal({ kind: 'closed' }); setModalText('')
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+    } catch {
+      // Store already set error state; nothing else to surface here.
     } finally { setBusyId(null) }
   }
 
@@ -209,13 +219,26 @@ export default function VerifyQueuePage() {
         }} />
       )}
 
-      {/* Modal */}
-      {modal.kind !== 'closed' && (
+      {/* Decline modal — RHF + Zod validated (Phase 2). Wires directly to
+          useVerifyStore.reject(); parent just supplies context + onClose. */}
+      {modal.kind === 'decline' && (
+        <DeclineModal
+          resource={modal.resource}
+          id={modal.id}
+          name={modal.name}
+          onClose={() => { setModal({ kind: 'closed' }); setModalText('') }}
+          onDone={() => { void load() }}
+        />
+      )}
+
+      {/* Shared modal for the remaining 3 kinds (request-info / flag / note).
+          Migrate each to its own RHF-validated component in a follow-up as
+          they diverge. */}
+      {modal.kind !== 'closed' && modal.kind !== 'decline' && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="bg-white rounded-lg max-w-lg w-full p-6 shadow-cardXl">
             <div className="flex items-start justify-between mb-3">
               <h2 className="font-serif text-xl text-ink">
-                {modal.kind === 'decline'      && `Decline ${modal.resource}`}
                 {modal.kind === 'request-info' && `Ask for more info`}
                 {modal.kind === 'flag'         && `Flag for second review`}
                 {modal.kind === 'note'         && `Add internal note`}
@@ -227,7 +250,6 @@ export default function VerifyQueuePage() {
             <p className="text-xs text-gray-500 mb-3 truncate">For: {modal.name}</p>
             <label className="block mb-3">
               <span className="text-xs font-medium text-gray-700 mb-1 block">
-                {modal.kind === 'decline'      && 'Reason for declining (sent to the doctor/hospital owner)'}
                 {modal.kind === 'request-info' && 'What information do you need? (sent to the owner)'}
                 {modal.kind === 'flag'         && 'Why is this flagged? (internal — for second reviewer)'}
                 {modal.kind === 'note'         && 'Internal note (visible only to admins)'}
@@ -237,7 +259,6 @@ export default function VerifyQueuePage() {
                 value={modalText}
                 onChange={(e) => setModalText(e.target.value)}
                 placeholder={
-                  modal.kind === 'decline'      ? 'e.g. CCIM number not found on the public register. Please update and re-submit.' :
                   modal.kind === 'request-info' ? 'e.g. Please add your CCIM registration number and upload your BAMS degree.' :
                   modal.kind === 'flag'         ? 'e.g. Address mismatch with claimed clinic — needs second review.' :
                                                   'e.g. Spoke to doctor on phone, CCIM number confirmed verbally — awaiting written proof.'
@@ -249,11 +270,9 @@ export default function VerifyQueuePage() {
               <button onClick={() => setModal({ kind: 'closed' })} className="px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-100 rounded">Cancel</button>
               <button onClick={submitModal} disabled={!modalText.trim() || busyId !== null} className={
                 'px-4 py-1.5 text-sm font-semibold text-white rounded disabled:opacity-50 ' +
-                (modal.kind === 'decline' ? 'bg-red-600 hover:bg-red-700' :
-                 modal.kind === 'flag'    ? 'bg-amber-600 hover:bg-amber-700' :
-                                            'bg-kerala-700 hover:bg-kerala-800')
+                (modal.kind === 'flag' ? 'bg-amber-600 hover:bg-amber-700' :
+                                         'bg-kerala-700 hover:bg-kerala-800')
               }>
-                {modal.kind === 'decline'      && 'Decline + notify owner'}
                 {modal.kind === 'request-info' && 'Request info + notify owner'}
                 {modal.kind === 'flag'         && 'Flag for second review'}
                 {modal.kind === 'note'         && 'Save note'}

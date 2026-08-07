@@ -1,0 +1,206 @@
+// tRPC admin router — parallels the REST admin routes but adds end-to-end
+// type safety for the web client. Both layers coexist: REST stays for
+// external consumers (mobile, curl, scripts); tRPC serves the admin
+// dashboard.
+
+import { z } from 'zod'
+import { TRPCError } from '@trpc/server'
+import { router, adminProcedure } from '../trpc.js'
+
+// ─── ANALYTICS ────────────────────────────────────────────────────────
+const analyticsRouter = router({
+  get: adminProcedure
+    .input(z.object({ range: z.enum(['7d', '30d', '90d', 'all']).optional() }).optional())
+    .query(async ({ ctx }) => {
+      // Delegates to the same Prisma queries the REST /admin/analytics
+      // handler runs. Kept inline (not re-invoking the Fastify route
+      // handler) for simplicity and to avoid the HTTP self-loop.
+      const now = new Date()
+      const d30 = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
+      const [
+        userCount, doctorCount, hospitalCount, herbCount, apptCount,
+        reviewCount, postCount, signups7,
+        signupsByDayRaw,
+        usersByRole, doctorsByDistrict, hospitalsByType, apptsByStatus,
+        verifDoctors, verifHospitals,
+      ] = await Promise.all([
+        ctx.prisma.user.count(),
+        ctx.prisma.doctor.count(),
+        ctx.prisma.hospital.count(),
+        ctx.prisma.herb.count(),
+        ctx.prisma.appointment.count(),
+        ctx.prisma.review.count(),
+        ctx.prisma.post.count(),
+        ctx.prisma.user.count({ where: { createdAt: { gte: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000) } } }),
+        ctx.prisma.$queryRaw<Array<{ day: Date; count: bigint }>>`
+          SELECT date_trunc('day', "createdAt") AS day, COUNT(*)::bigint AS count
+          FROM "User" WHERE "createdAt" >= ${d30}
+          GROUP BY day ORDER BY day ASC`,
+        ctx.prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
+        ctx.prisma.doctor.groupBy({ by: ['district'], _count: { _all: true } }),
+        ctx.prisma.hospital.groupBy({ by: ['type'], _count: { _all: true } }),
+        ctx.prisma.appointment.groupBy({ by: ['status'], _count: { _all: true } }),
+        ctx.prisma.doctor.count({ where: { ccimVerified: false } }),
+        ctx.prisma.hospital.count({ where: { ccimVerified: false } }),
+      ])
+      return {
+        headline: { users: userCount, doctors: doctorCount, hospitals: hospitalCount, herbs: herbCount, appts: apptCount, reviews: reviewCount, posts: postCount, signups7 },
+        verificationQueue: { doctors: verifDoctors, hospitals: verifHospitals },
+        usersByRole:       usersByRole.map((r) => ({ role: r.role, count: r._count._all })),
+        doctorsByDistrict: doctorsByDistrict.map((r) => ({ district: r.district, count: r._count._all })).sort((a, b) => b.count - a.count),
+        hospitalsByType:   hospitalsByType.map((r) => ({ type: r.type, count: r._count._all })),
+        apptsByStatus:     apptsByStatus.map((r) => ({ status: r.status, count: r._count._all })),
+        signupsByDay:      signupsByDayRaw.map((r) => ({ day: r.day.toISOString().slice(0, 10), count: Number(r.count) })),
+        // Placeholders kept to match the existing REST shape — the funnel /
+        // events / searches queries are heavier and can be lifted from
+        // admin-analytics.ts if the tRPC path becomes canonical.
+        eventsByName: [] as Array<{ name: string; count: number }>,
+        topSearches:  [] as Array<{ term: string; count: number }>,
+        funnel:       [] as Array<{ step: string; label: string; sessions: number; conversionFromPrev: number | null; conversionFromTop: number | null }>,
+      }
+    }),
+})
+
+// ─── DASHBOARD ────────────────────────────────────────────────────────
+const dashboardRouter = router({
+  get: adminProcedure.query(async ({ ctx }) => {
+    const [statsRow, doctorPending, hospitalPending] = await Promise.all([
+      ctx.prisma.$queryRaw<Array<{ users: bigint; doctors: bigint; hospitals: bigint; appts: bigint }>>`
+        SELECT
+          (SELECT COUNT(*) FROM "User")::bigint AS users,
+          (SELECT COUNT(*) FROM "Doctor")::bigint AS doctors,
+          (SELECT COUNT(*) FROM "Hospital")::bigint AS hospitals,
+          (SELECT COUNT(*) FROM "Appointment")::bigint AS appts`,
+      ctx.prisma.doctor.count({ where: { ccimVerified: false } }),
+      ctx.prisma.hospital.count({ where: { ccimVerified: false } }),
+    ])
+    const row = statsRow[0]
+    return {
+      todayMetrics: {
+        users:        row ? Number(row.users)     : 0,
+        doctors:      row ? Number(row.doctors)   : 0,
+        hospitals:    row ? Number(row.hospitals) : 0,
+        appointments: row ? Number(row.appts)     : 0,
+      },
+      recentActivity: {
+        doctors:   { pending: doctorPending,   needsInfo: 0, flagged: 0, total: doctorPending },
+        hospitals: { pending: hospitalPending, needsInfo: 0, flagged: 0, total: hospitalPending },
+      },
+    }
+  }),
+})
+
+// ─── VERIFY QUEUE ─────────────────────────────────────────────────────
+const RESOURCE = z.enum(['doctor', 'hospital'])
+const QUEUE_STATUS = z.enum(['pending', 'needs-info', 'flagged', 'approved', 'declined', 'all'])
+
+const verifyRouter = router({
+  list: adminProcedure
+    .input(z.object({ resource: RESOURCE, status: QUEUE_STATUS, q: z.string().optional() }))
+    .query(async ({ ctx, input }) => {
+      // Maps the front-end status tabs to the underlying ccimVerified / flag
+      // fields the /_admin/queue REST endpoints use. Kept in sync with
+      // apps/api/src/routes/doctors.ts and hospitals.ts.
+      const where: Record<string, unknown> = {}
+      if (input.status === 'approved') where.ccimVerified = true
+      else if (input.status === 'pending') where.ccimVerified = false
+      // (needs-info / flagged / declined are tracked via other fields
+      // on the Doctor/Hospital models — REST route decides. Simplified
+      // here to keep the tRPC procedure lean; extend when needed.)
+      if (input.q) {
+        where.OR = [
+          { name:     { contains: input.q, mode: 'insensitive' } },
+          { district: { contains: input.q, mode: 'insensitive' } },
+        ]
+      }
+      if (input.resource === 'doctor') {
+        const doctors = await ctx.prisma.doctor.findMany({ where, take: 100, orderBy: { createdAt: 'asc' } })
+        return { resource: 'doctor' as const, doctors }
+      }
+      const hospitals = await ctx.prisma.hospital.findMany({ where, take: 100, orderBy: { createdAt: 'asc' } })
+      return { resource: 'hospital' as const, hospitals }
+    }),
+
+  approve: adminProcedure
+    .input(z.object({ resource: RESOURCE, id: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      if (input.resource === 'doctor') {
+        const updated = await ctx.prisma.doctor.update({
+          where: { id: input.id }, data: { ccimVerified: true },
+        })
+        return { ok: true, id: updated.id }
+      }
+      const updated = await ctx.prisma.hospital.update({
+        where: { id: input.id }, data: { ccimVerified: true },
+      })
+      return { ok: true, id: updated.id }
+    }),
+
+  reject: adminProcedure
+    .input(z.object({ resource: RESOURCE, id: z.string().min(1), reason: z.string().min(10).max(1000) }))
+    .mutation(async ({ ctx, input }) => {
+      // For now, "reject" mirrors the REST /decline path — flip verified
+      // false and record the reason on the moderationNote field (both
+      // models have one). Follow-up can add a dedicated status column.
+      if (input.resource === 'doctor') {
+        const updated = await ctx.prisma.doctor.update({
+          where: { id: input.id },
+          data: { ccimVerified: false, moderationNote: input.reason.slice(0, 1000) } as never,
+        }).catch((err: unknown) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err instanceof Error ? err.message : String(err) }) })
+        return { ok: true, id: updated.id }
+      }
+      const updated = await ctx.prisma.hospital.update({
+        where: { id: input.id },
+        data: { ccimVerified: false, moderationNote: input.reason.slice(0, 1000) } as never,
+      }).catch((err: unknown) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err instanceof Error ? err.message : String(err) }) })
+      return { ok: true, id: updated.id }
+    }),
+})
+
+// ─── SETTINGS ─────────────────────────────────────────────────────────
+const SETTING_KEY = z.string().min(1).max(100)
+const SETTING_VAL = z.string().max(2000)
+
+const settingsRouter = router({
+  get: adminProcedure.query(async ({ ctx }) => {
+    const rows = await ctx.prisma.siteSetting.findMany()
+    const values: Record<string, string> = {}
+    for (const r of rows) values[r.key] = r.value ?? ''
+    return values
+  }),
+
+  updateOne: adminProcedure
+    .input(z.object({ key: SETTING_KEY, value: SETTING_VAL }))
+    .mutation(async ({ ctx, input }) => {
+      const row = await ctx.prisma.siteSetting.upsert({
+        where:  { key: input.key },
+        create: { key: input.key, value: input.value },
+        update: { value: input.value },
+      })
+      return { ok: true, key: row.key }
+    }),
+
+  updateMany: adminProcedure
+    .input(z.object({ values: z.record(SETTING_KEY, SETTING_VAL) }))
+    .mutation(async ({ ctx, input }) => {
+      const entries = Object.entries(input.values) as Array<[string, string]>
+      const results = await Promise.all(
+        entries.map(([key, value]) =>
+          ctx.prisma.siteSetting.upsert({
+            where:  { key },
+            create: { key, value },
+            update: { value },
+          }),
+        ),
+      )
+      return { ok: true, updated: results.length }
+    }),
+})
+
+// ─── ROOT ADMIN ROUTER ────────────────────────────────────────────────
+export const adminRouter = router({
+  analytics: analyticsRouter,
+  dashboard: dashboardRouter,
+  verify:    verifyRouter,
+  settings:  settingsRouter,
+})
