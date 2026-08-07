@@ -126,6 +126,25 @@ export default {
       { source: '/login',      destination: '/sign-in', permanent: true },
       { source: '/signin',     destination: '/sign-in', permanent: true },
       { source: '/auth/login', destination: '/sign-in', permanent: true },
+      // 2026-08-07 — GSC 404 recovery, batch 1. Pages that existed at some
+      // point (verified via `git log --diff-filter=D`) and were removed
+      // without redirects. All targets verified present on disk / in _data
+      // slugs before shipping. If Google had these indexed, the 301 tells it
+      // to move the ranking signal to the current canonical page.
+      // ── /conditions/* — old '-ayurveda' suffixed variants ──
+      { source: '/conditions/diabetes-ayurveda', destination: '/conditions/diabetes',      permanent: true },
+      { source: '/conditions/pcos-ayurveda',     destination: '/conditions/pcos',          permanent: true },
+      { source: '/conditions/thyroid-ayurveda',  destination: '/conditions/thyroid',       permanent: true },
+      { source: '/conditions/skin-disorders',    destination: '/conditions/skin-diseases', permanent: true },
+      { source: '/conditions/joint-pain',        destination: '/conditions/arthritis',     permanent: true },
+      // ── /services/* — removed section, funnel to closest current surface ──
+      { source: '/services/panchakarma',           destination: '/panchakarma',         permanent: true },
+      { source: '/services/ayurvedic-massage',     destination: '/panchakarma',         permanent: true },
+      { source: '/services/online-consultation',   destination: '/online-consultation', permanent: true },
+      { source: '/services/wellness-consultation', destination: '/wellness-plans',      permanent: true },
+      { source: '/services/herbal-medicine',       destination: '/formulary',           permanent: true },
+      // ── /fees — deleted after cost-estimator ship ──
+      { source: '/fees', destination: '/cost-estimator', permanent: true },
     ]
   },
   async headers() {
