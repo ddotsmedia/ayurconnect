@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { GradientHero } from '@ayurconnect/ui'
 import { ChevronLeft, BookOpen, Clock, GraduationCap, Sparkles, ChevronRight as ChevR } from 'lucide-react'
-import { breadcrumbLd, ldGraph, pageMetadata } from '../../../../lib/seo'
+import { breadcrumbLd, ldGraph, pageMetadata, SITE_URL } from '../../../../lib/seo'
 import { SUBJECTS, YEAR_LABEL } from '../../_subjects'
 import { NOTES, NOTE_SLUGS } from '../_data'
 
@@ -76,6 +76,28 @@ export default async function NoteDetailPage({ params }: { params: Promise<{ slu
       timeRequired: `PT${n.readTimeMinutes}M`,
       isAccessibleForFree: true,
       author: { '@type': 'Organization', name: 'AyurConnect Academic' },
+    },
+    // MedicalScholarlyArticle alongside LearningResource — Google indexes
+    // both. LearningResource makes it eligible for Course/Learning rich
+    // results; MedicalScholarlyArticle makes it eligible for scholarly
+    // citation surfaces (Scholar, medical knowledge panels). No fabricated
+    // publish date — the note _data.ts has no createdAt field and defaulting
+    // to `new Date()` would mislabel evergreen content as news-dated.
+    {
+      '@context': 'https://schema.org',
+      '@type': 'MedicalScholarlyArticle',
+      '@id': `${SITE_URL}/learn/notes/${n.slug}#article`,
+      headline: n.title,
+      description: n.summary,
+      inLanguage: 'en',
+      isAccessibleForFree: true,
+      educationalLevel: YEAR_LABEL[n.year],
+      articleSection: subj?.name ?? 'Ayurveda',
+      keywords: n.tags.join(', '),
+      url: `${SITE_URL}/learn/notes/${n.slug}`,
+      publisher: { '@id': `${SITE_URL}#org` },
+      author: { '@type': 'Organization', name: 'AyurConnect Academic' },
+      about: { '@type': 'MedicalCondition', name: subj?.name ?? 'Ayurveda' },
     },
     breadcrumbLd([
       { name: 'Home', url: '/' },

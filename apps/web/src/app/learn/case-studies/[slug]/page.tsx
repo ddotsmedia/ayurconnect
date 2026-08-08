@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { GradientHero } from '@ayurconnect/ui'
 import { ChevronLeft } from 'lucide-react'
-import { pageMetadata, breadcrumbLd, ldGraph } from '../../../../lib/seo'
+import { pageMetadata, breadcrumbLd, ldGraph, SITE_URL, clip } from '../../../../lib/seo'
 import { CASES, CASE_SLUGS } from '../_data'
 import { ProgressiveClient } from './_client'
 
@@ -30,6 +30,28 @@ export default async function CaseDetailPage({ params }: { params: Promise<{ slu
   const related = CASES.filter((x) => x.specialization === c.specialization && x.slug !== c.slug).slice(0, 3)
   const ld = ldGraph(
     { '@context': 'https://schema.org', '@type': 'LearningResource', name: c.title, learningResourceType: 'CaseStudy', isAccessibleForFree: true },
+    // MedicalScholarlyArticle for scholarly citation eligibility. Case
+    // studies are the closest single-authored article-format content on
+    // /learn — Google surfaces these in medical knowledge panels when
+    // typed as scholarly rather than only as a LearningResource. Skipping
+    // datePublished because _data.ts has no dated field and evergreen
+    // case content shouldn't be mislabeled with build-time dates.
+    {
+      '@context': 'https://schema.org',
+      '@type': 'MedicalScholarlyArticle',
+      '@id': `${SITE_URL}/learn/case-studies/${c.slug}#article`,
+      headline: c.title,
+      description: clip(c.chiefComplaint, 200),
+      inLanguage: 'en',
+      isAccessibleForFree: true,
+      articleSection: c.specialization,
+      keywords: c.tags.join(', '),
+      url: `${SITE_URL}/learn/case-studies/${c.slug}`,
+      publisher: { '@id': `${SITE_URL}#org` },
+      author: { '@type': 'Organization', name: 'AyurConnect Academic' },
+      about: { '@type': 'MedicalCondition', name: c.specialization },
+      audience: { '@type': 'MedicalAudience', audienceType: 'Clinician' },
+    },
     breadcrumbLd([
       { name: 'Home', url: '/' }, { name: 'Learn', url: '/learn' },
       { name: 'Case Studies', url: '/learn/case-studies' },
