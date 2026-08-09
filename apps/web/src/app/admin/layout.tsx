@@ -7,7 +7,7 @@ const NAV: Array<{ href: string; label: string; group?: string }> = [
   { href: '/admin/analytics', label: 'Analytics' },
   { href: '/admin/users',     label: 'Users',     group: 'people' },
   { href: '/admin/doctors',   label: 'Doctors',   group: 'directory' },
-  { href: '/admin/verify',         label: 'Verify queue (CCIM)', group: 'directory' },
+  { href: '/admin/verify',         label: 'Approvals (CCIM queue)', group: 'directory' },
   { href: '/admin/verify-badges',  label: 'Credential badges',   group: 'directory' },
   { href: '/admin/import',         label: 'Bulk import',         group: 'directory' },
   { href: '/admin/hospitals', label: 'Hospitals', group: 'directory' },
