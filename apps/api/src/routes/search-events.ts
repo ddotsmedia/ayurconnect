@@ -3,7 +3,7 @@
 // POST /api/search-events       — public, throttled, fire-and-forget recording
 // GET  /api/search-events/demand-signals?district=... — aggregated counts
 
-import type { FastifyPluginAsync } from 'fastify'
+import type { FastifyPluginAsync, FastifyRequest } from 'fastify'
 
 export const autoPrefix = '/search-events'
 
@@ -12,8 +12,8 @@ export const autoPrefix = '/search-events'
 const RECENT = new Map<string, number>()
 const COOLDOWN_MS = 5 * 60_000
 
-function ipOf(req: any): string {
-  return (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ?? req.ip ?? 'unknown'
+function ipOf(req: FastifyRequest): string {
+  return (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() ?? req.ip ?? 'unknown'
 }
 
 function clipString(s: unknown, max: number): string | null {
