@@ -178,6 +178,13 @@ function renderInline(text: string, keyBase: string): React.ReactNode[] {
     if (m[1]) {
       // Image
       const url = safeUrl(m[3])
+      // Bare <img> is deliberate here — this renders images from URLs
+      // parsed out of article markdown, whose host is whatever an author
+      // pasted. next/image would 500 the page for any host not in
+      // next.config.mjs remotePatterns, and opening that allowlist to '**'
+      // turns Next into an open image proxy (SSRF-risk). loading="lazy"
+      // + max-w-full h-auto keeps LCP and layout stable.
+      // eslint-disable-next-line @next/next/no-img-element
       if (url) out.push(<img key={key} src={url} alt={m[2] || ''} loading="lazy" className="my-4 rounded max-w-full h-auto" />)
       else out.push(m[0])
     } else if (m[4]) {

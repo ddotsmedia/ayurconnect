@@ -1,6 +1,7 @@
 import { notFound as nf } from 'next/navigation'
 import { headers as nextHeaders } from 'next/headers'
 import Link from 'next/link'
+import Image from 'next/image'
 import type { Metadata } from 'next'
 import { API_INTERNAL as API } from '../../../../lib/server-fetch'
 import { CardClient } from './_client'
@@ -53,7 +54,7 @@ export default async function CardPage({ params }: { params: Promise<{ id: strin
           <div className="flex gap-4">
             <div className="flex-shrink-0">
               {d.photoUrl
-                ? <img src={d.photoUrl} alt={cleanName} className="w-20 h-20 rounded-full object-cover ring-2 ring-kerala-200" />
+                ? <Image src={d.photoUrl} alt={cleanName} width={80} height={80} sizes="80px" className="w-20 h-20 rounded-full object-cover ring-2 ring-kerala-200" />
                 : <span className="w-20 h-20 rounded-full bg-kerala-700 text-white text-2xl font-semibold flex items-center justify-center">{initials}</span>}
             </div>
             <div className="flex-1 min-w-0">
