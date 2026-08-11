@@ -40,6 +40,9 @@ export default function EpisodeDetail({ params }: { params: Promise<{ id: string
       }
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) }
   }
+  // `load` is a component-body function (fresh ref each render); refetch
+  // on id change only, not on every render.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void load() }, [id])
 
   async function saveLog() {

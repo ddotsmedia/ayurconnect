@@ -36,7 +36,11 @@ export default function InteractionsPage() {
     if (res.ok) setItems((await res.json() as { interactions: Interaction[] }).interactions)
     setLoading(false)
   }
-  useEffect(() => { void browse() /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [])
+  // `browse` is a component-body function; mount-only initial fetch.
+  // Prior disable was inside the callback body where ESLint doesn't
+  // attach it to the useEffect dep-array check.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void browse() }, [])
 
   async function check(e: React.FormEvent) {
     e.preventDefault()

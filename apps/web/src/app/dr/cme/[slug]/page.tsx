@@ -65,7 +65,11 @@ export default function WebinarDetailPage({ params }: { params: Promise<{ slug: 
     }
     setLoading(false)
   }
-  useEffect(() => { void load() /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [slug])
+  // `load` is a component-body function (fresh ref each render); refetch
+  // on slug change only. Prior disable was inside the callback body where
+  // ESLint doesn't attach it to the useEffect dep-array check.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { void load() }, [slug])
 
   async function register() {
     setBusy(true)

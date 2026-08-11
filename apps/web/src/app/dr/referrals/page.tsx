@@ -43,6 +43,8 @@ export default function ReferralsPage() {
       setData(await res.json() as Inbox)
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setLoading(false) }
   }
+  // `load` is a component-body function; refetch on direction change only.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { void load() }, [direction])
 
   async function respond(id: string, status: 'accepted' | 'declined', note: string) {

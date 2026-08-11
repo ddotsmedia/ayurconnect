@@ -35,6 +35,10 @@ export function DailyChallengeClient({ set, dateStr }: { set: Mcq[]; dateStr: st
     return () => window.clearInterval(t)
   }, [revealed])
 
+  // `submit` is a component-body function; auto-submit when timer hits 0.
+  // Adding submit to deps would infinite-loop (submit calls setRevealed
+  // → re-render → new submit ref → effect fires → ...).
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!revealed && secondsLeft === 0) submit() }, [secondsLeft, revealed])
 
   const score = useMemo(() => picks.reduce((a, p, i) => a + (p === set[i].correct ? 1 : 0), 0), [picks, set])
