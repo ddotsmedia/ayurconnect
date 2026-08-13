@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { ShieldCheck, MapPin, Phone, Calendar, Building2, Star, ArrowRight, MessageCircle, Stethoscope, Package, Clock, Sparkles, Wifi } from 'lucide-react'
 import { GradientHero } from '@ayurconnect/ui'
@@ -116,7 +116,11 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
     fetchJson<Promotion[]>(`/hospitals-public/${id}/promotions`),
     fetchJson<ResponseRow[]>(`/hospitals-public/${id}/review-responses`),
   ])
-  if (!h) notFound()
+  // Self-heal on missing row — matches /doctors/[id]:183 pattern. Stale
+  // hospital IDs (deleted rows, CUID URLs Google indexed before the row
+  // was removed) redirect to /hospitals instead of returning 404. Recovers
+  // PageRank + lands external visitors on real content.
+  if (!h) redirect('/hospitals')
 
   const related = await fetchRelated(h.district, h.id)
   const ratings = (h.reviews ?? []).map((r) => r.rating)

@@ -1,4 +1,4 @@
-import { notFound as nf } from 'next/navigation'
+import { redirect } from 'next/navigation'
 import { headers as nextHeaders } from 'next/headers'
 import Link from 'next/link'
 import Image from 'next/image'
@@ -37,7 +37,11 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 export default async function CardPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const d = await fetchDoctor(id)
-  if (!d) nf()
+  // Self-heal on missing row — matches the parent /doctors/[id] behavior
+  // (line 183 there). Old stale doctor IDs (deleted DB rows) redirect to
+  // /doctors instead of returning 404, so external card-share links from
+  // WhatsApp / QR codes / Google recover PageRank + land on real content.
+  if (!d) redirect('/doctors')
   const profileUrl = `https://ayurconnect.com/doctors/${d.id}`
   const cleanName = d.name.replace(/^Dr\.?\s*/i, '')
   const initials = cleanName.split(/\s+/).filter(Boolean).slice(0, 2).map((s) => s[0]?.toUpperCase() ?? '').join('')

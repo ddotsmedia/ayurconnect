@@ -145,6 +145,103 @@ export default {
       { source: '/services/herbal-medicine',       destination: '/formulary',           permanent: true },
       // ── /fees — deleted after cost-estimator ship ──
       { source: '/fees', destination: '/cost-estimator', permanent: true },
+
+      // 2026-08-11 — GSC 404 recovery, batch 2 (158 URL list).
+      //
+      // ═══ Malformed URLs (17) — doubled title pattern ═══════════════════
+      // Same shape as /eventsEvents and /leaderboardLeaderboard from the
+      // 2026-07-07 batch — anchor-text got concatenated onto the href by
+      // some third-party scraper / broken CMS export. Each redirects to the
+      // real page. All targets verified present on disk.
+      { source: '/aboutAbout',             destination: '/about',        permanent: true },
+      { source: '/amaiAMAI',               destination: '/amai',         permanent: true },
+      { source: '/articlesArticles',       destination: '/articles',     permanent: true },
+      { source: '/conditionsConditions',   destination: '/conditions',   permanent: true },
+      { source: '/contactContact',         destination: '/contact',      permanent: true },
+      { source: '/forumForum',             destination: '/forum',        permanent: true },
+      { source: '/formularyFormulary',     destination: '/formulary',    permanent: true },
+      { source: '/heritageHeritage',       destination: '/heritage',     permanent: true },
+      { source: '/herbsHerbs',             destination: '/herbs',        permanent: true },
+      { source: '/jobsJobs',               destination: '/jobs',         permanent: true },
+      { source: '/karkidakaKarkidaka',     destination: '/karkidaka',    permanent: true },
+      { source: '/newsNews',               destination: '/articles',     permanent: true }, // /news itself already 301s → /articles
+      { source: '/partnershipPartnership', destination: '/partnership',  permanent: true },
+      { source: '/privacyPrivacy',         destination: '/privacy',      permanent: true },
+      { source: '/registerRegister',       destination: '/register',     permanent: true },
+      { source: '/seminarsSeminars',       destination: '/seminars',     permanent: true },
+      { source: '/treatmentsTreatments',   destination: '/treatments',   permanent: true },
+
+      // ═══ /treatments/* — Panchakarma procedures (24) ═══════════════════
+      // /treatments/[slug] backs 10 CONDITION-based slugs (pcos, arthritis,
+      // stress-anxiety, diabetes, etc. per _data/conditions.ts). The URLs
+      // below are Panchakarma PROCEDURES (abhyanga, basti, dhara, nasya…),
+      // not conditions — Google indexed them from external sites that
+      // treated /treatments/* as a procedure catalog. Funnel to
+      // /panchakarma (the canonical procedure surface), same pattern as
+      // the 2026-07-25 pizhichil/sirodhara/njavarakizhi batch above.
+      { source: '/treatments/abhyanga',            destination: '/panchakarma', permanent: true },
+      { source: '/treatments/akshi-tarpana',       destination: '/panchakarma', permanent: true },
+      { source: '/treatments/basti',               destination: '/panchakarma', permanent: true },
+      { source: '/treatments/churna-pinda-sveda',  destination: '/panchakarma', permanent: true },
+      { source: '/treatments/dhara',               destination: '/panchakarma', permanent: true },
+      { source: '/treatments/dried-flower-therapy', destination: '/panchakarma', permanent: true },
+      { source: '/treatments/dry-massage',         destination: '/panchakarma', permanent: true },
+      { source: '/treatments/swedana',             destination: '/panchakarma', permanent: true },
+      { source: '/treatments/herbal-steam',        destination: '/panchakarma', permanent: true },
+      { source: '/treatments/kavala-gandoosha',    destination: '/panchakarma', permanent: true },
+      { source: '/treatments/kizhi',               destination: '/panchakarma', permanent: true },
+      { source: '/treatments/mardana',             destination: '/panchakarma', permanent: true },
+      { source: '/treatments/marma-therapy',       destination: '/panchakarma', permanent: true },
+      { source: '/treatments/nasya',               destination: '/panchakarma', permanent: true },
+      { source: '/treatments/oil-massage',         destination: '/panchakarma', permanent: true },
+      { source: '/treatments/pichu',               destination: '/panchakarma', permanent: true },
+      { source: '/treatments/pizichil',            destination: '/panchakarma', permanent: true }, // note: pizichil vs pizhichil (existing)
+      { source: '/treatments/pratimarsha-nasya',   destination: '/panchakarma', permanent: true },
+      { source: '/treatments/shiro-abhyanga',      destination: '/panchakarma', permanent: true },
+      { source: '/treatments/shiro-vasti',         destination: '/panchakarma', permanent: true },
+      { source: '/treatments/udwarthanam',         destination: '/panchakarma', permanent: true },
+      { source: '/treatments/vasti-therapy',       destination: '/panchakarma', permanent: true },
+      { source: '/treatments/virechanam',          destination: '/panchakarma', permanent: true },
+      { source: '/treatments/yantra-therapy',      destination: '/panchakarma', permanent: true },
+
+      // ═══ Legacy slug-prefix catchalls (regex) ══════════════════════════
+      // Old CMS-era ID prefixes for content types that later moved to
+      // human-readable slugs (or to CUIDs). Regex-narrow to just the
+      // known legacy prefixes so live rows with different id shapes are
+      // NOT accidentally caught (that's what removed the /doctors cmp.*
+      // rule in 2026-07-25 — it was blackholing live signups).
+      // Note: path-to-regexp forbids capture groups inside the constraint
+      // (( … ) at position N). Split each alternation into its own rule.
+      { source: '/articles/:slug(a2-.*)',           destination: '/articles',    permanent: true },
+      { source: '/articles/:slug(a3-.*)',           destination: '/articles',    permanent: true },
+      { source: '/articles/:slug(td-.*)',           destination: '/articles',    permanent: true },
+      { source: '/health-tips/:slug(tip-.*)',       destination: '/health-tips', permanent: true },
+      { source: '/hospitals/:slug(hosp-.*)',        destination: '/hospitals',   permanent: true },
+      { source: '/hospitals/:slug(hospital-.*)',    destination: '/hospitals',   permanent: true },
+
+      // ═══ Aspirational article slugs (9) ═════════════════════════════════
+      // Google indexed these from external sites (or the sitemap in an
+      // earlier state) but the articles were never actually published.
+      // Funnel to /articles rather than leaving them 404. If any of these
+      // topics get published later with the same slug, delete the rule.
+      { source: '/articles/seasonal-wellness',  destination: '/articles', permanent: true },
+      { source: '/articles/digestive-health',   destination: '/articles', permanent: true },
+      { source: '/articles/mental-clarity',     destination: '/articles', permanent: true },
+      { source: '/articles/sleep-wellness',     destination: '/articles', permanent: true },
+      { source: '/articles/stress-management',  destination: '/articles', permanent: true },
+      { source: '/articles/immunity-boost',     destination: '/articles', permanent: true },
+      { source: '/articles/joint-health',       destination: '/articles', permanent: true },
+      { source: '/articles/skin-wellness',      destination: '/articles', permanent: true },
+      { source: '/articles/women-health',       destination: '/articles', permanent: true },
+
+      // ═══ Aspirational health-tip slugs (3) ══════════════════════════════
+      { source: '/health-tips/seasonal-care', destination: '/health-tips', permanent: true },
+      { source: '/health-tips/daily-routine', destination: '/health-tips', permanent: true },
+      { source: '/health-tips/diet-tips',     destination: '/health-tips', permanent: true },
+
+      // ═══ /learn/* — non-existent pages ══════════════════════════════════
+      { source: '/learn/ayurveda-101',    destination: '/learn', permanent: true },
+      { source: '/learn/doshas-explained', destination: '/learn', permanent: true },
     ]
   },
   async headers() {
