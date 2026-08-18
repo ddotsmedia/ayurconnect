@@ -24,6 +24,7 @@ type Counts = {
   totalDoctors:      number
   totalHospitals:    number
   totalUsers:        number
+  totalFormulations: number
   activeJobs:        number
   approvedEvents:    number
 }
@@ -82,6 +83,7 @@ async function fetchCounts(): Promise<Counts> {
     pendingDoctorsD, totalDoctorsD,
     pendingHospitalsD, totalHospitalsD,
     totalUsersD,
+    totalFormulationsD,
   ] = await Promise.all([
     count('/jobs?status=pending&includeAll=1&limit=1'),
     count('/jobs?status=active&includeAll=1&limit=1'),
@@ -92,18 +94,23 @@ async function fetchCounts(): Promise<Counts> {
     count('/admin/hospitals?status=pending&limit=1', 'count'),
     count('/hospitals?limit=1'),
     count('/admin/users?limit=1', 'count'),
+    // Formulary catalogue count (2026-08-18) — uses public /formulations
+    // endpoint which returns { formulations, pagination }. AyurvedaFormulation
+    // has no moderation state so there's no pending/approved split.
+    count('/formulations?limit=1'),
   ])
 
   return {
-    pendingJobs:      pendingJobsD,
-    pendingEvents:    pendingEventsD,
-    pendingDoctors:   pendingDoctorsD,
-    pendingHospitals: pendingHospitalsD,
-    totalDoctors:     totalDoctorsD,
-    totalHospitals:   totalHospitalsD,
-    totalUsers:       totalUsersD,
-    activeJobs:       activeJobsD,
-    approvedEvents:   approvedEventsD,
+    pendingJobs:       pendingJobsD,
+    pendingEvents:     pendingEventsD,
+    pendingDoctors:    pendingDoctorsD,
+    pendingHospitals:  pendingHospitalsD,
+    totalDoctors:      totalDoctorsD,
+    totalHospitals:    totalHospitalsD,
+    totalUsers:        totalUsersD,
+    totalFormulations: totalFormulationsD,
+    activeJobs:        activeJobsD,
+    approvedEvents:    approvedEventsD,
   }
 }
 
@@ -188,11 +195,12 @@ export default async function AdminDashboardPage() {
       {/* Platform totals. */}
       <section>
         <h2 className="text-[11px] uppercase tracking-wider text-gray-600 font-semibold mb-2 inline-flex items-center gap-1.5"><BarChart3 className="w-3.5 h-3.5 text-kerala-700" /> Platform totals</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
-          <StatCard label="Doctors"     value={c.totalDoctors}   tone="kerala" />
-          <StatCard label="Hospitals"   value={c.totalHospitals} tone="kerala" />
-          <StatCard label="Users"       value={c.totalUsers}     tone="ink" />
-          <StatCard label="Active jobs" value={c.activeJobs}     tone="ink" />
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 md:gap-3">
+          <StatCard label="Doctors"      value={c.totalDoctors}      tone="kerala" />
+          <StatCard label="Hospitals"    value={c.totalHospitals}    tone="kerala" />
+          <StatCard label="Formulations" value={c.totalFormulations} tone="kerala" />
+          <StatCard label="Users"        value={c.totalUsers}        tone="ink" />
+          <StatCard label="Active jobs"  value={c.activeJobs}        tone="ink" />
         </div>
       </section>
 

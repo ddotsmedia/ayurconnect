@@ -34,8 +34,13 @@ const route: FastifyPluginAsync = async (fastify) => {
         fastify.prisma.review.count(),
         fastify.prisma.post.count(),
         fastify.prisma.user.count({ where: { createdAt: { gte: d7 } } }),
-      ]).then(([users, doctors, hospitals, herbs, appts, reviews, posts, signups7]) => ({
-        users, doctors, hospitals, herbs, appts, reviews, posts, signups7,
+        // Formulary catalogue count (2026-08-18) — added after GSC 404 batch 2.1
+        // seed brought AyurvedaFormulation rows into use. The model has no
+        // moderation state, so this is a total-only count (no pending/approved
+        // split like Doctor/Hospital).
+        fastify.prisma.ayurvedaFormulation.count(),
+      ]).then(([users, doctors, hospitals, herbs, appts, reviews, posts, signups7, formulations]) => ({
+        users, doctors, hospitals, herbs, appts, reviews, posts, signups7, formulations,
       })),
 
       fastify.prisma.user.groupBy({ by: ['role'], _count: { _all: true } }),
