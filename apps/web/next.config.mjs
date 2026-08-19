@@ -1,10 +1,11 @@
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { withSentryConfig } from '@sentry/nextjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
 /** @type {import('next').NextConfig} */
-export default {
+const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   outputFileTracingRoot: resolve(__dirname, '../..'),
@@ -302,3 +303,32 @@ export default {
     ]
   },
 }
+
+// ── Sentry wrap ──────────────────────────────────────────────────────
+// withSentryConfig auto-instruments the build (source map upload, tunnel
+// route, tree-shakeable init). Every option below is conditional so a
+// build with NO Sentry env vars set (dev, CI, first-time deploy) still
+// works cleanly — the SDK just no-ops at runtime and the source-map
+// upload step is skipped.
+//
+// silent: true suppresses the "no auth token" build warning that would
+// otherwise fire on every dev build. When you set SENTRY_AUTH_TOKEN,
+// upload starts silently succeeding — check Sentry Releases to confirm.
+export default withSentryConfig(nextConfig, {
+  org:                     process.env.SENTRY_ORG,
+  project:                 process.env.SENTRY_PROJECT,
+  authToken:               process.env.SENTRY_AUTH_TOKEN,
+  silent:                  true,
+  hideSourceMaps:          true,   // don't ship .map files to public URLs
+  disableLogger:           true,   // tree-shake Sentry's own logger from prod bundle
+  // Skip source-map upload if the auth token isn't configured — building
+  // still succeeds; you just don't get symbolication in Sentry until the
+  // token is set. Setting to true unconditionally would fail every build
+  // that runs without CI secrets.
+  sourcemaps: {
+    disable: !process.env.SENTRY_AUTH_TOKEN,
+  },
+  // If you enable Sentry's tunnel to bypass ad-blockers, uncomment and
+  // ensure the /monitoring route isn't in your CSP or robots.txt.
+  // tunnelRoute: '/monitoring',
+})

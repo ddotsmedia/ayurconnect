@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import * as Sentry from '@sentry/nextjs'
 import { getServerSession } from '../../lib/auth'
 
 const NAV: Array<{ href: string; label: string; group?: string }> = [
@@ -45,6 +46,11 @@ const GROUP_LABEL: Record<string, string> = {
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const sess = await getServerSession()
   if (!sess) redirect('/sign-in?next=/admin')
+  // Attach the admin's identity to any Sentry event captured during this
+  // request. No-ops when SENTRY_DSN is unset. Deliberately excludes email
+  // from tags (Sentry stores it in the user object, which is filterable
+  // but not indexed as a low-cardinality tag).
+  Sentry.setUser({ id: sess.user.id, email: sess.user.email, role: sess.user.role })
   if (sess.user.role !== 'ADMIN') {
     return (
       <div className="min-h-screen flex items-center justify-center p-8">
