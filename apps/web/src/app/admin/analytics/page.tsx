@@ -5,6 +5,7 @@
 // now selects from stores and dispatches actions — zero local useState.
 
 import { useEffect } from 'react'
+import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts'
 import { Users, Stethoscope, Building2, Leaf, Calendar, Star, MessageSquare, ShieldAlert, RefreshCw, Loader2, TrendingDown } from 'lucide-react'
 import {
   useAnalyticsStore, useFiltersStore,
@@ -207,18 +208,40 @@ function Counter({ icon: Icon, label, value, sub, tone }: { icon: typeof Users; 
 
 function BarList({ items, max }: { items: Array<{ label: string; value: number }>; max: number }) {
   const top = items.slice(0, max)
-  const peak = Math.max(...top.map((i) => i.value), 1)
+  if (top.length === 0) return <p className="text-xs text-gray-500">No data</p>
+  // 28px per row + top/bottom padding — grows with row count, minimum 80px
+  // so a 1-item chart doesn't collapse. Was a plain flex list before this
+  // refactor (2026-08-19); Recharts adds tooltip on hover + animation +
+  // proper axis rendering for wider mobile screens.
+  const height = Math.max(top.length * 28, 80)
   return (
-    <div className="space-y-1.5">
-      {top.map((it) => (
-        <div key={it.label} className="flex items-center gap-2 text-xs">
-          <span className="w-32 text-gray-700 truncate" title={it.label}>{it.label}</span>
-          <div className="flex-1 bg-gray-100 rounded-full h-2 overflow-hidden">
-            <div className="bg-kerala-500 h-full rounded-full" style={{ width: `${(it.value / peak) * 100}%` }} />
-          </div>
-          <span className="w-10 text-right text-gray-600 tabular-nums">{it.value}</span>
-        </div>
-      ))}
+    <div style={{ width: '100%', height }} className="text-xs">
+      <ResponsiveContainer>
+        <BarChart data={top} layout="vertical" margin={{ top: 4, right: 40, left: 8, bottom: 4 }}>
+          <XAxis type="number" hide />
+          <YAxis
+            type="category"
+            dataKey="label"
+            width={128}
+            tick={{ fontSize: 11, fill: '#374151' }}
+            axisLine={false}
+            tickLine={false}
+          />
+          <Tooltip
+            formatter={(v) => [Number(v ?? 0).toLocaleString(), 'Count']}
+            cursor={{ fill: 'rgba(21, 82, 40, 0.05)' }}
+            contentStyle={{ fontSize: 12, borderRadius: 6, border: '1px solid #e5e7eb', padding: '4px 8px' }}
+          />
+          <Bar
+            dataKey="value"
+            fill="#155228"
+            radius={[0, 4, 4, 0]}
+            label={{ position: 'right', fontSize: 11, fill: '#4b5563', formatter: (v) => Number(v ?? 0).toLocaleString() }}
+            isAnimationActive
+            animationDuration={600}
+          />
+        </BarChart>
+      </ResponsiveContainer>
     </div>
   )
 }
