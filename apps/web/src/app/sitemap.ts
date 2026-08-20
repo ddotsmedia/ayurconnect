@@ -59,6 +59,15 @@ const STATIC: Array<{ path: string; priority: number; changeFrequency: MetadataR
   { path: '/case-studies',   priority: 0.75, changeFrequency: 'monthly' },
   { path: '/conditions',     priority: 0.85, changeFrequency: 'monthly' },
   { path: '/careers',        priority: 0.5,  changeFrequency: 'weekly'  },
+  // Career resources hub (2026-08-20) — Ayurveda career guides for UAE.
+  // Landing at /resources + 5 subpage guides. Priority set high on the
+  // hub because it's a primary-nav target; guides slightly lower.
+  { path: '/resources',                     priority: 0.9,  changeFrequency: 'weekly'  },
+  { path: '/resources/jobs',                priority: 0.85, changeFrequency: 'weekly'  },
+  { path: '/resources/dha-exam',            priority: 0.85, changeFrequency: 'weekly'  },
+  { path: '/resources/doh-licensing',       priority: 0.85, changeFrequency: 'weekly'  },
+  { path: '/resources/visa-immigration',    priority: 0.85, changeFrequency: 'weekly'  },
+  { path: '/resources/faq',                 priority: 0.8,  changeFrequency: 'monthly' },
   { path: '/kerala-guide',   priority: 0.8,  changeFrequency: 'monthly' },
   { path: '/heritage',                    priority: 0.8,  changeFrequency: 'monthly' },
   { path: '/heritage/ashtavaidya',        priority: 0.7,  changeFrequency: 'yearly'  },

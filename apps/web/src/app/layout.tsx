@@ -164,6 +164,7 @@ const PRIMARY_NAV = [
   { name: 'Articles',             url: '/articles' },
   { name: 'Health Tips',          url: '/health-tips' },
   { name: 'Tourism',              url: '/tourism' },
+  { name: 'Resources',            url: '/resources' },
 ]
 
 // Service catalog for MedicalBusiness schema — mirrors the primary offerings

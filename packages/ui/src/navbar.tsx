@@ -161,6 +161,11 @@ export function Navbar({ session = null }: { session?: NavbarSession } = {}) {
         ],
       }],
       more: [
+        { href: '/resources',                     label: 'Career resources hub' },
+        { href: '/resources/jobs',                label: 'Job-finding guide (UAE)' },
+        { href: '/resources/dha-exam',            label: 'DHA exam prep' },
+        { href: '/resources/doh-licensing',       label: 'DOH licensing (Abu Dhabi)' },
+        { href: '/resources/visa-immigration',    label: 'Visa & immigration' },
         { href: '/jobs/salary-calculator',        label: 'Salary Calculator' },
         { href: '/jobs/licensing',                label: 'Licensing (DHA/DOH/MOH)' },
         { href: '/jobs/government-ayurveda-jobs', label: 'Government Jobs' },
