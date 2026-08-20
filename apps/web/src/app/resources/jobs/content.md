@@ -1,16 +1,51 @@
-# Finding Ayurveda Jobs in the UAE
+# Complete Guide to Finding Ayurveda Doctor Jobs in UAE
 
-> **Placeholder — real content pending.** This page currently renders the scaffold. Replace this file with the verified guide from the owner. See scaffold commit for the deployment structure.
+The United Arab Emirates has emerged as the fastest-growing market for Ayurveda practitioners.
 
-## What's coming
+## Current Job Market (2026)
 
-This guide will cover:
+**170+ active job openings**
+- Dubai: 45+ positions
+- Abu Dhabi: 35+ positions  
+- Other emirates: 90+ positions
 
-- Where Ayurveda doctor roles are posted (aggregators + direct-hire pages)
-- Typical salary ranges by Emirate and experience band
-- Application strategy — CV format, credential attestation timing, common licensing prerequisites employers assume
-- Direct-hire vs recruiter channels
+**Salary Range:** AED 4,000 - 12,000+ per month
 
-## Owner action
+## Major Job Portals
 
-Paste the real content into `apps/web/src/app/resources/jobs/content.md` and re-deploy. No page code needs to change — the markdown renderer picks up whatever is in the file.
+1. **Bayt.com** — https://www.bayt.com/en/uae/jobs/ayurveda-doctor-jobs/
+2. **Naukri Gulf** — https://www.naukrigulf.com/ayurvedic-doctor-jobs-in-uae
+3. **Jooble.ae** — https://ae.jooble.org/jobs-ayurvedic-doctor
+
+## Direct Employers
+
+**Wellness Centers:** Talise Spa, Angsana Spa, Al Manara Spa
+**Hospitals:** Al Garhoud, Medicana, NMC Health, Burjeel
+**Clinics:** Welcare Medical Center, Optimal Health Center
+
+## Recruitment Agencies
+
+- We Staffed (Ayurveda specialists)
+- Dr.Expat
+- NEAC Medical Exams
+
+## Application Timeline
+
+| Task | Duration |
+|------|----------|
+| Job search | 2-4 weeks |
+| Interview | 1-2 weeks |
+| Offer & visa | 1 week |
+| Licensing | 2-3 months |
+| Visa processing | 2-4 weeks |
+| Arrival | 1-2 weeks |
+| **Total** | **4-6 months** |
+
+## Resources
+
+- DHA: https://www.dha.gov.ae
+- DOH: https://www.doh.gov.ae
+
+---
+
+**Next:** Register on job portals, update LinkedIn, prepare documentation, begin applications.
