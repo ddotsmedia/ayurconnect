@@ -42,3 +42,30 @@ h1, h2, h3 {
 
 /* nicer focus ring */
 :focus-visible { outline: 2px solid var(--kerala-600); outline-offset: 2px; }
+
+/* ─── MPA View Transitions (Chrome 126+) ────────────────────────────
+   Opt in to native cross-document transitions on same-origin full-page
+   navigation. Paired with <meta name="view-transition" content="same-origin">
+   in the root metadata. Does NOT fire on Next.js client-side <Link>
+   navigation — that's a separate SPA feature (React 19 canary +
+   experimental.viewTransition in next.config).
+
+   Browsers without the API ignore both this at-rule and the meta.
+
+   The default cross-fade is a bit slow (400ms). Overriding to 180ms
+   ease-out keeps the transition perceptible but not sluggish, and
+   `prefers-reduced-motion` cuts it to nothing for users who ask. */
+@view-transition { navigation: auto; }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

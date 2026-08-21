@@ -135,6 +135,13 @@ export const metadata: Metadata = {
     'application-name':               'AyurConnect',
     // Pinterest Rich Pin verification target (also tagged in verification.other).
     'pinterest-rich-pin':             'true',
+    // MPA View Transitions API opt-in (Chrome 126+). Fires the CSS
+    // @view-transition animation on full-page navigations of the same
+    // origin (deep-links, refresh, browser back/forward). Does NOT fire
+    // on client-side <Link> navigation — those are SPA transitions and
+    // require React 19 canary + Next 15 experimental.viewTransition, not
+    // a meta tag. Browsers that don't support the API silently ignore it.
+    'view-transition': 'same-origin',
   },
   // icon, apple-icon, opengraph-image are picked up automatically from
   // app/icon.svg, app/apple-icon.png (if added), app/opengraph-image.tsx
