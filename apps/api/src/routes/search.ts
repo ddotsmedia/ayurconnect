@@ -9,12 +9,12 @@ const search: FastifyPluginAsync = async (fastify) => {
   fastify.get('/', async (request) => {
     const { q = '', limit = '6', type } = request.query as { q?: string; limit?: string; type?: IndexKey }
     const term = q.trim()
-    if (!term) return { query: '', results: { doctors: [], hospitals: [], herbs: [], articles: [] } }
+    if (!term) return { query: '', results: { doctors: [], hospitals: [], herbs: [], articles: [], formulations: [] } }
 
     const lim = Math.min(Number(limit) || 6, 20)
-    const indices: IndexKey[] = type ? [type] : (['doctors', 'hospitals', 'herbs', 'articles'] as IndexKey[])
+    const indices: IndexKey[] = type ? [type] : (['doctors', 'hospitals', 'herbs', 'articles', 'formulations'] as IndexKey[])
 
-    const out: Record<string, unknown[]> = { doctors: [], hospitals: [], herbs: [], articles: [] }
+    const out: Record<string, unknown[]> = { doctors: [], hospitals: [], herbs: [], articles: [], formulations: [] }
 
     await Promise.all(indices.map(async (key) => {
       try {

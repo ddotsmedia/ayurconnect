@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
-import { Search as SearchIcon, Stethoscope, Building2, Leaf, BookOpen } from 'lucide-react'
+import { Search as SearchIcon, Stethoscope, Building2, Leaf, BookOpen, Pill } from 'lucide-react'
 import { API_INTERNAL as API } from '../../lib/server-fetch'
 import { clip } from '../../lib/seo'
 
@@ -8,6 +8,9 @@ type DoctorHit = { id: string; name: string; specialization: string; district: s
 type HospitalHit = { id: string; name: string; type: string; district: string; classification: string | null; ayushCertified: boolean }
 type HerbHit = { id: string; name: string; sanskrit: string | null; rasa: string | null; uses: string | null }
 type ArticleHit = { id: string; title: string; category: string; createdAt: number | string }
+// Formulation hits link to /formulary/[slug] (matches the existing public
+// route; NOT /formulations which doesn't exist — recurring codebase gotcha).
+type FormulationHit = { id: string; slug: string; name: string; sanskritName: string | null; category: string; primaryUses: string[] }
 
 type SearchResults = {
   query: string
@@ -16,11 +19,12 @@ type SearchResults = {
     hospitals: HospitalHit[]
     herbs: HerbHit[]
     articles: ArticleHit[]
+    formulations: FormulationHit[]
   }
 }
 
 async function runSearch(q: string): Promise<SearchResults> {
-  const empty = { query: q, results: { doctors: [], hospitals: [], herbs: [], articles: [] } }
+  const empty = { query: q, results: { doctors: [], hospitals: [], herbs: [], articles: [], formulations: [] } }
   if (!q.trim()) return empty
   try {
     const res = await fetch(`${API}/search?q=${encodeURIComponent(q)}&limit=12`, { cache: 'no-store' })
@@ -43,13 +47,13 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = '' } = await searchParams
   const data = await runSearch(q)
-  const total = data.results.doctors.length + data.results.hospitals.length + data.results.herbs.length + data.results.articles.length
+  const total = data.results.doctors.length + data.results.hospitals.length + data.results.herbs.length + data.results.articles.length + data.results.formulations.length
 
   return (
     <div className="container mx-auto px-4 py-10 max-w-4xl">
       <header className="text-center mb-8">
         <h1 className="font-serif text-3xl md:text-4xl text-kerala-700">Search AyurConnect</h1>
-        <p className="text-sm text-muted mt-1">Doctors, hospitals, herbs, and articles — all in one place.</p>
+        <p className="text-sm text-muted mt-1">Doctors, hospitals, herbs, formulations, and articles — all in one place.</p>
       </header>
 
       <form action="/search" className="relative mb-8 max-w-2xl mx-auto">
@@ -137,6 +141,23 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <Link key={a.id} href={`/articles/${a.id}`} className="block bg-white border border-gray-100 rounded-card p-4 hover:shadow-card hover:border-kerala-200">
               <div className="font-semibold text-gray-900">{a.title}</div>
               <div className="text-xs text-gray-500 mt-0.5">{a.category}</div>
+            </Link>
+          ))}
+        </Section>
+      )}
+
+      {data.results.formulations.length > 0 && (
+        <Section title="Formulations" icon={Pill} count={data.results.formulations.length}>
+          {data.results.formulations.map((f) => (
+            <Link key={f.id} href={`/formulary/${f.slug}`} className="block bg-white border border-gray-100 rounded-card p-4 hover:shadow-card hover:border-kerala-200">
+              <div className="flex items-baseline gap-2">
+                <span className="font-semibold text-gray-900">{f.name}</span>
+                {f.sanskritName && <span className="text-xs text-gray-500 italic">{f.sanskritName}</span>}
+              </div>
+              <div className="text-xs text-gray-500 mt-0.5 capitalize">
+                {f.category}
+                {f.primaryUses?.length ? ` · ${f.primaryUses.slice(0, 2).join(', ')}` : ''}
+              </div>
             </Link>
           ))}
         </Section>

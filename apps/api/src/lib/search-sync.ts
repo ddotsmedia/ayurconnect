@@ -1,10 +1,11 @@
 // Meilisearch index management + sync helpers.
 //
 // Indexes:
-//   doctors    — searchable: name, specialization, district, qualification, profile, bio, languages
-//   hospitals  — searchable: name, type, district, services, profile
-//   herbs      — searchable: name, sanskrit, english, malayalam, rasa, uses, description
-//   articles   — searchable: title, content, category
+//   doctors       — searchable: name, specialization, district, qualification, profile, bio, languages
+//   hospitals     — searchable: name, type, district, services, profile
+//   herbs         — searchable: name, sanskrit, english, malayalam, rasa, uses, description
+//   articles      — searchable: title, content, category
+//   formulations  — searchable: name, sanskritName, malayalamName, classicalText, ingredients, primaryUses, description
 //
 // All indexes use the entity's `id` as the Meili document `id`. Ranking rules
 // favour exact matches in name/title fields. We DO NOT index unverified
@@ -13,10 +14,11 @@
 import type { FastifyInstance } from 'fastify'
 
 export const INDEXES = {
-  doctors:   'ayurconnect_doctors',
-  hospitals: 'ayurconnect_hospitals',
-  herbs:     'ayurconnect_herbs',
-  articles:  'ayurconnect_articles',
+  doctors:      'ayurconnect_doctors',
+  hospitals:    'ayurconnect_hospitals',
+  herbs:        'ayurconnect_herbs',
+  articles:     'ayurconnect_articles',
+  formulations: 'ayurconnect_formulations',
 } as const
 export type IndexKey = keyof typeof INDEXES
 
@@ -41,6 +43,11 @@ const SETTINGS: Record<IndexKey, Record<string, unknown>> = {
     filterableAttributes: ['category', 'language'],
     sortableAttributes:   ['createdAt'],
   },
+  formulations: {
+    searchableAttributes: ['name', 'sanskritName', 'malayalamName', 'classicalText', 'ingredients', 'primaryUses', 'description'],
+    filterableAttributes: ['category', 'doshaImpact', 'availability'],
+    sortableAttributes:   ['name', 'createdAt'],
+  },
 }
 
 export async function ensureIndexes(fastify: FastifyInstance): Promise<void> {
@@ -61,10 +68,10 @@ export async function ensureIndexes(fastify: FastifyInstance): Promise<void> {
 }
 
 // ─── Reindex from Postgres ───────────────────────────────────────────────
-export async function reindexAll(fastify: FastifyInstance): Promise<{ doctors: number; hospitals: number; herbs: number; articles: number }> {
+export async function reindexAll(fastify: FastifyInstance): Promise<{ doctors: number; hospitals: number; herbs: number; articles: number; formulations: number }> {
   await ensureIndexes(fastify)
 
-  const [doctors, hospitals, herbs, articles] = await Promise.all([
+  const [doctors, hospitals, herbs, articles, formulations] = await Promise.all([
     fastify.prisma.doctor.findMany({
       select: {
         id: true, name: true, specialization: true, district: true, qualification: true,
@@ -89,16 +96,24 @@ export async function reindexAll(fastify: FastifyInstance): Promise<{ doctors: n
     fastify.prisma.knowledgeArticle.findMany({
       select: { id: true, title: true, content: true, category: true, language: true, createdAt: true },
     }),
+    fastify.prisma.ayurvedaFormulation.findMany({
+      select: {
+        id: true, slug: true, name: true, sanskritName: true, malayalamName: true,
+        classicalText: true, category: true, ingredients: true, primaryUses: true,
+        doshaImpact: true, availability: true, description: true, createdAt: true,
+      },
+    }),
   ])
 
   const toMillis = (d: Date | null) => (d ? d.getTime() : 0) // Meili doesn't accept Date objects
 
-  if (doctors.length)   await fastify.meili.index(INDEXES.doctors).addDocuments(doctors.map((d) => ({ ...d, createdAt: toMillis(d.createdAt) })))
-  if (hospitals.length) await fastify.meili.index(INDEXES.hospitals).addDocuments(hospitals.map((h) => ({ ...h, createdAt: toMillis(h.createdAt) })))
-  if (herbs.length)     await fastify.meili.index(INDEXES.herbs).addDocuments(herbs)
-  if (articles.length)  await fastify.meili.index(INDEXES.articles).addDocuments(articles.map((a) => ({ ...a, createdAt: toMillis(a.createdAt) })))
+  if (doctors.length)      await fastify.meili.index(INDEXES.doctors).addDocuments(doctors.map((d) => ({ ...d, createdAt: toMillis(d.createdAt) })))
+  if (hospitals.length)    await fastify.meili.index(INDEXES.hospitals).addDocuments(hospitals.map((h) => ({ ...h, createdAt: toMillis(h.createdAt) })))
+  if (herbs.length)        await fastify.meili.index(INDEXES.herbs).addDocuments(herbs)
+  if (articles.length)     await fastify.meili.index(INDEXES.articles).addDocuments(articles.map((a) => ({ ...a, createdAt: toMillis(a.createdAt) })))
+  if (formulations.length) await fastify.meili.index(INDEXES.formulations).addDocuments(formulations.map((f) => ({ ...f, createdAt: toMillis(f.createdAt) })))
 
-  return { doctors: doctors.length, hospitals: hospitals.length, herbs: herbs.length, articles: articles.length }
+  return { doctors: doctors.length, hospitals: hospitals.length, herbs: herbs.length, articles: articles.length, formulations: formulations.length }
 }
 
 // ─── Per-record upsert / delete (call from write routes) ─────────────────
