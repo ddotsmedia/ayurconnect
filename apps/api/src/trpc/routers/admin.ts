@@ -98,15 +98,30 @@ const verifyRouter = router({
   list: adminProcedure
     .input(z.object({ resource: RESOURCE, status: QUEUE_STATUS, q: z.string().optional() }))
     .query(async ({ ctx, input }) => {
-      // Maps the front-end status tabs to the underlying ccimVerified / flag
-      // fields the /_admin/queue REST endpoints use. Kept in sync with
-      // apps/api/src/routes/doctors.ts and hospitals.ts.
+      // Filter aligned with REST /_admin/queue (hospitals.ts:172, doctors.ts
+      // parallel) and the moderation-flow lib — moderationStatus is the
+      // workflow source of truth ('pending' by DB default, updated by
+      // moderateRecord() on approve/decline/flag/needs-info/reset).
+      //
+      // Bug fix 2026-09-01: previously this filtered on ccimVerified only,
+      // which (a) buckets declined rows into 'pending' since both have
+      // ccimVerified=false, and (b) with createdAt ASC + take 100 pushes
+      // newer registrations off the visible window. Also (c) returned
+      // everything for needs-info/flagged/declined tabs (no filter set).
+      // Pending gets a belt-and-braces AND on ccimVerified=false too so
+      // that legacy tRPC approve/reject calls (which only flip
+      // ccimVerified) still drop the row from pending until a follow-up
+      // migrates those mutations to moderateRecord.
       const where: Record<string, unknown> = {}
-      if (input.status === 'approved') where.ccimVerified = true
-      else if (input.status === 'pending') where.ccimVerified = false
-      // (needs-info / flagged / declined are tracked via other fields
-      // on the Doctor/Hospital models — REST route decides. Simplified
-      // here to keep the tRPC procedure lean; extend when needed.)
+      if (input.status === 'pending') {
+        where.moderationStatus = 'pending'
+        where.ccimVerified     = false
+      } else if (input.status === 'approved') {
+        where.ccimVerified = true
+      } else if (input.status !== 'all') {
+        // 'needs-info' | 'flagged' | 'declined' — all map 1:1 to moderationStatus.
+        where.moderationStatus = input.status
+      }
       if (input.q) {
         where.OR = [
           { name:     { contains: input.q, mode: 'insensitive' } },
