@@ -154,19 +154,28 @@ const verifyRouter = router({
   reject: adminProcedure
     .input(z.object({ resource: RESOURCE, id: z.string().min(1), reason: z.string().min(10).max(1000) }))
     .mutation(async ({ ctx, input }) => {
-      // For now, "reject" mirrors the REST /decline path — flip verified
-      // false and record the reason on the moderationNote field (both
-      // models have one). Follow-up can add a dedicated status column.
+      // "reject" mirrors the REST /decline path — flip ccimVerified false
+      // and record the admin-supplied reason on moderationReason (String?
+      // field, both Doctor and Hospital models have it).
+      //
+      // 2026-09-01: was writing to a non-existent field 'moderationNote'
+      // (singular, no such column) with an `as never` cast that masked
+      // the type error; Prisma threw at runtime. Fixed to moderationReason
+      // matching the schema and the REST /decline endpoint.
+      //
+      // Follow-up: this still doesn't set moderationStatus='declined' —
+      // see the belt-and-braces filter in verify.list above and the note
+      // in commit 2e0679b for the full picture.
       if (input.resource === 'doctor') {
         const updated = await ctx.prisma.doctor.update({
           where: { id: input.id },
-          data: { ccimVerified: false, moderationNote: input.reason.slice(0, 1000) } as never,
+          data: { ccimVerified: false, moderationReason: input.reason.slice(0, 1000) },
         }).catch((err: unknown) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err instanceof Error ? err.message : String(err) }) })
         return { ok: true, id: updated.id }
       }
       const updated = await ctx.prisma.hospital.update({
         where: { id: input.id },
-        data: { ccimVerified: false, moderationNote: input.reason.slice(0, 1000) } as never,
+        data: { ccimVerified: false, moderationReason: input.reason.slice(0, 1000) },
       }).catch((err: unknown) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err instanceof Error ? err.message : String(err) }) })
       return { ok: true, id: updated.id }
     }),
