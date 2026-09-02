@@ -96,23 +96,16 @@ const STATIC: Array<{ path: string; priority: number; changeFrequency: MetadataR
   { path: '/learn/medicines/guggulu',             priority: 0.8,  changeFrequency: 'monthly' },
   { path: '/learn/medicines/bhasmam',             priority: 0.8,  changeFrequency: 'monthly' },
   { path: '/learn/medicines/rasaushadhi',         priority: 0.8,  changeFrequency: 'monthly' },
-  // Article category pages — generated for the 16 default ArticleCategory slugs.
-  { path: '/articles/category/lifestyle',       priority: 0.75, changeFrequency: 'weekly' },
-  { path: '/articles/category/herbs',           priority: 0.75, changeFrequency: 'weekly' },
-  { path: '/articles/category/diet-nutrition',  priority: 0.75, changeFrequency: 'weekly' },
-  { path: '/articles/category/treatments',      priority: 0.75, changeFrequency: 'weekly' },
-  { path: '/articles/category/conditions',      priority: 0.8,  changeFrequency: 'weekly' },
-  { path: '/articles/category/karkidaka',       priority: 0.8,  changeFrequency: 'weekly' },
-  { path: '/articles/category/tridosha',        priority: 0.85, changeFrequency: 'weekly' },
-  { path: '/articles/category/panchakarma',     priority: 0.8,  changeFrequency: 'weekly' },
-  { path: '/articles/category/womens-health',   priority: 0.75, changeFrequency: 'weekly' },
-  { path: '/articles/category/childrens-health',priority: 0.7,  changeFrequency: 'weekly' },
-  { path: '/articles/category/mental-health',   priority: 0.75, changeFrequency: 'weekly' },
-  { path: '/articles/category/skin-care',       priority: 0.75, changeFrequency: 'weekly' },
-  { path: '/articles/category/pain-management', priority: 0.75, changeFrequency: 'weekly' },
-  { path: '/articles/category/yoga-exercise',   priority: 0.7,  changeFrequency: 'weekly' },
-  { path: '/articles/category/classical-text',  priority: 0.75, changeFrequency: 'weekly' },
-  { path: '/articles/category/general',         priority: 0.6,  changeFrequency: 'weekly' },
+  // REMOVED 2026-09-02 — these 16 hardcoded category slugs assumed the
+  // prod ArticleCategory table would be seeded with matching rows. It
+  // wasn't; 12 of 16 URLs 404 on /articles/category/[slug] because the
+  // page correctly notFound()s on missing categories. Sitemap was feeding
+  // Google broken URLs.
+  //
+  // Re-add specific slugs individually once the ArticleCategory table
+  // is seeded, or (better) refactor sitemap.ts to fetch categories from
+  // the /article-categories API like the doctor/hospital listings do —
+  // same structural fix that's still open for the medicines/notes hardcodes.
   { path: '/clinic-portal',  priority: 0.7,  changeFrequency: 'monthly' },
   { path: '/seminars',       priority: 0.75, changeFrequency: 'weekly'  },
   { path: '/news',           priority: 0.85, changeFrequency: 'daily'   },

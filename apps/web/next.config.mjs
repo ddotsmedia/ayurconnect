@@ -81,10 +81,16 @@ const nextConfig = {
       // Defensive 301 to the correct destinations.
       { source: '/eventsEvents',             destination: '/events',      permanent: true },
       { source: '/leaderboardLeaderboard',   destination: '/leaderboard', permanent: true },
-      // Old `art-*` article slugs from a previous CMS schema. The current
-      // /articles/[id] page also self-heals unknown ids by redirecting to
-      // /articles — this pattern short-circuits the DB round-trip.
-      { source: '/articles/:slug(art-.*)',   destination: '/articles',    permanent: true },
+      // REMOVED 2026-09-02 — the assumption that '/articles/art-*' was
+      // purely legacy junk was wrong. Real articles in the current DB
+      // ALSO use 'art-*' ids (art-brahmi-cognition-research etc.), so
+      // this redirect was blackholing every real article link on
+      // /articles and 301ing it back to the listing — the entire
+      // Knowledge library was a dead end for users and Google.
+      // Legacy 'art-*' ids that don't back a real article now surface
+      // as 404 per /articles/[id]/page.tsx:257's strict notFound()
+      // policy, which is the owner's stated preference.
+      // { source: '/articles/:slug(art-.*)', destination: '/articles', permanent: true },
       // 2026-07-07 pt.2 — additional legacy-URL cleanup found in GSC.
       // Old /book/* CMS: none of the current app uses this prefix; funnel
       // to the closest current surface (/learn/ebooks).
