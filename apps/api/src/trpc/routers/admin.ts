@@ -64,7 +64,7 @@ const analyticsRouter = router({
 // ─── DASHBOARD ────────────────────────────────────────────────────────
 const dashboardRouter = router({
   get: adminProcedure.query(async ({ ctx }) => {
-    const [statsRow, doctorPending, hospitalPending] = await Promise.all([
+    const [statsRow, doctorPending, hospitalPending, postPending, commentPending, reviewPending] = await Promise.all([
       ctx.prisma.$queryRaw<Array<{ users: bigint; doctors: bigint; hospitals: bigint; appts: bigint }>>`
         SELECT
           (SELECT COUNT(*) FROM "User")::bigint AS users,
@@ -73,6 +73,12 @@ const dashboardRouter = router({
           (SELECT COUNT(*) FROM "Appointment")::bigint AS appts`,
       ctx.prisma.doctor.count({ where: { ccimVerified: false } }),
       ctx.prisma.hospital.count({ where: { ccimVerified: false } }),
+      // UGC moderation pending counts — see migration 20260902000000_add_ugc_moderation.
+      // These feed the "Pending moderation" dashboard KPI card so admins land
+      // on the dashboard and see immediately if the queue is non-empty.
+      ctx.prisma.post.count({ where: { moderationStatus: 'pending' } }),
+      ctx.prisma.comment.count({ where: { moderationStatus: 'pending' } }),
+      ctx.prisma.review.count({ where: { moderationStatus: 'pending' } }),
     ])
     const row = statsRow[0]
     return {
@@ -85,6 +91,12 @@ const dashboardRouter = router({
       recentActivity: {
         doctors:   { pending: doctorPending,   needsInfo: 0, flagged: 0, total: doctorPending },
         hospitals: { pending: hospitalPending, needsInfo: 0, flagged: 0, total: hospitalPending },
+      },
+      moderationQueue: {
+        posts:    postPending,
+        comments: commentPending,
+        reviews:  reviewPending,
+        total:    postPending + commentPending + reviewPending,
       },
     }
   }),
@@ -181,6 +193,145 @@ const verifyRouter = router({
     }),
 })
 
+// ─── FORUM MODERATION (Post + Comment) ───────────────────────────────
+// Wired to /admin/forum React page. REST fallbacks live in admin-forum.ts.
+// approve / reject write the two moderation columns added by migration
+// 20260902000000_add_ugc_moderation. On approve, a fresh notification is
+// created for the post author (comment approved) or nothing (post approved
+// — the author already knows they submitted it, no ping needed).
+//
+// Notification DB row is created directly via ctx.prisma; the SSE fan-out
+// helper in notify.ts takes a fastify instance which tRPC doesn't expose,
+// so subscribers pick up the row on their next SSE tick or fetch. Small
+// UX gap, not a correctness gap.
+const REASON = z.string().min(10, 'Reason must be at least 10 characters').max(1000)
+
+const forumModerationRouter = router({
+  approvePost: adminProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      const post = await ctx.prisma.post.update({
+        where: { id: input.id },
+        data:  { moderationStatus: 'approved', moderationReason: null },
+      }).catch((err: unknown) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err instanceof Error ? err.message : String(err) }) })
+      return { ok: true, id: post.id }
+    }),
+
+  rejectPost: adminProcedure
+    .input(z.object({ id: z.string().min(1), reason: REASON }))
+    .mutation(async ({ ctx, input }) => {
+      const post = await ctx.prisma.post.update({
+        where: { id: input.id },
+        data:  { moderationStatus: 'rejected', moderationReason: input.reason.slice(0, 1000) },
+      }).catch((err: unknown) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err instanceof Error ? err.message : String(err) }) })
+      return { ok: true, id: post.id }
+    }),
+
+  approveComment: adminProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      const c = await ctx.prisma.comment.update({
+        where: { id: input.id },
+        data:  { moderationStatus: 'approved', moderationReason: null },
+        include: { user: { select: { name: true } }, post: { select: { id: true, title: true, userId: true } } },
+      }).catch((err: unknown) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err instanceof Error ? err.message : String(err) }) })
+
+      // Fire the "someone replied to your post" notification now — the
+      // reply is finally public. Skip if the commenter replied to their
+      // own post. Best-effort; a notification failure never blocks approval.
+      if (c.post.userId !== c.userId) {
+        void ctx.prisma.notification.create({
+          data: {
+            userId: c.post.userId,
+            type:   'forum-reply',
+            title:  `${c.user?.name ?? 'Someone'} replied to your post`,
+            body:   `On "${c.post.title}": ${c.content.slice(0, 140)}`,
+            link:   `/forum/${c.post.id}`,
+          },
+        }).catch(() => null)
+      }
+      return { ok: true, id: c.id }
+    }),
+
+  rejectComment: adminProcedure
+    .input(z.object({ id: z.string().min(1), reason: REASON }))
+    .mutation(async ({ ctx, input }) => {
+      const c = await ctx.prisma.comment.update({
+        where: { id: input.id },
+        data:  { moderationStatus: 'rejected', moderationReason: input.reason.slice(0, 1000) },
+      }).catch((err: unknown) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err instanceof Error ? err.message : String(err) }) })
+      return { ok: true, id: c.id }
+    }),
+})
+
+// ─── REVIEW MODERATION ────────────────────────────────────────────────
+// Wired to /admin/reviews React page. Extra care: approving a review flips
+// it into public visibility AND into the doctor/hospital's star-average.
+// See migration 20260902000000_add_ugc_moderation for the 14 aggregate
+// call sites that filter moderationStatus='approved'.
+const reviewModerationRouter = router({
+  approve: adminProcedure
+    .input(z.object({ id: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+      const review = await ctx.prisma.review.update({
+        where: { id: input.id },
+        data:  { moderationStatus: 'approved', moderationReason: null },
+        include: {
+          doctor:   { select: { id: true, name: true } },
+          hospital: { select: { id: true, name: true } },
+        },
+      }).catch((err: unknown) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err instanceof Error ? err.message : String(err) }) })
+
+      // review-received notification (moved from reviews.ts POST /) — fires
+      // once the review is public so the doctor/hospital owner doesn't get
+      // a ping for a review that might still get rejected. Owner lookup
+      // matches reviews.ts:81/94 pattern (User has doctorId/hospitalId
+      // back-refs; Doctor/Hospital don't have a direct user relation).
+      try {
+        if (review.doctorId && review.doctor) {
+          const owner = await ctx.prisma.user.findFirst({ where: { doctorId: review.doctorId }, select: { id: true } })
+          if (owner) {
+            void ctx.prisma.notification.create({
+              data: {
+                userId: owner.id,
+                type:   'review-received',
+                title:  `New ${review.rating}★ review on your profile`,
+                body:   review.comment ? review.comment.slice(0, 140) : 'A patient left a star rating.',
+                link:   `/doctors/${review.doctor.id}`,
+              },
+            }).catch(() => null)
+          }
+        }
+        if (review.hospitalId && review.hospital) {
+          const owner = await ctx.prisma.user.findFirst({ where: { hospitalId: review.hospitalId }, select: { id: true } })
+          if (owner) {
+            void ctx.prisma.notification.create({
+              data: {
+                userId: owner.id,
+                type:   'review-received',
+                title:  `New ${review.rating}★ review for ${review.hospital.name}`,
+                body:   review.comment ? review.comment.slice(0, 140) : 'A patient left a star rating.',
+                link:   `/hospitals/${review.hospital.id}`,
+              },
+            }).catch(() => null)
+          }
+        }
+      } catch { /* notification is best-effort */ }
+
+      return { ok: true, id: review.id }
+    }),
+
+  reject: adminProcedure
+    .input(z.object({ id: z.string().min(1), reason: REASON }))
+    .mutation(async ({ ctx, input }) => {
+      const review = await ctx.prisma.review.update({
+        where: { id: input.id },
+        data:  { moderationStatus: 'rejected', moderationReason: input.reason.slice(0, 1000) },
+      }).catch((err: unknown) => { throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: err instanceof Error ? err.message : String(err) }) })
+      return { ok: true, id: review.id }
+    }),
+})
+
 // ─── SETTINGS ─────────────────────────────────────────────────────────
 const SETTING_KEY = z.string().min(1).max(100)
 const SETTING_VAL = z.string().max(2000)
@@ -223,8 +374,10 @@ const settingsRouter = router({
 
 // ─── ROOT ADMIN ROUTER ────────────────────────────────────────────────
 export const adminRouter = router({
-  analytics: analyticsRouter,
-  dashboard: dashboardRouter,
-  verify:    verifyRouter,
-  settings:  settingsRouter,
+  analytics:        analyticsRouter,
+  dashboard:        dashboardRouter,
+  verify:           verifyRouter,
+  settings:         settingsRouter,
+  forumModeration:  forumModerationRouter,
+  reviewModeration: reviewModerationRouter,
 })

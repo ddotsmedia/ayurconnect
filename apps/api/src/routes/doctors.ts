@@ -121,7 +121,9 @@ const doctors: FastifyPluginAsync = async (fastify) => {
     const [items, total] = await Promise.all([
       fastify.prisma.doctor.findMany({
         where,
-        include: { reviews: { select: { rating: true } } },
+        // Public list: only approved reviews contribute to the star average
+        // and count. See migration 20260902000000_add_ugc_moderation.
+        include: { reviews: { where: { moderationStatus: 'approved' }, select: { rating: true } } },
         orderBy: [orderBy, { createdAt: 'desc' }],
         skip: (pageNum - 1) * limitNum,
         take: limitNum,
@@ -161,7 +163,11 @@ const doctors: FastifyPluginAsync = async (fastify) => {
     const doctor = await fastify.prisma.doctor.findUnique({
       where: { id },
       include: {
+        // Public detail page: only approved reviews are visible AND counted
+        // toward the star average. Doctor's own dashboard uses the owner
+        // routes (me-doctor-stats.ts / hospital-portal.ts) which show all.
         reviews: {
+          where: { moderationStatus: 'approved' },
           include: { user: { select: { name: true } } },
           orderBy: { createdAt: 'desc' },
         },

@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { headers as nextHeaders } from 'next/headers'
 import {
   Briefcase, Calendar, Stethoscope, Building2,
-  AlertCircle, ArrowRight, BarChart3, FileText, MessageCircle,
+  AlertCircle, ArrowRight, BarChart3, FileText, MessageCircle, ShieldAlert,
 } from 'lucide-react'
 import { API_INTERNAL as API } from '../../../lib/server-fetch'
 import { getServerSession } from '../../../lib/auth'
@@ -22,6 +22,11 @@ type Counts = {
   pendingDoctors:       number
   pendingHospitals:     number
   pendingConsultations: number
+  // UGC moderation queue (2026-09-02) — sum of pending forum posts,
+  // comments, and reviews; deep links to /admin/forum + /admin/reviews.
+  pendingForumPosts:    number
+  pendingForumComments: number
+  pendingReviews:       number
   totalDoctors:         number
   totalHospitals:       number
   totalUsers:           number
@@ -78,6 +83,18 @@ async function fetchCounts(): Promise<Counts> {
     } catch { return 0 }
   }
 
+  // Helper to pull { counts: { pending, approved, rejected } } from the
+  // admin-forum endpoints — the moderation queue counts live in `counts.pending`
+  // regardless of the `?status=...` filter (backend always returns the totals).
+  async function pendingFromCounts(path: string): Promise<number> {
+    try {
+      const r = await fetch(`${API}${path}`, opt)
+      if (!r.ok) return 0
+      const d = await r.json() as { counts?: { pending?: number } }
+      return d.counts?.pending ?? 0
+    } catch { return 0 }
+  }
+
   const [
     pendingJobsD, activeJobsD,
     pendingEventsD, approvedEventsD,
@@ -86,6 +103,7 @@ async function fetchCounts(): Promise<Counts> {
     totalUsersD,
     totalFormulationsD,
     pendingConsultationsD,
+    pendingForumPostsD, pendingForumCommentsD, pendingReviewsD,
   ] = await Promise.all([
     count('/jobs?status=pending&includeAll=1&limit=1'),
     count('/jobs?status=active&includeAll=1&limit=1'),
@@ -105,6 +123,12 @@ async function fetchCounts(): Promise<Counts> {
     // With status=NEW filter, `total` counts only NEW rows — matches the
     // count helper's default `key = 'total'`.
     count('/admin/consultation-requests?status=NEW&limit=1'),
+    // UGC moderation pending — see admin-forum.ts (posts / comments) and
+    // /reviews?status=pending. Backfilled by migration
+    // 20260902000000_add_ugc_moderation; existing rows already 'approved'.
+    pendingFromCounts('/admin/forum/posts?limit=1'),
+    pendingFromCounts('/admin/forum/comments?limit=1'),
+    count('/reviews?status=pending&limit=1'),
   ])
 
   return {
@@ -113,6 +137,9 @@ async function fetchCounts(): Promise<Counts> {
     pendingDoctors:       pendingDoctorsD,
     pendingHospitals:     pendingHospitalsD,
     pendingConsultations: pendingConsultationsD,
+    pendingForumPosts:    pendingForumPostsD,
+    pendingForumComments: pendingForumCommentsD,
+    pendingReviews:       pendingReviewsD,
     totalDoctors:         totalDoctorsD,
     totalHospitals:       totalHospitalsD,
     totalUsers:           totalUsersD,
@@ -145,12 +172,22 @@ export default async function AdminDashboardPage() {
       {/* Moderation queue — the "needs attention" row. */}
       <section>
         <h2 className="text-[11px] uppercase tracking-wider text-gray-600 font-semibold mb-2 inline-flex items-center gap-1.5"><AlertCircle className="w-3.5 h-3.5 text-amber-600" /> Awaiting your review</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 md:gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-6 gap-2 md:gap-3">
           <QueueCard href="/admin/jobs?tab=pending"                     label="Pending jobs"          count={c.pendingJobs}          Icon={Briefcase} />
           <QueueCard href="/admin/events?tab=pending"                   label="Pending events"        count={c.pendingEvents}        Icon={Calendar} />
           <QueueCard href="/admin/doctors?status=pending"               label="Pending doctors"       count={c.pendingDoctors}       Icon={Stethoscope} />
           <QueueCard href="/admin/hospitals"                            label="Pending hospitals"     count={c.pendingHospitals}     Icon={Building2} />
           <QueueCard href="/admin/consultation-requests?status=NEW"     label="New consultations"     count={c.pendingConsultations} Icon={MessageCircle} />
+          {/* UGC moderation (2026-09-02) — one card summing posts + comments
+              + reviews; deep-link to /admin/forum (the higher-volume queue).
+              Sub-counts shown on the card via a small caption line. */}
+          <QueueCard
+            href="/admin/forum"
+            label="Content moderation"
+            count={c.pendingForumPosts + c.pendingForumComments + c.pendingReviews}
+            Icon={ShieldAlert}
+            caption={`${c.pendingForumPosts}p / ${c.pendingForumComments}c / ${c.pendingReviews}r`}
+          />
         </div>
 
         {/* Actual pending lists — up to 5 most recent for each queue. Empty
@@ -231,7 +268,7 @@ export default async function AdminDashboardPage() {
   )
 }
 
-function QueueCard({ href, label, count, Icon }: { href: string; label: string; count: number; Icon: React.ComponentType<{ className?: string }> }) {
+function QueueCard({ href, label, count, Icon, caption }: { href: string; label: string; count: number; Icon: React.ComponentType<{ className?: string }>; caption?: string }) {
   const hot = count > 0
   return (
     <Link
@@ -243,7 +280,10 @@ function QueueCard({ href, label, count, Icon }: { href: string; label: string; 
         <span className={`text-[11px] md:text-xs font-semibold uppercase tracking-wider ${hot ? 'text-amber-800' : 'text-gray-600'}`}>{label}</span>
       </div>
       <div className="flex items-end justify-between">
-        <span className={`font-serif text-2xl md:text-3xl tabular-nums ${hot ? 'text-amber-800' : 'text-gray-400'}`}>{count}</span>
+        <div>
+          <span className={`font-serif text-2xl md:text-3xl tabular-nums ${hot ? 'text-amber-800' : 'text-gray-400'}`}>{count}</span>
+          {caption && <div className={`text-[10px] mt-0.5 tabular-nums ${hot ? 'text-amber-700' : 'text-gray-400'}`}>{caption}</div>}
+        </div>
         <ArrowRight className={`w-4 h-4 ${hot ? 'text-amber-700' : 'text-gray-400 group-hover:text-kerala-700'}`} />
       </div>
     </Link>

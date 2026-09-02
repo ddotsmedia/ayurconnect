@@ -71,9 +71,11 @@ const route: FastifyPluginAsync = async (fastify) => {
     }
 
     // Pull a broad candidate pool, filtered minimally so scoring sees them.
+    // Only approved reviews influence the match score — a pending 1-star
+    // shouldn't tank a doctor's ranking before an admin has seen it.
     const candidates = await fastify.prisma.doctor.findMany({
       where: wantsOnline ? { availableForOnline: true } : {},
-      include: { reviews: { select: { rating: true } } },
+      include: { reviews: { where: { moderationStatus: 'approved' }, select: { rating: true } } },
       take: 100,
     })
 

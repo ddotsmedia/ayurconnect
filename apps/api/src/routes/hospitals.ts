@@ -40,7 +40,10 @@ const hospitals: FastifyPluginAsync = async (fastify) => {
     // review rows blows up payload + query time as reviews grow.
     return fastify.prisma.hospital.findMany({
       where,
-      include: { reviews: { select: { rating: true } } },
+      // Public list: approved reviews only (see migration
+      // 20260902000000_add_ugc_moderation). Owner dashboard uses
+      // /hospital-portal which returns unfiltered aggregates.
+      include: { reviews: { where: { moderationStatus: 'approved' }, select: { rating: true } } },
       orderBy: { createdAt: 'desc' },
       take,
     })
@@ -64,7 +67,9 @@ const hospitals: FastifyPluginAsync = async (fastify) => {
     const hospital = await fastify.prisma.hospital.findUnique({
       where: { id },
       include: {
+        // Public detail page: approved reviews only.
         reviews: {
+          where: { moderationStatus: 'approved' },
           include: { user: { select: { name: true } } },
           orderBy: { createdAt: 'desc' },
         },

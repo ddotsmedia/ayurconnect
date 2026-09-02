@@ -1,16 +1,27 @@
 import type { FastifyPluginAsync } from 'fastify'
-import { createNotification } from '../lib/notify.js'
 import { moderate } from '../lib/moderation.js'
+// createNotification for review-received moved to the admin approve mutation
+// (adminRouter.reviewModeration.approve) — matches forum.ts: a pending review
+// shouldn't ping the doctor/hospital until it becomes public.
 
 export const autoPrefix = '/reviews'
 
 const reviews: FastifyPluginAsync = async (fastify) => {
+  // Admin-only unfiltered list — supports ?status=pending|approved|rejected|all
+  // for the /admin/reviews moderation UI. Default 'pending' so this endpoint
+  // functions as the moderation queue by default; explicit 'all' returns
+  // everything (legacy behaviour, kept for the old admin listing).
   fastify.get('/', { preHandler: fastify.requireAdmin }, async (request) => {
-    const { page = '1', limit = '20' } = request.query as Record<string, string>
+    const { page = '1', limit = '20', status = 'all' } = request.query as Record<string, string>
     const pageNum = Number(page) || 1
     const limitNum = Math.min(Number(limit) || 20, 100)
+    const where: Record<string, unknown> = {}
+    if (status === 'pending' || status === 'approved' || status === 'rejected') {
+      where.moderationStatus = status
+    }
     const [items, total] = await Promise.all([
       fastify.prisma.review.findMany({
+        where,
         include: {
           user: { select: { id: true, name: true, email: true } },
           doctor: { select: { id: true, name: true } },
@@ -20,7 +31,7 @@ const reviews: FastifyPluginAsync = async (fastify) => {
         skip: (pageNum - 1) * limitNum,
         take: limitNum,
       }),
-      fastify.prisma.review.count(),
+      fastify.prisma.review.count({ where }),
     ])
     return { reviews: items, pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) } }
   })
@@ -62,53 +73,31 @@ const reviews: FastifyPluginAsync = async (fastify) => {
       where: doctorId ? { userId, doctorId } : { userId, hospitalId },
     })
 
+    // Editing an existing review re-queues it for moderation — a user could
+    // otherwise get a nice review approved, then edit to abuse. Every write
+    // → pending → admin re-approves.
     const data = {
       userId,
       doctorId: doctorId ?? null,
       hospitalId: hospitalId ?? null,
       rating: r,
       comment: typeof comment === 'string' && comment.trim() ? comment.trim().slice(0, 2000) : null,
+      moderationStatus: 'pending' as const,
+      moderationReason: null,
     }
 
     const review = existing
       ? await fastify.prisma.review.update({ where: { id: existing.id }, data })
       : await fastify.prisma.review.create({ data })
 
-    // Notify the reviewed entity's owner (if the doctor/hospital has a linked user).
-    if (!existing) {
-      try {
-        if (doctorId) {
-          const owner = await fastify.prisma.user.findFirst({ where: { doctorId }, select: { id: true } })
-          const doctor = await fastify.prisma.doctor.findUnique({ where: { id: doctorId }, select: { id: true, name: true } })
-          if (owner && doctor) {
-            void createNotification(fastify, {
-              userId: owner.id,
-              type:   'review-received',
-              title:  `New ${review.rating}★ review on your profile`,
-              body:   review.comment ? review.comment.slice(0, 140) : 'A patient left a star rating.',
-              link:   `/doctors/${doctor.id}`,
-            })
-          }
-        }
-        if (hospitalId) {
-          const owner = await fastify.prisma.user.findFirst({ where: { hospitalId }, select: { id: true } })
-          const hospital = await fastify.prisma.hospital.findUnique({ where: { id: hospitalId }, select: { id: true, name: true } })
-          if (owner && hospital) {
-            void createNotification(fastify, {
-              userId: owner.id,
-              type:   'review-received',
-              title:  `New ${review.rating}★ review for ${hospital.name}`,
-              body:   review.comment ? review.comment.slice(0, 140) : 'A patient left a star rating.',
-              link:   `/hospitals/${hospital.id}`,
-            })
-          }
-        }
-      } catch (err) {
-        fastify.log.warn({ err }, 'review-received notification failed')
-      }
-    }
+    // review-received notification fired from adminRouter.reviewModeration.approve
+    // — see the moved import comment at the top of this file for rationale.
 
-    return { review, action: existing ? 'updated' : 'created' }
+    return {
+      review,
+      action: existing ? 'updated' : 'created',
+      awaitingModeration: true,
+    }
   })
 }
 

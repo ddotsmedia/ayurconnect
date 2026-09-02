@@ -50,7 +50,9 @@ const doctorViral: FastifyPluginAsync = async (fastify) => {
       }).catch(() => [] as Array<{ doctorUserId: string; _count: { _all: number } }>),
       fastify.prisma.review.groupBy({
         by:    ['doctorId'],
-        where: { doctorId: { not: null } },
+        // Public "most reviewed" list — count and avg reflect only approved
+        // reviews. A doctor with 50 pending reviews shouldn't appear here.
+        where: { doctorId: { not: null }, moderationStatus: 'approved' },
         _count: { _all: true }, _avg: { rating: true },
         orderBy: { _count: { doctorId: 'desc' } },
         take: 20,

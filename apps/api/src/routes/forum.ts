@@ -1,6 +1,6 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { moderate } from '../lib/moderation.js'
-import { createNotification } from '../lib/notify.js'
+// createNotification moved to admin approve mutation — see admin.ts tRPC router.
 
 export const autoPrefix = '/forum'
 
@@ -9,7 +9,11 @@ const forum: FastifyPluginAsync = async (fastify) => {
     const { page = '1', limit = '10', category, language } = request.query as Record<string, string>
     const pageNum = Number(page) || 1
     const limitNum = Number(limit) || 10
-    const where: Record<string, unknown> = {}
+    // Public forum feed: only approved posts. Admin-side listing uses
+    // /admin/forum/posts (with ?status=pending|rejected|all) instead.
+    // Pre-existing rows were backfilled to 'approved' by migration
+    // 20260902000000_add_ugc_moderation, so nothing vanishes at deploy.
+    const where: Record<string, unknown> = { moderationStatus: 'approved' }
     if (category) where.category = category
     if (language) where.language = language
 
@@ -19,6 +23,9 @@ const forum: FastifyPluginAsync = async (fastify) => {
         include: {
           user: { select: { id: true, name: true } },
           comments: {
+            // Nested include also filtered — a rejected reply on an approved
+            // post must not surface publicly. Same backfill applies.
+            where: { moderationStatus: 'approved' },
             include: { user: { select: { id: true, name: true } } },
             orderBy: { createdAt: 'desc' },
           },
@@ -43,13 +50,19 @@ const forum: FastifyPluginAsync = async (fastify) => {
       include: {
         user: { select: { id: true, name: true } },  // public forum — never leak email
         comments: {
+          where: { moderationStatus: 'approved' },
           include: { user: { select: { id: true, name: true } } },
           orderBy: { createdAt: 'asc' },
         },
         upvotes: { select: { userId: true } },
       },
     })
-    if (!post) return reply.code(404).send({ error: 'Post not found' })
+    // Pending or rejected posts return 404 to the public — indistinguishable
+    // from a truly missing/unpublished post. Admin views the row via
+    // /admin/forum with its own unfiltered fetch.
+    if (!post || post.moderationStatus !== 'approved') {
+      return reply.code(404).send({ error: 'Post not found' })
+    }
     return {
       ...post,
       upvoteCount: post.upvotes.length,
@@ -97,11 +110,16 @@ const forum: FastifyPluginAsync = async (fastify) => {
       })
     }
 
+    // Two-gate moderation: AI moderate() above blocks obvious abuse pre-insert;
+    // human admin approves borderline content in /admin/forum. Explicit
+    // 'pending' here (redundant with schema @default but self-documenting)
+    // means a post is invisible on the public feed until an admin approves.
     const post = await fastify.prisma.post.create({
-      data: { title, content, category, language, userId },
+      data: { title, content, category, language, userId, moderationStatus: 'pending' },
       include: { user: { select: { id: true, name: true } } },
     })
-    return reply.code(201).send(post)
+    // 202 (not 201) — the post is accepted but not yet public.
+    return reply.code(202).send({ ...post, awaitingModeration: true })
   })
 
   fastify.post('/posts/:id/comments', { preHandler: fastify.requireSession }, async (request, reply) => {
@@ -123,32 +141,24 @@ const forum: FastifyPluginAsync = async (fastify) => {
       })
     }
 
+    // Same two-gate model as posts — see POST /posts. Notification to the
+    // post author is still fired (below) so the author knows a reply is
+    // queued, but the public reply list won't show it until approved.
     const comment = await fastify.prisma.comment.create({
-      data: { content, postId: id, userId },
+      data: { content, postId: id, userId, moderationStatus: 'pending' },
       include: { user: { select: { id: true, name: true } } },
     })
 
-    // Notify the post author (skip if they replied to themselves)
-    try {
-      const post = await fastify.prisma.post.findUnique({
-        where: { id },
-        select: { id: true, title: true, userId: true },
-      })
-      if (post && post.userId !== userId) {
-        const author = comment.user?.name ?? 'Someone'
-        void createNotification(fastify, {
-          userId: post.userId,
-          type:   'forum-reply',
-          title:  `${author} replied to your post`,
-          body:   `On "${post.title}": ${content.slice(0, 140)}`,
-          link:   `/forum/${post.id}`,
-        })
-      }
-    } catch (err) {
-      fastify.log.warn({ err }, 'forum-reply notification failed (non-fatal)')
-    }
+    // Author notification MOVED to the admin approve mutation
+    // (adminRouter.forumModeration.approveComment). Firing it here would
+    // send a "you got a reply" ping that links to a post where the reply
+    // is still hidden (pending). Author is notified only when the reply
+    // becomes visible.
 
-    return reply.code(201).send(comment)
+    // 202: accepted, awaiting moderation. Client renders a "your reply is
+    // being reviewed" toast rather than optimistically appending it to
+    // the thread.
+    return reply.code(202).send({ ...comment, awaitingModeration: true })
   })
 
   fastify.delete('/posts/:id', { preHandler: fastify.requireAdmin }, async (request, reply) => {

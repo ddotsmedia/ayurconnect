@@ -10,7 +10,9 @@ const route: FastifyPluginAsync = async (fastify) => {
     const items = await fastify.prisma.savedDoctor.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
-      include: { doctor: { include: { reviews: { select: { rating: true } } } } },
+      // Public star average on the saved-doctors card must reflect only
+      // approved reviews — see migration 20260902000000_add_ugc_moderation.
+      include: { doctor: { include: { reviews: { where: { moderationStatus: 'approved' }, select: { rating: true } } } } },
     })
     return items.map((s) => {
       const ratings = s.doctor.reviews.map((r) => r.rating)

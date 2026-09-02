@@ -550,6 +550,15 @@ model Review {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
+  // Human-in-the-loop moderation. Values: 'pending' | 'approved' | 'rejected'.
+  // Backfilled to 'approved' for all pre-existing rows by migration
+  // 20260902000000_add_ugc_moderation so nothing disappears at deploy.
+  // Public list/aggregate call sites (avg rating, count) MUST filter
+  // moderationStatus='approved' — otherwise unmoderated 1-star reviews
+  // tank public averages before an admin sees them.
+  moderationStatus String  @default("pending")
+  moderationReason String?
+
   user             User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
   doctor           Doctor?                 @relation(fields: [doctorId], references: [id], onDelete: Cascade)
   hospital         Hospital?               @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
@@ -558,6 +567,8 @@ model Review {
   @@index([userId])
   @@index([doctorId])
   @@index([hospitalId])
+  // Covers admin pending-queue list + public "approved-only" aggregates.
+  @@index([moderationStatus, createdAt])
 }
 
 model Post {
@@ -570,6 +581,13 @@ model Post {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // Human-in-the-loop moderation on top of the upstream AI moderate() gate
+  // in forum.ts POST /posts. AI blocks obvious abuse before insert; admin
+  // reviews borderline content in /admin/forum. Values match Review.
+  // Backfill: existing 79 posts → 'approved' at migration time.
+  moderationStatus String  @default("pending")
+  moderationReason String?
+
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   comments Comment[]
   upvotes  Upvote[]
@@ -579,6 +597,8 @@ model Post {
   // Covers ORDER BY createdAt DESC with optional category filter (forum lists).
   @@index([category, createdAt])
   @@index([createdAt])
+  // Covers admin pending-queue list + public "approved-only" listings.
+  @@index([moderationStatus, createdAt])
 }
 
 model Upvote {
@@ -615,11 +635,18 @@ model Comment {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  // Same moderation shape as Post — see Post block above for rationale.
+  // Comments filtered inside forum GET /posts + GET /posts/:id include{} —
+  // easy to miss. Backfill: existing rows → 'approved' at migration time.
+  moderationStatus String  @default("pending")
+  moderationReason String?
+
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
 
   @@index([postId])
   @@index([userId])
+  @@index([moderationStatus, createdAt])
 }
 
 model Job {
