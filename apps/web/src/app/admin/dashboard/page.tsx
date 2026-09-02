@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation'
 import { headers as nextHeaders } from 'next/headers'
 import {
   Briefcase, Calendar, Stethoscope, Building2,
-  AlertCircle, ArrowRight, BarChart3, FileText,
+  AlertCircle, ArrowRight, BarChart3, FileText, MessageCircle,
 } from 'lucide-react'
 import { API_INTERNAL as API } from '../../../lib/server-fetch'
 import { getServerSession } from '../../../lib/auth'
@@ -17,16 +17,17 @@ export const dynamic = 'force-dynamic'
 // NOT rebuild the deep surfaces — this is the landing page.
 
 type Counts = {
-  pendingJobs:       number
-  pendingEvents:     number
-  pendingDoctors:    number
-  pendingHospitals:  number
-  totalDoctors:      number
-  totalHospitals:    number
-  totalUsers:        number
-  totalFormulations: number
-  activeJobs:        number
-  approvedEvents:    number
+  pendingJobs:          number
+  pendingEvents:        number
+  pendingDoctors:       number
+  pendingHospitals:     number
+  pendingConsultations: number
+  totalDoctors:         number
+  totalHospitals:       number
+  totalUsers:           number
+  totalFormulations:    number
+  activeJobs:           number
+  approvedEvents:       number
 }
 
 // Types for the pending lists shown under the queue-card row.
@@ -84,6 +85,7 @@ async function fetchCounts(): Promise<Counts> {
     pendingHospitalsD, totalHospitalsD,
     totalUsersD,
     totalFormulationsD,
+    pendingConsultationsD,
   ] = await Promise.all([
     count('/jobs?status=pending&includeAll=1&limit=1'),
     count('/jobs?status=active&includeAll=1&limit=1'),
@@ -98,19 +100,25 @@ async function fetchCounts(): Promise<Counts> {
     // endpoint which returns { formulations, pagination }. AyurvedaFormulation
     // has no moderation state so there's no pending/approved split.
     count('/formulations?limit=1'),
+    // Consultation requests waiting on admin (2026-09-02) — /admin/
+    // consultation-requests returns { items, total, summary: { byStatus } }.
+    // With status=NEW filter, `total` counts only NEW rows — matches the
+    // count helper's default `key = 'total'`.
+    count('/admin/consultation-requests?status=NEW&limit=1'),
   ])
 
   return {
-    pendingJobs:       pendingJobsD,
-    pendingEvents:     pendingEventsD,
-    pendingDoctors:    pendingDoctorsD,
-    pendingHospitals:  pendingHospitalsD,
-    totalDoctors:      totalDoctorsD,
-    totalHospitals:    totalHospitalsD,
-    totalUsers:        totalUsersD,
-    totalFormulations: totalFormulationsD,
-    activeJobs:        activeJobsD,
-    approvedEvents:    approvedEventsD,
+    pendingJobs:          pendingJobsD,
+    pendingEvents:        pendingEventsD,
+    pendingDoctors:       pendingDoctorsD,
+    pendingHospitals:     pendingHospitalsD,
+    pendingConsultations: pendingConsultationsD,
+    totalDoctors:         totalDoctorsD,
+    totalHospitals:       totalHospitalsD,
+    totalUsers:           totalUsersD,
+    totalFormulations:    totalFormulationsD,
+    activeJobs:           activeJobsD,
+    approvedEvents:       approvedEventsD,
   }
 }
 
@@ -137,11 +145,12 @@ export default async function AdminDashboardPage() {
       {/* Moderation queue — the "needs attention" row. */}
       <section>
         <h2 className="text-[11px] uppercase tracking-wider text-gray-600 font-semibold mb-2 inline-flex items-center gap-1.5"><AlertCircle className="w-3.5 h-3.5 text-amber-600" /> Awaiting your review</h2>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-3">
-          <QueueCard href="/admin/jobs?tab=pending"       label="Pending jobs"      count={c.pendingJobs}      Icon={Briefcase} />
-          <QueueCard href="/admin/events?tab=pending"     label="Pending events"    count={c.pendingEvents}    Icon={Calendar} />
-          <QueueCard href="/admin/doctors?status=pending" label="Pending doctors"   count={c.pendingDoctors}   Icon={Stethoscope} />
-          <QueueCard href="/admin/hospitals"              label="Pending hospitals" count={c.pendingHospitals} Icon={Building2} />
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-2 md:gap-3">
+          <QueueCard href="/admin/jobs?tab=pending"                     label="Pending jobs"          count={c.pendingJobs}          Icon={Briefcase} />
+          <QueueCard href="/admin/events?tab=pending"                   label="Pending events"        count={c.pendingEvents}        Icon={Calendar} />
+          <QueueCard href="/admin/doctors?status=pending"               label="Pending doctors"       count={c.pendingDoctors}       Icon={Stethoscope} />
+          <QueueCard href="/admin/hospitals"                            label="Pending hospitals"     count={c.pendingHospitals}     Icon={Building2} />
+          <QueueCard href="/admin/consultation-requests?status=NEW"     label="New consultations"     count={c.pendingConsultations} Icon={MessageCircle} />
         </div>
 
         {/* Actual pending lists — up to 5 most recent for each queue. Empty
