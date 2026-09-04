@@ -110,7 +110,7 @@ event.type:error
  * Slack notification template for error spikes
  */
 export const SLACK_ALERT_TEMPLATE = {
-  404_spike: {
+  '404_spike': {
     color: '#ffa500', // orange
     title: '🚨 404 Error Spike Detected',
     fields: [
@@ -119,7 +119,7 @@ export const SLACK_ALERT_TEMPLATE = {
       { title: 'Action', value: 'Check GSC report + create 301 redirects', short: false },
     ],
   },
-  400_spike: {
+  '400_spike': {
     color: '#ff9999', // light red
     title: '⚠️ 400 Bad Request Spike',
     fields: [
@@ -127,7 +127,7 @@ export const SLACK_ALERT_TEMPLATE = {
       { title: 'Likely Cause', value: 'Validation failures or malformed requests', short: false },
     ],
   },
-  522_timeout: {
+  '522_timeout': {
     color: '#ff0000', // red
     title: '🔴 522 Timeout Alert',
     fields: [
