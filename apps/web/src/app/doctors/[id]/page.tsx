@@ -117,12 +117,12 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   // "{name} — {specialization}" part here.
   const title = `${doctor.name} — ${doctor.specialization}`
   const years = typeof doctor.experienceYears === 'number' && doctor.experienceYears > 0
-    ? `${doctor.experienceYears} year${doctor.experienceYears === 1 ? '' : 's'} experience`
-    : 'active practice'
+    ? `${doctor.experienceYears} years` : 'active'
   const qualification = doctor.qualification ?? 'BAMS'
   const location = [doctor.district, doctor.state ?? 'Kerala'].filter(Boolean).join(', ')
+  const nameShort = doctor.name.replace(/^Dr\.?\s*/i, '').trim()
   const description = clip(
-    `${doctor.name} — ${qualification}, ${doctor.specialization} specialist with ${years} in ${location}. Book a free consultation on AyurConnect.`,
+    `Dr. ${nameShort}, ${doctor.specialization} with ${years} experience. ${qualification} qualified. Based in ${location}. Book online consultation now at AyurConnect.`,
     160,
   )
   const ogImage = doctor.photoUrl ? abs(doctor.photoUrl) : DEFAULT_OG_IMAGE
