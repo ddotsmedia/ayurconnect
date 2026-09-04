@@ -10,7 +10,7 @@
     "typecheck": "pnpm --filter api exec tsc --noEmit && pnpm --filter @ayurconnect/web exec tsc --noEmit",
     "test:e2e": "playwright test",
     "import:listings": "pnpm --filter api exec tsx ../../scripts/import-listings.ts",
-    "admin:create":    "pnpm --filter api exec tsx ../../scripts/create-admin.ts",
+    "admin:create": "pnpm --filter api exec tsx ../../scripts/create-admin.ts",
     "formulations:seed": "pnpm --filter api exec tsx ../../scripts/seed-formulations.ts",
     "stabilize": "powershell -ExecutionPolicy Bypass -File scripts/stabilize.ps1",
     "deploy-all": "powershell -ExecutionPolicy Bypass -File scripts/deploy-all.ps1",
@@ -26,5 +26,8 @@
   "devDependencies": {
     "@playwright/test": "^1.51.1",
     "turbo": "^1.10.0"
+  },
+  "dependencies": {
+    "@sentry/nextjs": "10"
   }
 }

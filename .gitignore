@@ -68,3 +68,6 @@ AyurConnect_SEO_Strategy_2026.pdf
 /signup.json
 /fix-quotes.*
 /fix-dynamic.sh
+
+# Sentry Config File
+.env.sentry-build-plugin

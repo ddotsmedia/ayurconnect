@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      '@sentry/nextjs':
+        specifier: '10'
+        version: 10.70.0(@opentelemetry/core@2.10.0)(@opentelemetry/sdk-trace-base@2.10.0)(next@15.5.18)(react@19.2.6)(webpack@5.109.2)
     devDependencies:
       '@playwright/test':
         specifier: ^1.51.1
@@ -2763,7 +2767,7 @@ packages:
       glob: 13.0.6
       magic-string: 0.30.21
       rollup: 4.62.4
-      webpack: 5.109.2(postcss@8.5.14)
+      webpack: 5.109.2
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -3036,7 +3040,7 @@ packages:
       webpack: '>=5.0.0'
     dependencies:
       '@sentry/bundler-plugins': 10.70.0(rollup@4.62.4)(webpack@5.109.2)
-      webpack: 5.109.2(postcss@8.5.14)
+      webpack: 5.109.2
     transitivePeerDependencies:
       - encoding
       - rollup
@@ -7497,7 +7501,7 @@ packages:
   /minimist@1.2.8:
     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
 
-  /minimizer-webpack-plugin@5.6.1(postcss@8.5.14)(webpack@5.109.2):
+  /minimizer-webpack-plugin@5.6.1(webpack@5.109.2):
     resolution: {integrity: sha512-DoeAZz8Q1C1znwsUzej1fdoi4jCf7/+Em27ouLqfK/+3m8G+D7yDhUwrc3CNhjSzGUN1kn7Iv4sWmjflQHenpw==}
     engines: {node: '>= 10.13.0'}
     peerDependencies:
@@ -7542,10 +7546,9 @@ packages:
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       jest-worker: 27.5.1
-      postcss: 8.5.14
       schema-utils: 4.3.3
       terser: 5.50.0
-      webpack: 5.109.2(postcss@8.5.14)
+      webpack: 5.109.2
     dev: false
 
   /minio@8.0.7:
@@ -9932,7 +9935,7 @@ packages:
     engines: {node: '>=10.13.0'}
     dev: false
 
-  /webpack@5.109.2(postcss@8.5.14):
+  /webpack@5.109.2:
     resolution: {integrity: sha512-U9/cvLzxObKNEZ9+TtdqrHM5/9z3lgl2c+c4BzbqGxFQvQvBAq87yql5A8pQ+rrMbS496MZJeF5enVBndIy2hw==}
     engines: {node: '>=10.13.0'}
     hasBin: true
@@ -9956,7 +9959,7 @@ packages:
       events: 3.3.0
       graceful-fs: 4.2.11
       mime-db: 1.54.0
-      minimizer-webpack-plugin: 5.6.1(postcss@8.5.14)(webpack@5.109.2)
+      minimizer-webpack-plugin: 5.6.1(webpack@5.109.2)
       neo-async: 2.6.2
       schema-utils: 4.3.3
       tapable: 2.3.3
