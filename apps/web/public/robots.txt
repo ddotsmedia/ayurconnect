@@ -1,0 +1,53 @@
+# Robots.txt for Ayurconnect - Kerala Ayurveda Directory
+# Last updated: 2026-09-04
+
+# Default rules for all search engines
+User-agent: *
+Allow: /doctors
+Allow: /hospitals
+Allow: /learn
+Allow: /ayurveda
+Allow: /$
+Disallow: /admin
+Disallow: /api
+Disallow: /auth
+Disallow: /_next
+Disallow: /static
+Disallow: /private
+
+Crawl-delay: 1
+
+# Block AI/LLM crawlers to protect healthcare professional data and privacy
+User-agent: ChatGPT-User
+Disallow: /
+
+User-agent: GPT-4
+Disallow: /
+
+User-agent: GPTBot
+Disallow: /
+
+User-agent: CCBot
+Disallow: /
+
+User-agent: anthropic-ai
+Disallow: /
+
+User-agent: omgili
+Disallow: /
+
+User-agent: PerplexityBot
+Disallow: /
+
+User-agent: Googlebot-Extended
+Disallow: /
+
+# Crawl delay for other bots
+User-agent: Bingbot
+Crawl-delay: 1
+
+User-agent: Slurp
+Crawl-delay: 1
+
+# Sitemap reference for search engines
+Sitemap: https://ayurconnect.com/sitemap.xml
