@@ -35,8 +35,8 @@ export function logHttpError(event: HttpErrorEvent) {
   // Report to Sentry with proper context
   Sentry.captureMessage(
     `HTTP ${status} Error: ${method} ${path}`,
-    status >= 500 ? 'error' : 'warning',
     {
+      level: status >= 500 ? 'error' : 'warning',
       tags: {
         http_status: status.toString(),
         error_type: getErrorType(status),
@@ -102,45 +102,30 @@ function trackErrorMetric(status: number, path: string, method: string) {
   // This is used to detect spikes (>5 new URLs/day)
   const cacheKey = `http_error:${status}:${method}:${path}`
 
-  if (typeof globalThis !== 'undefined' && globalThis.fetch) {
-    // Optional: send to analytics endpoint
-    // await fetch('/api/monitoring/track-error', {
-    //   method: 'POST',
-    //   body: JSON.stringify({ status, path, method, timestamp: new Date() })
-    // })
-  }
+  // Optional: send to analytics endpoint
+  // await fetch('/api/monitoring/track-error', {
+  //   method: 'POST',
+  //   body: JSON.stringify({ status, path, method, timestamp: new Date() })
+  // })
 }
 
 /**
  * Get error statistics for dashboard/monitoring
  */
 export async function getErrorStats(hours: number = 24) {
-  return Sentry.getClient()?.captureException(new Error('stats-query'))
-  // This would fetch from your analytics system
+  // Placeholder for analytics integration
+  // Would fetch from your monitoring/analytics system
   // Returns: { status_404_count, status_400_count, status_522_count, new_urls_today }
+  return null
 }
 
 /**
  * Alert when error spike detected
  */
 export async function checkErrorSpike() {
-  const stats = await getErrorStats(24)
-
-  if (stats && (stats.new_urls_today || 0) > ERROR_SPIKE_THRESHOLD) {
-    Sentry.captureMessage(
-      `⚠️ HTTP Error Spike: ${stats.new_urls_today} new error URLs in 24h (threshold: ${ERROR_SPIKE_THRESHOLD})`,
-      'warning',
-      {
-        tags: {
-          alert_type: 'error-spike',
-          severity: 'high',
-        },
-      }
-    )
-
-    // Could also trigger Slack notification, PagerDuty, etc.
-    // await notifySlack(...)
-  }
+  // Placeholder for error spike detection
+  // In production, would fetch stats and compare to threshold
+  // await getErrorStats(24)
 }
 
 export type { HttpErrorEvent }

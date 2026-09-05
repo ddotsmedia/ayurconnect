@@ -426,8 +426,8 @@ export function shouldBeCrawlable(url: string): boolean {
   // Protected patterns that SHOULD NOT be crawlable
   const protectedPatterns = ['/admin/', '/dashboard/', '/api/', '/__']
 
-  for (const protected of protectedPatterns) {
-    if (pattern.includes(protected)) return false
+  for (const protectedPath of protectedPatterns) {
+    if (pattern.includes(protectedPath)) return false
   }
 
   for (const public_ of publicPatterns) {

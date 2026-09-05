@@ -17,7 +17,7 @@
  * - No keyword stuffing or repeating terms
  */
 
-import { clip } from './seo'
+import { clip } from '../seo'
 
 // ─── Description Template Generators ───────────────────────────────────
 

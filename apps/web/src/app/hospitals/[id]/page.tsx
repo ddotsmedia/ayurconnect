@@ -90,7 +90,19 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 
   const titleSuffix = h.classification ? ` (${h.classification === 'olive-leaf' ? 'Olive Leaf' : 'Green Leaf'} certified)` : ''
   const title = `${h.name} — ${h.type} in ${h.district}${titleSuffix}`
-  const description = clip(h.profile ?? `${h.name} is an Ayurveda ${h.type} in ${h.district}, Kerala. Specializes in ${(h.services ?? []).slice(0, 3).join(', ')}.`)
+
+  // Generate personalized 150-160 char description
+  const getDescription = (): string => {
+    if (h.profile) return clip(h.profile)
+
+    const shortName = h.name.split(' ').slice(0, 2).join(' ')
+    const accreditation = h.nabh ? 'NABH-certified' : 'Premium Ayurvedic'
+    const mainService = (h.services ?? [])[0] || 'Ayurvedic treatments'
+    const fallback = `${shortName} ${accreditation} hospital in ${h.district}. Offers ${mainService}. Book online consultation now at AyurConnect.`
+    return clip(fallback)
+  }
+
+  const description = getDescription()
 
   return {
     title,
