@@ -264,6 +264,82 @@ const jobs: FastifyPluginAsync = async (fastify) => {
     { id: 'teaching',   name: 'Teaching',             description: 'Academic and training positions' },
   ])
 
+  // POST /jobs/simple-create — simplified 3-step job posting for any registered user
+  fastify.post('/simple-create', { preHandler: fastify.requireSession }, async (request, reply) => {
+    const sess = request.session!
+    const body = request.body as Record<string, unknown>
+
+    // Step 1: Basic info (title, location, jobType)
+    const title = STR(body.title, 200)
+    if (!title) return reply.code(400).send({ error: 'title is required' })
+
+    const location = STR(body.location, 100)
+    if (!location) return reply.code(400).send({ error: 'location is required' })
+
+    const jobType = typeof body.jobType === 'string' && ['full-time', 'part-time', 'contract', 'locum', 'permanent'].includes(body.jobType) 
+      ? body.jobType 
+      : 'full-time'
+
+    // Step 2: Salary & positions (optional)
+    const salaryMin = INT(body.salaryMin)
+    const salaryMax = INT(body.salaryMax)
+    const positionsNeeded = INT(body.positionsNeeded) || 1
+    const experienceLevel = typeof body.experienceLevel === 'string' && ['fresher', 'mid', 'senior'].includes(body.experienceLevel)
+      ? body.experienceLevel
+      : 'mid'
+
+    // Step 3: Description (required, minimum 20 chars)
+    const description = STR(body.description, 5000)
+    if (!description || description.length < 20) {
+      return reply.code(400).send({ error: 'description must be at least 20 characters' })
+    }
+
+    const isEmployer = body.isEmployer === true || body.isEmployer === 'true'
+
+    // Determine kind and status
+    const kind = sess.user.role === 'DOCTOR' || sess.user.role === 'DOCTOR_PENDING' ? 'availability' : 'hiring'
+    const initialStatus = kind === 'availability' ? 'active' : (sess.user.role === 'ADMIN' ? 'active' : 'pending')
+
+    try {
+      const created = await fastify.prisma.job.create({
+        data: {
+          userId: sess.user.id,
+          title,
+          description,
+          location,
+          kind,
+          status: initialStatus,
+          type: 'doctor',
+          salaryMin,
+          salaryMax,
+          salary: salaryMin && salaryMax ? `AED ${salaryMin}-${salaryMax}` : null,
+          currency: 'AED',
+          expMin: experienceLevel === 'fresher' ? 0 : experienceLevel === 'mid' ? 3 : 8,
+          expMax: experienceLevel === 'fresher' ? 3 : experienceLevel === 'mid' ? 8 : 20,
+          remote: false,
+          tags: STR_ARR(body.tags, 5),
+          postedByRole: sess.user.role,
+          qualifications: [],
+          requirements: [],
+          benefits: [],
+        },
+        select: { id: true, status: true },
+      })
+
+      return reply.code(201).send({
+        id: created.id,
+        status: created.status,
+        message: initialStatus === 'active' 
+          ? 'Job posted successfully!' 
+          : 'Job submitted for review. You will be notified when it goes live.',
+      })
+    } catch (error) {
+      fastify.log.error({ error }, 'simple-create: database error')
+      return reply.code(500).send({ error: 'Failed to create job posting' })
+    }
+  })
+
+
   fastify.get('/districts', async () => KERALA_DISTRICTS)
 }
 
