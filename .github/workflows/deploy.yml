@@ -1,4 +1,4 @@
-﻿name: deploy to ayurconnect.com
+name: deploy to ayurconnect.com
 
 on:
   push:
@@ -53,6 +53,7 @@ jobs:
 
       - name: deploy
         env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DEPLOY_VPS: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
           DEPLOY_DIR: /opt/ayurconnect
           DEPLOY_DOMAIN: ayurconnect.com
