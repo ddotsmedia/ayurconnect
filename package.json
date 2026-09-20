@@ -28,6 +28,9 @@
     "turbo": "^1.10.0"
   },
   "dependencies": {
-    "@sentry/nextjs": "10"
+    "@sentry/nextjs": "10",
+    "@sentry/node": "^10.74.0",
+    "express-rate-limit": "^8.7.0",
+    "xss": "^1.0.15"
   }
 }
