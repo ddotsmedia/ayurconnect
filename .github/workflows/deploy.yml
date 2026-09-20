@@ -1,4 +1,4 @@
-name: deploy to ayurconnect.com
+﻿name: deploy to ayurconnect.com
 
 on:
   push:
@@ -16,16 +16,14 @@ concurrency:
   group: deploy-prod
   cancel-in-progress: false   # never cancel an in-flight deploy
 
-env:
-  FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
+env: {}
 jobs:
   deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: checkout
-        uses: actions/checkout@v4.2.2
+        uses: actions/checkout@v4
 
       - name: setup ssh deploy key
         env:
@@ -68,3 +66,5 @@ jobs:
       - name: cleanup
         if: always()
         run: rm -f ~/.ssh/id_ed25519
+
+
