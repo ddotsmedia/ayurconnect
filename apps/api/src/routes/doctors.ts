@@ -91,7 +91,14 @@ const doctors: FastifyPluginAsync = async (fastify) => {
     } = request.query as Record<string, string>
     const pageNum = Number(page) || 1
     const limitNum = Math.min(Number(limit) || 12, 60)
-    const where: Record<string, unknown> = {}
+    // Public list only shows admin-approved doctors. Every other filter is
+    // ANDed onto this. Backfilled by migration 20260923_backfill_moderation_
+    // status_from_ccim (previously-verified rows → 'approved'); new approvals
+    // set moderationStatus via admin.ts tRPC verifyRouter.approve. Non-
+    // approved rows (pending / declined / needs-info / flagged) do not
+    // surface publicly regardless of ccimVerified. Admin views hit the
+    // /admin/verify queue (verifyRouter.list) instead.
+    const where: Record<string, unknown> = { moderationStatus: 'approved' }
     if (country && /^[A-Z]{2}$/.test(country)) where.country = country
     if (state)    where.state    = { contains: state, mode: 'insensitive' }
     if (district) where.district = { contains: district, mode: 'insensitive' }
