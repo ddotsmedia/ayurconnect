@@ -166,10 +166,10 @@ echo "▶ install (skipped if lockfile unchanged)"
 pnpm install --prod=false 2>&1 | tail -3
 
 echo "▶ prisma generate"
-pnpm --filter @ayurconnect/db exec prisma generate 2>&1 | tail -2
+DATABASE_URL="$DATABASE_URL" pnpm --filter @ayurconnect/db exec prisma generate 2>&1 | tail -2
 
 echo "▶ prisma migrate deploy"
-pnpm --filter @ayurconnect/db exec prisma migrate deploy 2>&1 | tail -5
+DATABASE_URL="$DATABASE_URL" pnpm --filter @ayurconnect/db exec prisma migrate deploy 2>&1 | tail -5
 
 $SEED_BLOCK
 $BUILD_BLOCK
