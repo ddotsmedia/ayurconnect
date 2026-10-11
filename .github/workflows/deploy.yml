@@ -16,6 +16,7 @@ jobs:
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       DEPLOY_DIR: ${{ secrets.DEPLOY_DIR }}
       DEPLOY_DOMAIN: ${{ secrets.DEPLOY_DOMAIN }}
+      SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_KEY }}
 
     steps:
       - name: Checkout code
@@ -63,7 +64,7 @@ jobs:
         run: bash scripts/deploy.sh
         env:
           SSH_PRIVATE_KEY: ${{ secrets.VPS_SSH_KEY }}
-          SSH_HOST: ${{ secrets.DEPLOY_VPS }}
-          SSH_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_VPS: ${{ secrets.DEPLOY_VPS }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_DIR: ${{ secrets.DEPLOY_DIR }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
