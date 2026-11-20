@@ -26,21 +26,57 @@ jobs:
         uses: actions/checkout@v4
 
       - name: setup ssh deploy key
-        uses: webfactory/ssh-agent@v0.9.0
-        with:
-          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
-
-      - name: add vps to known hosts
         env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
         run: |
           mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          # Detect and handle multiple key encoding formats:
+          # 1. PEM with actual newlines (standard GitHub Secret multiline)
+          # 2. PEM with literal \n escape sequences
+          # 3. Base64-encoded PEM (some guides recommend this)
+          #
+          # PEM keys start with '-----' which is invalid base64 (contains '-').
+          # So: if base64 -d succeeds and output starts with -----BEGIN, the
+          # secret is base64-encoded; otherwise write the raw value with \n→newline
+          # conversion and CRLF stripping.
+
+          if echo "$SSH_PRIVATE_KEY" | base64 -d > /tmp/ssh_key_try 2>/dev/null \
+              && head -1 /tmp/ssh_key_try | grep -q "^-----BEGIN"; then
+            echo "Key format: base64-encoded PEM — decoding"
+            mv /tmp/ssh_key_try ~/.ssh/id_ed25519
+          else
+            echo "Key format: direct PEM — writing with newline normalisation"
+            printf '%b' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
+          fi
+          rm -f /tmp/ssh_key_try
+
+          chmod 600 ~/.ssh/id_ed25519
+
+          # Validate key is readable by ssh-keygen BEFORE trying to use it
+          if ! ssh-keygen -l -f ~/.ssh/id_ed25519 > /dev/null 2>&1; then
+            echo ""
+            echo "============================================================"
+            echo "ERROR: SSH_PRIVATE_KEY secret cannot be parsed by OpenSSH."
+            echo "The secret may be corrupted or in an unsupported format."
+            echo ""
+            echo "To fix: go to the VPS, run:"
+            echo "  ssh-keygen -t ed25519 -f /tmp/deploy_key -N ''"
+            echo "  cat /tmp/deploy_key      # paste this into SSH_PRIVATE_KEY secret"
+            echo "  cat /tmp/deploy_key.pub  # add to ~/.ssh/authorized_keys on VPS"
+            echo "============================================================"
+            exit 1
+          fi
+
           ssh-keyscan -T 5 -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
-          chmod 644 ~/.ssh/known_hosts
-          cat >> ~/.ssh/config << 'SSHCONF'
+          cat > ~/.ssh/config << 'SSHCONF'
           Host *
             StrictHostKeyChecking accept-new
             UserKnownHostsFile ~/.ssh/known_hosts
+            IdentityFile ~/.ssh/id_ed25519
+            IdentitiesOnly yes
             ServerAliveInterval 30
             ServerAliveCountMax 3
             ConnectTimeout 15
@@ -62,4 +98,4 @@ jobs:
 
       - name: cleanup
         if: always()
-        run: ssh-add -D 2>/dev/null || true
+        run: rm -f ~/.ssh/id_ed25519
