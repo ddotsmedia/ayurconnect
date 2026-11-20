@@ -14,7 +14,7 @@ on:
 
 concurrency:
   group: deploy-prod
-  cancel-in-progress: false   # never cancel an in-flight deploy
+  cancel-in-progress: false
 
 env: {}
 jobs:
@@ -33,42 +33,27 @@ jobs:
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
 
-          # Detect and handle multiple key encoding formats:
-          # 1. PEM with actual newlines (standard GitHub Secret multiline)
-          # 2. PEM with literal \n escape sequences
-          # 3. Base64-encoded PEM (some guides recommend this)
-          #
-          # PEM keys start with '-----' which is invalid base64 (contains '-').
-          # So: if base64 -d succeeds and output starts with -----BEGIN, the
-          # secret is base64-encoded; otherwise write the raw value with \n→newline
-          # conversion and CRLF stripping.
-
-          if echo "$SSH_PRIVATE_KEY" | base64 -d > /tmp/ssh_key_try 2>/dev/null \
-              && head -1 /tmp/ssh_key_try | grep -q "^-----BEGIN"; then
-            echo "Key format: base64-encoded PEM — decoding"
-            mv /tmp/ssh_key_try ~/.ssh/id_ed25519
-          else
-            echo "Key format: direct PEM — writing with newline normalisation"
-            printf '%b' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
-          fi
-          rm -f /tmp/ssh_key_try
-
+          # Write key — GitHub multiline secrets arrive with real newlines
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
 
-          # Validate key is readable by ssh-keygen BEFORE trying to use it
+          # Debug: file size and first/last line (safe — no key content)
+          echo "Key file size: $(wc -c < ~/.ssh/id_ed25519) bytes"
+          echo "First line: $(head -1 ~/.ssh/id_ed25519)"
+          echo "Last line:  $(tail -1 ~/.ssh/id_ed25519)"
+          echo "Line count: $(wc -l < ~/.ssh/id_ed25519)"
+
+          # Validate key
           if ! ssh-keygen -l -f ~/.ssh/id_ed25519 > /dev/null 2>&1; then
             echo ""
             echo "============================================================"
             echo "ERROR: SSH_PRIVATE_KEY secret cannot be parsed by OpenSSH."
-            echo "The secret may be corrupted or in an unsupported format."
-            echo ""
-            echo "To fix: go to the VPS, run:"
-            echo "  ssh-keygen -t ed25519 -f /tmp/deploy_key -N ''"
-            echo "  cat /tmp/deploy_key      # paste this into SSH_PRIVATE_KEY secret"
-            echo "  cat /tmp/deploy_key.pub  # add to ~/.ssh/authorized_keys on VPS"
+            echo "Key length in chars: ${#SSH_PRIVATE_KEY}"
+            echo "First 30 chars (hex): $(printf '%s' "$SSH_PRIVATE_KEY" | head -c 30 | xxd -p)"
             echo "============================================================"
             exit 1
           fi
+          echo "SSH key validated successfully"
 
           ssh-keyscan -T 5 -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
           cat > ~/.ssh/config << 'SSHCONF'
