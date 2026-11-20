@@ -4,65 +4,61 @@ set -e
 # Load environment variables
 if [ -f .env ]; then
   export $(cat .env | grep -v '#' | xargs)
-fi
+  fi
 
-# VPS details
-VPS="${DEPLOY_VPS}"
-VPS_USER="${DEPLOY_USER:-root}"
-DEPLOY_DIR="${DEPLOY_DIR}"
-DATABASE_URL="${DATABASE_URL}"
-SSH_PRIVATE_KEY="${SSH_PRIVATE_KEY}"
+  # VPS details — DEPLOY_VPS must be "user@host" format
+  VPS="${DEPLOY_VPS}"
+  DEPLOY_DIR="${DEPLOY_DIR}"
+  DATABASE_URL="${DATABASE_URL}"
+  SSH_PRIVATE_KEY="${SSH_PRIVATE_KEY}"
 
-if [ -z "$VPS" ] || [ -z "$DEPLOY_DIR" ]; then
-  echo "Error: DEPLOY_VPS and DEPLOY_DIR environment variables must be set"
-  exit 1
-fi
+  if [ -z "$VPS" ] || [ -z "$DEPLOY_DIR" ]; then
+    echo "Error: DEPLOY_VPS and DEPLOY_DIR environment variables must be set"
+      exit 1
+      fi
 
-if [ -z "$SSH_PRIVATE_KEY" ]; then
-  echo "Error: SSH_PRIVATE_KEY environment variable must be set"
-  exit 1
-fi
+      if [ -z "$SSH_PRIVATE_KEY" ]; then
+        echo "Error: SSH_PRIVATE_KEY environment variable must be set"
+          exit 1
+          fi
 
-echo "Starting deployment to $VPS..."
+          echo "Starting deployment to $VPS..."
 
-# Setup SSH key
-mkdir -p ~/.ssh
-echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
-chmod 600 ~/.ssh/deploy_key
+          # Setup SSH key
+          mkdir -p ~/.ssh
+          echo "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
 
-# Add VPS to known_hosts to avoid host key verification prompts
-ssh-keyscan -H "$VPS" >> ~/.ssh/known_hosts 2>/dev/null || true
+          # Add VPS to known_hosts
+          ssh-keyscan -H "$VPS" >> ~/.ssh/known_hosts 2>/dev/null || true
 
-# Build remotely on VPS
-REMOTE_SCRIPT=$(cat <<EOF
-set -e
+          # Deploy remotely — Docker Compose only, NEVER pm2 (server hosts 20+ live sites)
+          REMOTE_SCRIPT=$(cat <<'ENDSSH'
+          set -euo pipefail
 
-cd /opt/ayurconnect
+          cd "${DEPLOY_DIR}"
 
-echo "Installing dependencies..."
-pnpm install
+          echo "--- Pulling latest code..."
+          git pull origin main
 
-echo "Generating Prisma client..."
-DATABASE_URL="$DATABASE_URL" pnpm --filter @ayurconnect/db exec prisma generate
+          echo "--- Starting containers with Docker Compose..."
+          # --remove-orphans cleans up containers for removed services
+          docker compose up -d --remove-orphans
 
-echo "Running database migrations..."
-DATABASE_URL="$DATABASE_URL" pnpm --filter @ayurconnect/db exec prisma migrate deploy
+          echo "--- Container status:"
+          docker compose ps
 
-echo "Building applications..."
-pnpm --filter @ayurconnect/web build
-pnpm --filter @ayurconnect/api build
+          echo "--- Deployment completed successfully!"
+          ENDSSH
+          )
 
-echo "Restarting PM2 processes..."
-pm2 restart all
+          export DEPLOY_DIR
+          ssh -i ~/.ssh/deploy_key \
+            -o "StrictHostKeyChecking=no" \
+              "$VPS" \
+                "DEPLOY_DIR='$DEPLOY_DIR' bash -s" <<< "$REMOTE_SCRIPT"
 
-echo "Deployment completed successfully!"
-EOF
-)
+                # Cleanup SSH key
+                rm -f ~/.ssh/deploy_key
 
-export DATABASE_URL
-ssh -i ~/.ssh/deploy_key -o "StrictHostKeyChecking=no" "$VPS_USER@$VPS" "bash -s" <<< "$REMOTE_SCRIPT"
-
-# Cleanup SSH key
-rm -f ~/.ssh/deploy_key
-
-echo "Deployment completed!"
+                echo "Deployment completed!"
