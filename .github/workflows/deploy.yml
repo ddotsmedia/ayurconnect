@@ -53,6 +53,7 @@ jobs:
 
       - name: deploy
         env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DEPLOY_VPS: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
           DEPLOY_DIR: /opt/ayurconnect
