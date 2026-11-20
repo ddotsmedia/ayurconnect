@@ -26,34 +26,29 @@ jobs:
         uses: actions/checkout@v4
 
       - name: setup ssh deploy key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+      - name: add vps to known hosts
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
         run: |
           mkdir -p ~/.ssh
-          chmod 700 ~/.ssh
-          printf '%b' "$SSH_PRIVATE_KEY" | tr -d '\r' > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          # Accept the VPS host key on first connect; do not fail the build if
-          # ssh-keyscan can't reach the host (transient network blip on the runner).
           ssh-keyscan -T 5 -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null || true
-          # Belt & braces: accept-new + identity-only so we never depend on the
-          # known_hosts entry above being there.
-          cat > ~/.ssh/config <<EOF
+          chmod 644 ~/.ssh/known_hosts
+          cat >> ~/.ssh/config << 'SSHCONF'
           Host *
             StrictHostKeyChecking accept-new
             UserKnownHostsFile ~/.ssh/known_hosts
-            IdentityFile ~/.ssh/id_ed25519
-            IdentitiesOnly yes
             ServerAliveInterval 30
             ServerAliveCountMax 3
             ConnectTimeout 15
-          EOF
+          SSHCONF
           chmod 600 ~/.ssh/config
 
       - name: deploy
         env:
-          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           DEPLOY_VPS: ${{ secrets.SSH_USER }}@${{ secrets.SSH_HOST }}
           DEPLOY_DIR: /opt/ayurconnect
@@ -67,6 +62,4 @@ jobs:
 
       - name: cleanup
         if: always()
-        run: rm -f ~/.ssh/id_ed25519
-
-
+        run: ssh-add -D 2>/dev/null || true
