@@ -1,11 +1,6 @@
 #!/bin/bash
 set -e
 
-# Load environment variables from .env if present
-if [ -f .env ]; then
-  export $(cat .env | grep -v '#' | xargs)
-fi
-
 VPS="${DEPLOY_VPS}"
 DEPLOY_DIR="${DEPLOY_DIR}"
 
@@ -14,10 +9,44 @@ if [ -z "$VPS" ] || [ -z "$DEPLOY_DIR" ]; then
   exit 1
 fi
 
+RUN_SEED="false"
+[ "${1:-}" = "--seed" ] && RUN_SEED="true"
+
 echo "Starting deployment to $VPS..."
 
-# Deploy using Docker Compose - NEVER use pm2 (server hosts 20+ live sites)
-# SSH key is set up by the GitHub Actions workflow before this script runs
-ssh "$VPS" "set -e; cd '$DEPLOY_DIR'; git pull origin main; docker compose up -d --remove-orphans; docker compose ps; echo 'Deployment completed!'"
+ssh "$VPS" "
+set -e
+cd '$DEPLOY_DIR'
+
+echo '==> 1/6 git pull'
+git pull origin main
+
+echo '==> 2/6 pnpm install'
+pnpm install --frozen-lockfile
+
+echo '==> 3/6 build (api + web)'
+pnpm build
+
+echo '==> 4/6 prisma migrate deploy'
+pnpm --filter @ayurconnect/db db:deploy
+
+if [ '$RUN_SEED' = 'true' ]; then
+  echo '==> db:seed'
+  pnpm --filter @ayurconnect/db db:seed
+fi
+
+echo '==> 5/6 docker compose up (infrastructure)'
+docker compose up -d --remove-orphans
+
+echo '==> 6/6 pm2 reload ayurconnect only (not all processes)'
+pm2 startOrReload ecosystem.config.js --update-env
+
+echo '==> status check'
+docker compose ps
+pm2 show ayurconnect-api || true
+pm2 show ayurconnect-web || true
+
+echo 'Deployment completed!'
+"
 
 echo "Deployment completed!"
