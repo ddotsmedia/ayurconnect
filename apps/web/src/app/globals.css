@@ -1,39 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --kerala-50:   #f0fdf4;
-  --kerala-100:  #e8f5e9;
-  --kerala-600:  #1b5e20;
-  --kerala-700:  #155724;
-  --kerala-800:  #0a2e0f;
-  --gold-500:    #d97706;
-  --gold-600:    #b45309;
-  --cream:       #fafaf7;
-  --ink:         #1a1a1a;
-  --muted:       #6b7280;
-  --border:      #f0f0f0;
-  --shadow-sm:   0 2px 20px rgba(0,0,0,.07);
-  --shadow-md:   0 8px 32px rgba(0,0,0,.12);
-  --shadow-lg:   0 20px 60px rgba(0,0,0,.2);
+--kerala-50: #f0fdf4;
+--kerala-100: #e8f5e9;
+--kerala-600: #1b5e20;
+--kerala-700: #155724;
+--kerala-800: #0a2e0f;
+--gold-500: #d97706;
+--gold-600: #b45309;
+--cream: #fafaf7;
+--ink: #1a1a1a;
+--muted: #6b7280;
+--border: #f0f0f0;
+--shadow-sm: 0 2px 20px rgba(0,0,0,.07);
+--shadow-md: 0 8px 32px rgba(0,0,0,.12);
+--shadow-lg: 0 20px 60px rgba(0,0,0,.2);
+--font-cormorant: 'Cormorant Garamond', Georgia, serif;
+--font-inter: 'Inter', system-ui, sans-serif;
 }
 
 html, body {
-  background-color: var(--cream);
-  color: var(--ink);
+background-color: var(--cream);
+color: var(--ink);
 }
 
 body {
-  font-family: var(--font-inter), Inter, system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+font-family: var(--font-inter), Inter, system-ui, sans-serif;
+-webkit-font-smoothing: antialiased;
+-moz-osx-font-smoothing: grayscale;
 }
 
 h1, h2, h3 {
-  font-family: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+font-family: var(--font-cormorant), 'Cormorant Garamond', Georgia, serif;
+font-weight: 600;
+letter-spacing: -0.01em;
 }
 
 /* hide scrollbar utilities for hero overlays */
@@ -44,28 +48,28 @@ h1, h2, h3 {
 :focus-visible { outline: 2px solid var(--kerala-600); outline-offset: 2px; }
 
 /* ─── MPA View Transitions (Chrome 126+) ────────────────────────────
-   Opt in to native cross-document transitions on same-origin full-page
-   navigation. Paired with <meta name="view-transition" content="same-origin">
-   in the root metadata. Does NOT fire on Next.js client-side <Link>
-   navigation — that's a separate SPA feature (React 19 canary +
-   experimental.viewTransition in next.config).
+Opt in to native cross-document transitions on same-origin full-page
+navigation. Paired with <meta name="view-transition" content="same-origin">
+in the root metadata. Does NOT fire on Next.js client-side <Link>
+navigation — that's a separate SPA feature (React 19 canary +
+experimental.viewTransition in next.config).
 
-   Browsers without the API ignore both this at-rule and the meta.
+Browsers without the API ignore both this at-rule and the meta.
 
-   The default cross-fade is a bit slow (400ms). Overriding to 180ms
-   ease-out keeps the transition perceptible but not sluggish, and
-   `prefers-reduced-motion` cuts it to nothing for users who ask. */
+The default cross-fade is a bit slow (400ms). Overriding to 180ms
+ease-out keeps the transition perceptible but not sluggish, and
+`prefers-reduced-motion` cuts it to nothing for users who ask. */
 @view-transition { navigation: auto; }
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 180ms;
-  animation-timing-function: ease-out;
+animation-duration: 180ms;
+animation-timing-function: ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root) {
-    animation: none;
-  }
+::view-transition-old(root),
+::view-transition-new(root) {
+animation: none;
+}
 }
