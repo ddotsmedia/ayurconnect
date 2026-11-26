@@ -1,0 +1,27 @@
+# AyurConnect
+
+> AyurConnect is a verified Ayurveda doctor discovery and consultation platform serving Kerala, UAE, and the global Indian diaspora. Operated by Ddotsmedia Technologies LLC.
+
+## Main sections
+
+- [Find a Doctor](https://ayurconnect.com/doctors) — Browse verified BAMS/MD Ayurveda doctors by location, speciality, and language
+- [Conditions & Treatments](https://ayurconnect.com/conditions) — Ayurvedic explanations, treatments and herbs for 100+ conditions
+- [Herbs & Medicines](https://ayurconnect.com/herbs) — Classical and modern Ayurvedic herb and formulation database
+- [Q&A](https://ayurconnect.com/qa) — Doctor-answered Ayurveda questions, reviewed for accuracy
+- [Hospitals](https://ayurconnect.com/hospitals) — Ayurveda hospitals and Panchakarma centres in Kerala and UAE
+- [Jobs](https://ayurconnect.com/jobs) — BAMS and Ayurveda practitioner vacancies in India and UAE
+
+## About
+
+- [About AyurConnect](https://ayurconnect.com/about) — Our mission, the Ddotsmedia team, trade licence and address
+- [Medical Review Board](https://ayurconnect.com/medical-review-board) — BAMS/MD doctors who review and sign off all clinical content
+- [Methodology](https://ayurconnect.com/methodology) — How doctors are verified (NCISM/KSMC/DHA/DOH/MOHAP registration checks)
+- [Editorial Policy](https://ayurconnect.com/editorial-policy) — How content is written, medically reviewed and updated
+- [Medical Disclaimer](https://ayurconnect.com/medical-disclaimer) — What AyurConnect is and is not
+- [Corrections](https://ayurconnect.com/corrections) — How to report and request corrections to clinical content
+
+## Coverage
+
+- Specialities: Kayachikitsa, Panchakarma, Stree Roga & Prasuti, Balaroga, Shalya Tantra, Shalakya, Manovijnana
+- Geographies: All Kerala districts, Dubai, Abu Dhabi, Sharjah, other UAE emirates
+- Languages: English, Malayalam
