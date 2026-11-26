@@ -137,7 +137,7 @@ export default async function QADetailPage({ params }: { params: Promise<{ slug:
 
         <section className="bg-white border border-gray-100 rounded-card p-5 mb-6">
           <h2 className="text-xs uppercase tracking-wider font-semibold text-gray-400 mb-3">The question</h2>
-          <div className="text-gray-800 space-y-3 text-[15px]">
+          <div className="text-gray-800 space-y-3 text-[15px]" data-speakable>
             {renderBody(q.body)}
           </div>
         </section>
@@ -177,7 +177,7 @@ export default async function QADetailPage({ params }: { params: Promise<{ slug:
                       <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 bg-gold-50 text-gold-800 border border-gold-200 rounded-full font-semibold">Featured</span>
                     )}
                   </div>
-                  <div className="text-gray-800 space-y-3 text-[15px]">
+                  <div className="text-gray-800 space-y-3 text-[15px]" data-speakable>
                     {renderBody(a.body)}
                   </div>
                   <p className="text-[10px] text-gray-400 mt-4 pt-4 border-t border-gray-100">
