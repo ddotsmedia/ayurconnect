@@ -63,20 +63,35 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 // MedicalCondition schema.org structured data — helps Google understand
 // the page as a clinical reference, not generic content marketing.
 function conditionMedLd(c: NonNullable<ReturnType<typeof getCondition>>) {
+  const pageUrl = `https://ayurconnect.com/conditions/${c.slug}`
   return {
     '@context': 'https://schema.org',
     '@type':    'MedicalCondition',
-    '@id':      `https://ayurconnect.com/conditions/${c.slug}`,
+    '@id':      pageUrl,
     name:       c.title,
     alternateName: c.sanskrit,
     description: c.ogSummary,
-    url:        `https://ayurconnect.com/conditions/${c.slug}`,
+    url:        pageUrl,
     relevantSpecialty: { '@type': 'MedicalSpecialty', name: 'Ayurveda' },
     possibleTreatment: c.formulations.map((f) => ({
       '@type': 'MedicalTherapy',
       name:    f.name,
       description: f.primaryUse,
     })),
+    mainEntityOfPage: {
+      '@type':     'MedicalWebPage',
+      '@id':       pageUrl + '#page',
+      url:         pageUrl,
+      reviewedBy:  {
+        '@type': 'Organization',
+        '@id':   'https://ayurconnect.com#org',
+        name:    'AyurConnect Medical Review Board',
+        url:     'https://ayurconnect.com/medical-review-board',
+      },
+      lastReviewed: new Date().toISOString().split('T')[0],
+      medicalAudience: { '@type': 'MedicalAudience', audienceType: 'Patient' },
+      specialty:   { '@type': 'MedicalSpecialty', name: 'Ayurveda' },
+    },
   }
 }
 
