@@ -129,7 +129,7 @@ export default async function ConditionPage({ params }: { params: Promise<{ slug
             </span>
           )}
           <h1 className="font-serif text-4xl md:text-5xl text-white leading-tight">{c.title}</h1>
-          <p className="mt-5 text-lg text-white/80">{c.ogSummary}</p>
+          <p className="mt-5 text-lg text-white/80" data-speakable>{c.ogSummary}</p>
         </div>
       </GradientHero>
 
