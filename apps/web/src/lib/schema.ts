@@ -1,5 +1,82 @@
 const BASE_URL = "https://ayurconnect.com";
 
+type Opt<T> = T | null | undefined;
+
+export interface DoctorSchemaInput {
+  slug: string;
+  name: string;
+  image?: Opt<string>;
+  specialty?: Opt<string>;
+  credential?: Opt<string>;
+  registrationNumber?: Opt<string>;
+  registrationBody?: Opt<string>;
+  city?: Opt<string>;
+  state?: Opt<string>;
+  country?: Opt<string>;
+  isAcceptingNewPatients?: Opt<boolean>;
+}
+
+export interface ConditionSchemaInput {
+  slug: string;
+  conditionName: string;
+  alternateNames?: Opt<string[]>;
+  treatments?: Opt<string[]>;
+  lastReviewed?: Opt<string>;
+  reviewerName?: Opt<string>;
+  reviewerSlug?: Opt<string>;
+  authorName?: Opt<string>;
+}
+
+export interface QASchemaInput {
+  question: string;
+  answer: string;
+  dateCreated: string;
+  doctorName?: Opt<string>;
+  doctorCredential?: Opt<string>;
+  doctorSlug?: Opt<string>;
+}
+
+export interface FaqItem {
+  question: string;
+  answer: string;
+}
+
+export interface ArticleSchemaInput {
+  slug: string;
+  headline: string;
+  datePublished?: Opt<string>;
+  dateModified?: Opt<string>;
+  image?: Opt<string>;
+  authorName?: Opt<string>;
+  reviewerName?: Opt<string>;
+  reviewerSlug?: Opt<string>;
+}
+
+export interface BreadcrumbItem {
+  name: string;
+  path: string;
+}
+
+export interface HospitalSchemaInput {
+  slug: string;
+  name: string;
+  telephone?: Opt<string>;
+  city?: Opt<string>;
+  state?: Opt<string>;
+  country?: Opt<string>;
+}
+
+export interface JobSchemaInput {
+  slug: string;
+  title: string;
+  description: string;
+  datePosted: string;
+  validThrough?: Opt<string>;
+  employmentType?: Opt<string>;
+  city?: Opt<string>;
+  country?: Opt<string>;
+}
+
 export function org() {
   return {
     "@type": "MedicalOrganization",
@@ -47,7 +124,7 @@ export function siteGraph() {
   };
 }
 
-export function physician(doc) {
+export function physician(doc: DoctorSchemaInput) {
   return {
     "@context": "https://schema.org",
     "@type": "Physician",
@@ -86,9 +163,9 @@ export function physician(doc) {
   };
 }
 
-export function medicalWebPage(cond) {
+export function medicalWebPage(cond: ConditionSchemaInput) {
   const treatments =
-    cond.treatments?.map((t) => ({ "@type": "MedicalTherapy", name: t })) ?? [];
+    cond.treatments?.map((t: string) => ({ "@type": "MedicalTherapy", name: t })) ?? [];
   return {
     "@context": "https://schema.org",
     "@type": "MedicalWebPage",
@@ -113,7 +190,7 @@ export function medicalWebPage(cond) {
   };
 }
 
-export function qaPage(qa) {
+export function qaPage(qa: QASchemaInput) {
   return {
     "@context": "https://schema.org",
     "@type": "QAPage",
@@ -138,7 +215,7 @@ export function qaPage(qa) {
   };
 }
 
-export function faqPage(items) {
+export function faqPage(items: FaqItem[]) {
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
@@ -150,7 +227,7 @@ export function faqPage(items) {
   };
 }
 
-export function article(a) {
+export function article(a: ArticleSchemaInput) {
   return {
     "@context": "https://schema.org",
     "@type": "Article",
@@ -171,7 +248,7 @@ export function article(a) {
   };
 }
 
-export function breadcrumbs(items) {
+export function breadcrumbs(items: BreadcrumbItem[]) {
   return {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -184,7 +261,7 @@ export function breadcrumbs(items) {
   };
 }
 
-export function hospital(h) {
+export function hospital(h: HospitalSchemaInput) {
   return {
     "@context": "https://schema.org",
     "@type": "Hospital",
@@ -205,7 +282,7 @@ export function hospital(h) {
   };
 }
 
-export function jobPosting(j) {
+export function jobPosting(j: JobSchemaInput) {
   return {
     "@context": "https://schema.org",
     "@type": "JobPosting",

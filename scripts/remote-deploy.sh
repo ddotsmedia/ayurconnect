@@ -1,0 +1,93 @@
+#!/bin/bash
+# Runs ON the VPS (called by scripts/deploy.sh after `git pull`).
+# Safe deploy: typecheck first, back up the live build, roll back on any failure.
+# Touches ONLY ayurconnect-api / ayurconnect-web.
+set -Eeuo pipefail
+
+RUN_SEED="${1:-false}"
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+WEB_NEXT=apps/web/.next
+WEB_PREV=apps/web/.next.prev
+API_DIST=apps/api/dist
+API_PREV=apps/api/dist.prev
+WEB_URL=http://127.0.0.1:3100
+HEALTH_ROUTES="/ /doctors /conditions/pcos /qa"
+
+command -v rsync >/dev/null || { echo 'ERROR: rsync not installed on VPS'; exit 1; }
+
+rollback() {
+  trap - ERR
+  echo '!! deploy failed — restoring previous build'
+  # --exclude cache keeps the existing .next/cache in place
+  [ -f "$WEB_PREV/BUILD_ID" ] && rsync -a --delete --exclude cache "$WEB_PREV/" "$WEB_NEXT/"
+  [ -d "$API_PREV" ] && rsync -a --delete "$API_PREV/" "$API_DIST/"
+  pm2 restart ayurconnect-api ayurconnect-web --update-env || true
+  echo '!! ROLLED BACK to previous build'
+  exit 1
+}
+
+echo '==> 2/8 pnpm install'
+pnpm install --frozen-lockfile
+
+echo '==> 3/8 typecheck (before the live build is touched)'
+pnpm --filter @ayurconnect/db exec prisma generate
+pnpm --filter api exec tsc --noEmit
+pnpm --filter @ayurconnect/web exec tsc --noEmit --incremental false
+
+echo '==> 4/8 back up current build'
+# Only back up a COMPLETE build (BUILD_ID present) so a broken one never overwrites a good backup.
+[ -f "$WEB_NEXT/BUILD_ID" ] && rsync -a --delete --exclude cache "$WEB_NEXT/" "$WEB_PREV/"
+[ -d "$API_DIST" ] && rsync -a --delete "$API_DIST/" "$API_PREV/"
+
+trap rollback ERR
+
+echo '==> 5/8 build (api + web)'
+pnpm build
+test -f "$WEB_NEXT/BUILD_ID"
+test -f "$WEB_NEXT/required-server-files.json"
+
+echo '==> 6/8 prisma migrate deploy'
+for _env_file in "$ROOT/.env.local" "$ROOT/.env.production" "$ROOT/.env" "$ROOT/packages/db/.env"; do
+  if [ -f "$_env_file" ]; then
+    set -a && . "$_env_file" && set +a
+    echo "  sourced $_env_file"
+    break
+  fi
+done
+if [ -z "${DATABASE_URL:-}" ]; then
+  echo '  ERROR: DATABASE_URL not set. Add DATABASE_URL to GitHub Actions secrets.'
+  false
+fi
+pnpm --filter @ayurconnect/db db:deploy
+
+if [ "$RUN_SEED" = 'true' ]; then
+  echo '==> db:seed'
+  pnpm --filter @ayurconnect/db db:seed
+fi
+
+echo '==> 7/8 docker compose up (infrastructure) + pm2 reload ayurconnect only'
+docker compose up -d --remove-orphans
+pm2 startOrReload ecosystem.config.js --update-env
+
+echo '==> 8/8 health check'
+healthy=0
+for _try in $(seq 1 12); do
+  healthy=1
+  for _route in $HEALTH_ROUTES; do
+    if ! curl -fsS -o /dev/null --max-time 15 "$WEB_URL$_route"; then healthy=0; break; fi
+  done
+  [ "$healthy" = 1 ] && break
+  sleep 5
+done
+if [ "$healthy" != 1 ]; then
+  echo "  health check failed on $WEB_URL"
+  false
+fi
+
+trap - ERR
+docker compose ps
+pm2 show ayurconnect-api || true
+pm2 show ayurconnect-web || true
+echo 'Deployment completed!'
