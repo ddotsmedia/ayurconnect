@@ -18,9 +18,31 @@ concurrency:
 
 env: {}
 jobs:
-  deploy:
+  # Deploy only runs if the typecheck passes, so a type error can never reach the VPS.
+  typecheck:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4.2.2
+      - uses: pnpm/action-setup@v4.1.0
+        with:
+          version: 8.15.0
+      - uses: actions/setup-node@v4.4.0
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: prisma generate
+        run: pnpm --filter @ayurconnect/db exec prisma generate
+      - name: typecheck api
+        run: pnpm --filter api exec tsc --noEmit
+      - name: typecheck web
+        run: pnpm --filter @ayurconnect/web exec tsc --noEmit
+
+  deploy:
+    needs: typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: checkout
         uses: actions/checkout@v4
