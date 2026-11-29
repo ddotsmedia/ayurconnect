@@ -5,6 +5,8 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Building2, ShieldCheck } from 'lucide-react'
 import { signUpUser, postJson, HOSPITAL_TYPES } from '../_lib'
+import { AvatarPicker } from '../../../components/avatar-picker'
+import { uploadAvatar } from '../../../lib/image-compress'
 import { CountrySelect } from '../../../components/country-select'
 import { StateSelect } from '../../../components/state-select'
 import { PhoneInput } from '../../../components/phone-input'
@@ -20,6 +22,7 @@ export default function HospitalRegisterPage() {
     establishedYear: '', services: '', contact: '', address: '',
     ayushCertified: false, panchakarma: false, nabh: false,
   })
+  const [photo, setPhoto] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -48,6 +51,13 @@ export default function HospitalRegisterPage() {
         panchakarma:    form.panchakarma,
         nabh:           form.nabh,
       })
+      // Logo/photo after the account exists (upload needs the session). Non-fatal.
+      if (photo) {
+        try {
+          const image = await uploadAvatar(photo)
+          await fetch('/api/me', { method: 'PATCH', credentials: 'include', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image }) })
+        } catch { /* can be added later from the dashboard */ }
+      }
       rememberCountry(form.country)
       router.push('/dashboard?welcome=hospital')
       router.refresh()
@@ -77,6 +87,7 @@ export default function HospitalRegisterPage() {
 
         <form onSubmit={submit} className="bg-white rounded-card border border-gray-100 shadow-card p-4 sm:p-6 space-y-4">
           <h2 className="text-sm font-semibold text-gray-700 uppercase tracking-wider">Account (admin contact)</h2>
+          <AvatarPicker value={photo} onChange={setPhoto} label="Hospital logo or photo (optional)" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <Field label="Your full name"><input value={form.contactName} onChange={(e) => setForm({ ...form, contactName: e.target.value })} required className="input" /></Field>
             <Field label="Email"><input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required autoComplete="email" className="input" /></Field>

@@ -91,11 +91,11 @@ const uploads: FastifyPluginAsync = async (fastify) => {
       const pipeline = sharp(buf, { failOn: 'truncated' }).rotate()
       optimised = await pipeline.clone()
         .resize({ width: 1600, withoutEnlargement: true })
-        .toFormat(sniffed === 'image/png' ? 'png' : 'jpeg', { quality: 85 })
+        .toFormat(sniffed === 'image/png' ? 'png' : 'jpeg', { quality: 85, mozjpeg: true })
         .toBuffer()
       webp = await pipeline.clone()
         .resize({ width: 1600, withoutEnlargement: true })
-        .webp({ quality: 80 })
+        .webp({ quality: 82, effort: 5 })
         .toBuffer()
     } catch (err) {
       fastify.log.warn({ err }, 'sharp re-encode failed — rejecting upload')
@@ -125,9 +125,11 @@ const uploads: FastifyPluginAsync = async (fastify) => {
 
   // POST /uploads/avatar — dedicated small-avatar path. Distinct from the
   // generic /uploads/ (which targets 1600px hero images) because avatars
-  // have stricter rules: 500 KB max, 400×400 cover-crop, WebP-only output.
-  // Task 2026-07-20 — used by doctor registration + profile edit.
-  const AVATAR_BYTES = 500 * 1024              // 500 KB task cap
+  // have stricter rules: 512×512 cover-crop, WebP-only output. Browsers resize
+  // before upload (lib/image-compress.ts); the cap matches the multipart limit
+  // so direct API clients with full-size photos still work.
+  // Used by patient / doctor / hospital registration + profile edit.
+  const AVATAR_BYTES = 5 * 1024 * 1024         // = multipart fileSize cap
   const AVATAR_MIME  = new Set(['image/jpeg', 'image/png', 'image/webp'])   // no GIF for avatars
   fastify.post('/avatar', { preHandler: fastify.requireSession }, async (request, reply) => {
     const sess   = request.session!
@@ -139,20 +141,20 @@ const uploads: FastifyPluginAsync = async (fastify) => {
     }
     const buf = await part.toBuffer()
     if (buf.byteLength === 0)          return reply.code(400).send({ error: 'empty file' })
-    if (buf.byteLength > AVATAR_BYTES) return reply.code(413).send({ error: `file too large (${(buf.byteLength / 1024).toFixed(0)} KB) — max 500 KB` })
+    if (buf.byteLength > AVATAR_BYTES) return reply.code(413).send({ error: `file too large (${(buf.byteLength / 1024).toFixed(0)} KB) — max 5 MB` })
     const sniffed = detectMimeFromMagic(buf)
     if (!sniffed || !AVATAR_MIME.has(sniffed)) {
       return reply.code(400).send({ error: 'file content does not match an allowed image type' })
     }
 
-    // 400×400 cover-crop, WebP quality 80. Deterministic key so re-upload
+    // 512×512 cover-crop (sharp on retina), WebP quality 85. Deterministic key so re-upload
     // replaces the previous avatar cleanly.
     let out: Buffer
     try {
       out = await sharp(buf, { failOn: 'truncated' })
         .rotate()
-        .resize({ width: 400, height: 400, fit: 'cover', position: 'attention' })
-        .webp({ quality: 80 })
+        .resize({ width: 512, height: 512, fit: 'cover', position: 'attention' })
+        .webp({ quality: 85, effort: 5 })
         .toBuffer()
     } catch (err) {
       fastify.log.warn({ err }, 'avatar sharp failed')
