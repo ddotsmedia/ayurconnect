@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { Upload, Loader2, Trash2 } from 'lucide-react'
+import { compressImage } from '../lib/image-compress'
 
 type Props = {
   value: string | null
@@ -13,8 +14,6 @@ type Props = {
   className?: string
 }
 
-const MAX_BYTES = 5 * 1024 * 1024
-
 export function ImageUpload({ value, onChange, bucket = 'profile', shape = 'square', className = '' }: Props) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -22,12 +21,13 @@ export function ImageUpload({ value, onChange, bucket = 'profile', shape = 'squa
 
   async function pick(file: File) {
     setErr(null)
-    if (file.size > MAX_BYTES) { setErr(`File too large (${(file.size / 1e6).toFixed(1)} MB) — max 5 MB.`); return }
-    if (!file.type.startsWith('image/')) { setErr(`Not an image (${file.type})`); return }
     setBusy(true)
     try {
+      // Resize + compress in the browser so large phone photos fit the 5 MB API cap.
+      // Avatars (square) need far fewer pixels than landscape/hero images.
+      const ready = await compressImage(file, { maxSide: shape === 'square' ? 1024 : 2048, quality: 0.9 })
       const fd = new FormData()
-      fd.append('file', file)
+      fd.append('file', ready)
       const res = await fetch(`/api/uploads?bucket=${bucket}`, {
         method: 'POST',
         credentials: 'include',
@@ -79,7 +79,7 @@ export function ImageUpload({ value, onChange, bucket = 'profile', shape = 'squa
             </button>
           )}
         </div>
-        <p className="text-xs text-gray-500">JPEG / PNG / WebP / GIF · max 5 MB.</p>
+        <p className="text-xs text-gray-500">JPG / PNG / WebP / GIF. Resized and optimised automatically.</p>
         {err && <p className="text-xs text-red-600">{err}</p>}
       </div>
       <input
