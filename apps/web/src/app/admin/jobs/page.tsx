@@ -33,13 +33,13 @@ type StatusTab = 'all' | 'pending' | 'active' | 'closed' | 'rejected'
 const empty = { title: '', description: '', type: '', district: '', salary: '' }
 
 const STATUS_TONE: Record<string, string> = {
-  pending:  'bg-amber-50 text-amber-800',
-  active:   'bg-emerald-50 text-emerald-700',
-  closed:   'bg-gray-100 text-gray-600',
+  pending: 'bg-amber-50 text-amber-800',
+  active: 'bg-emerald-50 text-emerald-700',
+  closed: 'bg-gray-100 text-gray-600',
   rejected: 'bg-rose-50 text-rose-700',
 }
 
-// DB status "active" is surfaced to admins as "Approved" — the approval
+// DB status "active" is surfaced to admins as "Approved" â the approval
 // queue vocab (spec) doesn't distinguish live-and-approved from just-active.
 const TAB_LABEL: Record<StatusTab, string> = {
   pending: 'Pending', active: 'Approved', rejected: 'Rejected', closed: 'Closed', all: 'All',
@@ -55,13 +55,16 @@ export default function JobsAdminPage() {
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [tab, setTab] = useState<StatusTab>('pending')
-  // Bulk selection — id set of jobs the admin has ticked. Cleared on tab
+  // Bulk selection â id set of jobs the admin has ticked. Cleared on tab
   // switch/reload so the action bar can't operate on stale ids.
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  // Reject modal state — { id, title } while open, null when closed.
+  // Reject modal state â { id, title } while open, null when closed.
   const [rejecting, setRejecting] = useState<{ id: string; title: string } | null>(null)
   const [rejectReason, setRejectReason] = useState('')
   const [bulkBusy, setBulkBusy] = useState(false)
+  // Remove modal state â single-job permanent-deletion confirmation.
+  const [removing, setRemoving] = useState<{ id: string; title: string } | null>(null)
+  const [removingBusy, setRemovingBusy] = useState(false)
 
   async function load() {
     setLoading(true); setError(null); setSelected(new Set())
@@ -102,6 +105,25 @@ export default function JobsAdminPage() {
       await load()
     } catch (e) { alert(String(e)) } finally { setBulkBusy(false) }
   }
+  async function bulkRemove() {
+    const ids = [...selected]
+    if (!ids.length) return
+    if (!confirm(`Permanently delete ${ids.length} job${ids.length === 1 ? '' : 's'}? This cannot be undone.`)) return
+    setBulkBusy(true)
+    try {
+      await Promise.all(ids.map((id) => adminApi.del(`/jobs/${id}`)))
+      await load()
+    } catch (e) { alert(String(e)) } finally { setBulkBusy(false) }
+  }
+  async function confirmRemove() {
+    if (!removing) return
+    setRemovingBusy(true)
+    try {
+      await adminApi.del(`/jobs/${removing.id}`)
+      setRemoving(null)
+      await load()
+    } catch (e) { alert(String(e)) } finally { setRemovingBusy(false) }
+  }
   function toggleOne(id: string) {
     setSelected((s) => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n })
   }
@@ -118,10 +140,10 @@ export default function JobsAdminPage() {
   }
 
   const stats = {
-    total:    items.length,
-    pending:  items.filter((j) => j.status === 'pending').length,
-    active:   items.filter((j) => j.status === 'active').length,
-    apps:     items.reduce((a, j) => a + (j.applicationCount ?? 0), 0),
+    total: items.length,
+    pending: items.filter((j) => j.status === 'pending').length,
+    active: items.filter((j) => j.status === 'active').length,
+    apps: items.reduce((a, j) => a + (j.applicationCount ?? 0), 0),
   }
 
   function startEdit(j: Job) {
@@ -140,11 +162,6 @@ export default function JobsAdminPage() {
     } catch (err) { alert(String(err)) } finally { setSaving(false) }
   }
 
-  async function remove(id: string, title: string) {
-    if (!confirm(`Delete job "${title}"?`)) return
-    try { await adminApi.del(`/jobs/${id}`); await load() } catch (e) { alert(String(e)) }
-  }
-
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between">
@@ -160,15 +177,15 @@ export default function JobsAdminPage() {
       </header>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Stat label="Total"            value={stats.total} />
-        <Stat label="Pending review"   value={stats.pending} tone="amber" />
-        <Stat label="Active"           value={stats.active}  tone="kerala" />
-        <Stat label="Applications"     value={stats.apps} />
+        <Stat label="Total" value={stats.total} />
+        <Stat label="Pending review" value={stats.pending} tone="amber" />
+        <Stat label="Active" value={stats.active} tone="kerala" />
+        <Stat label="Applications" value={stats.apps} />
       </div>
 
       <nav className="inline-flex bg-gray-100 rounded-md p-1 text-sm">
         {(['pending', 'active', 'rejected', 'closed', 'all'] as StatusTab[]).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className={'px-3 py-1.5 rounded ' + (tab === t ? 'bg-white shadow-sm font-semibold' : 'text-gray-600')}>
+          <button key={t} onClick={() => setTab(t)} className='px-3 py-1.5 rounded ' + (tab === t ? 'bg-white shadow-sm font-semibold' : 'text-gray-600')}>
             {TAB_LABEL[t]}
           </button>
         ))}
@@ -179,7 +196,10 @@ export default function JobsAdminPage() {
           <span className="text-kerala-800 font-medium">{selected.size} selected</span>
           <div className="flex items-center gap-2">
             <button onClick={bulkApprove} disabled={bulkBusy} className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white rounded text-xs font-semibold">
-              {bulkBusy ? 'Approving…' : `Approve ${selected.size}`}
+              {bulkBusy ? 'Workingâ¦' : `Approve ${selected.size}`}
+            </button>
+            <button onClick={bulkRemove} disabled={bulkBusy} className="px-3 py-1.5 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded text-xs font-semibold">
+              {bulkBusy ? 'Workingâ¦' : `Delete ${selected.size}`}
             </button>
             <button onClick={() => setSelected(new Set())} className="px-3 py-1.5 border border-gray-300 hover:bg-white rounded text-xs">Clear</button>
           </div>
@@ -196,137 +216,87 @@ export default function JobsAdminPage() {
             </Field>
             <Field label="Type *">
               <select required className={inputClass} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
-                <option value="">— select —</option>
-                {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                <option value="">â select â</option>
+                {TYPES,map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </Field>
             <Field label="District">
               <select className={inputClass} value={form.district} onChange={(e) => setForm({ ...form, district: e.target.value })}>
-                <option value="">— anywhere —</option>
+                <option value="">â anywhere â</option>
                 {DISTRICTS.map((d) => <option key={d} value={d}>{d}</option>)}
               </select>
             </Field>
             <Field label="Salary">
-              <input className={inputClass} value={form.salary} onChange={(e) => setForm({ ...form, salary: e.target.value })} placeholder="₹40,000 - ₹70,000 / month" />
-            </Field>
-          </div>
-          <Field label="Description *">
-            <textarea required rows={5} className={inputClass} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
-          </Field>
-        </EntityFormShell>
-      )}
+              <input className={inputClass} value={form.salary} onChange={(e) =>Ù]ÜJÈÜKØ[\NK\Ù][YHJ_HXÙZÛ\H¸ ®MH8 ®MÌÈ[ÛÏÑY[Ù]Y[X[H\ØÜ\[Û
+^\XH\]Z\YÝÜÏ^Í_HÛ\ÜÓ[YO^Ú[]Û\ÜßH[YO^ÙÜK\ØÜ\[ÛHÛÚ[ÙO^ÊJHOÙ]ÜJÈÜK\ØÜ\[ÛK\Ù][YHJ_HÏÑY[Ñ[]QÜTÚ[
+_B]Û\ÜÓ[YOHË]Ú]HÜ\Ý[Y[ÈÝ\ÝËZY[XHÛ\ÜÓ[YOHËY[^\ÛHXYÛ\ÜÓ[YOHËYÜ^KML^[Y^YÜ^KMÛ\ÜÓ[YOHLÈKLHËN[]\OHÚXÚØÞ\XK[X[HÙ[XÝ[ÚXÚÙY^Ú][\Ë[Ý	][\Ë]\J
+HOÙ[XÝY\ÊY
+J_BÛÚ[ÙO^ÝÙÙÛP[\ÚX_BÏÝÛ\ÜÓ[YOHMKLHØ]OÝÛ\ÜÓ[YOHMKLHÜÝYOÝÛ\ÜÓ[YOHMKLH]OÝÛ\ÜÓ[YOHMKLH\OÝÛ\ÜÓ[YOHMKLHÝ]\ÏÝÛ\ÜÓ[YOHMKLH^\YÚXÝ[ÛÏÝÝÝXYÙHÛ\ÜÓ[YOH]YK^HÛØY[È	ÛÛÜ[^ÍßHÛ\ÜÓ[YOHMKN^XÙ[\^YÜ^KMLØY[ø )ÝÝBÈ[ØY[È	][\Ë[ÝOOH	
+ÛÛÜ[^ÍßHÛ\ÜÓ[YOHMKN^XÙ[\^YÜ^KMLÈØÈ[\È]Y]YKÝÝ
+_BÚ][\ËX\
 
-      <div className="bg-white border rounded-lg overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-gray-50 text-left text-gray-600">
-            <tr>
-              <th className="px-3 py-2.5 w-8">
-                <input
-                  type="checkbox"
-                  aria-label="Select all"
-                  checked={items.length > 0 && items.every((j) => selected.has(j.id))}
-                  onChange={toggleAllVisible}
-                />
-              </th>
-              <th className="px-4 py-2.5">Job title</th>
-              <th className="px-4 py-2.5">Posted by</th>
-              <th className="px-4 py-2.5">Date</th>
-              <th className="px-4 py-2.5">Type</th>
-              <th className="px-4 py-2.5">Status</th>
-              <th className="px-4 py-2.5 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y">
-            {loading && <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">Loading…</td></tr>}
-            {!loading && items.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">No jobs in this queue.</td></tr>
-            )}
-            {items.map((j) => (
-              <tr key={j.id} className={selected.has(j.id) ? 'bg-kerala-50/60' : ''}>
-                <td className="px-3 py-2.5">
-                  <input
-                    type="checkbox"
-                    aria-label={`Select ${j.title}`}
-                    checked={selected.has(j.id)}
-                    onChange={() => toggleOne(j.id)}
-                  />
-                </td>
-                <td className="px-4 py-2.5">
-                  <div className="font-medium">{j.title}</div>
-                  <div className="text-[11px] text-gray-500 mt-0.5">
-                    {j.clinic ?? '—'} {j.featured && <span className="text-amber-700 ml-1">★</span>} {j.urgent && <span className="text-rose-700 ml-1">!</span>}
-                  </div>
-                </td>
-                <td className="px-4 py-2.5 text-xs text-gray-500">{j.user?.email ?? '—'}</td>
-                <td className="px-4 py-2.5 text-xs text-gray-500 tabular-nums whitespace-nowrap">
-                  {new Date(j.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
-                </td>
-                <td className="px-4 py-2.5 text-xs text-gray-600">{j.type}</td>
-                <td className="px-4 py-2.5">
-                  <span className={'inline-block px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wider font-semibold ' + (STATUS_TONE[j.status ?? 'active'] ?? 'bg-gray-100 text-gray-600')}>
-                    {STATUS_LABEL[j.status ?? 'active'] ?? (j.status ?? 'active')}
-                  </span>
-                </td>
-                <td className="px-4 py-2.5 text-right space-x-2 whitespace-nowrap">
-                  {j.status === 'pending' && (
-                    <>
-                      <button onClick={() => approve(j.id)}                                     className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-semibold">Approve</button>
-                      <button onClick={() => setRejecting({ id: j.id, title: j.title })}         className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-semibold">Reject</button>
-                    </>
-                  )}
-                  {j.status === 'rejected' && (
-                    <button onClick={() => approve(j.id)}                                        className="text-emerald-700 hover:underline text-xs">Re-approve</button>
-                  )}
-                  {j.status === 'active' && (
-                    <button onClick={() => setStatus(j.id, 'closed')}                            className="text-gray-700 hover:underline text-xs">Close</button>
-                  )}
-                  <a  href={`/admin/jobs/${j.id}/analytics`}                                     className="text-kerala-700 hover:underline text-xs">Analytics</a>
-                  <a  href={`/admin/jobs/${j.id}/applications`}                                  className="text-kerala-700 hover:underline text-xs">Apps</a>
-                  <button onClick={() => toggleFeatured(j)}                                     className="text-amber-700 hover:underline text-xs">{j.featured ? 'Unfeature' : 'Feature'}</button>
-                  <button onClick={() => startEdit(j)}                                          className="text-kerala-700 hover:underline text-xs">Edit</button>
-                  <button onClick={() => remove(j.id, j.title)}                                 className="text-red-600 hover:underline text-xs">Delete</button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {rejecting && (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => { setRejecting(null); setRejectReason('') }}>
-          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-semibold text-ink">Reject job</h2>
-            <p className="text-sm text-gray-600 mt-1 line-clamp-2">&ldquo;{rejecting.title}&rdquo;</p>
-            <label className="block text-[11px] uppercase tracking-wider text-kerala-700 font-semibold mt-4 mb-1">Reason (sent to poster) *</label>
-            <textarea
-              autoFocus
-              rows={4}
-              maxLength={500}
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              placeholder="E.g. Duplicate posting / missing salary details / policy violation…"
-              className={inputClass}
-            />
-            <p className="text-[11px] text-gray-500 mt-1">{rejectReason.length}/500 — WhatsApp will be sent to the poster.</p>
-            <div className="mt-4 flex justify-end gap-2">
-              <button onClick={() => { setRejecting(null); setRejectReason('') }} className="px-4 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50">Cancel</button>
-              <button onClick={submitReject} disabled={!rejectReason.trim()} className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded text-sm font-semibold">Reject &amp; notify</button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  )
-}
-
-function Stat({ label, value, tone }: { label: string; value: number; tone?: 'amber' | 'kerala' }) {
-  const t = tone === 'amber'  ? 'text-amber-700'
-          : tone === 'kerala' ? 'text-kerala-700'
-          :                      'text-gray-900'
-  return (
-    <div className="bg-white border border-gray-100 rounded-md p-4">
-      <div className={`text-2xl font-serif tabular-nums ${t}`}>{value}</div>
-      <div className="text-[11px] uppercase tracking-wider text-gray-500 mt-0.5">{label}</div>
-    </div>
-  )
-}
+HO
+Ù^O^ÚYHÛ\ÜÓ[YO^ÜÙ[XÝY\ÊY
+HÈ	ØËZÙ\[KMLÍ	È	ÉßOÛ\ÜÓ[YOHLÈKLH[]\OHÚXÚØÞ\XK[X[^ØÙ[XÝ	Ú]_XBÚXÚÙY^ÜÙ[XÝY\ÊY
+_BÛÚ[ÙO^Ê
+HOÙÙÛSÛJY
+_BÏÝÛ\ÜÓ[YOHMKLH]Û\ÜÓ[YOHÛ[YY][HÚ]_OÙ]]Û\ÜÓ[YOH^VÌL\H^YÜ^KML]LHÚÛ[XÈÏÈ	ø %	ßHÚX]\Y	Ü[Û\ÜÓ[YOH^X[X\MÌ[LH¸¦!OÜÜ[HÚ\Ù[	Ü[Û\ÜÓ[YOH^\ÜÙKMÌ[LHOÜÜ[BÙ]ÝÛ\ÜÓ[YOHMKLH^^È^YÜ^KMLÚ\Ù\Ë[XZ[ÏÈ	ø %	ßOÝÛ\ÜÓ[YOHMKLH^^È^YÜ^KMLX[\[[\ÈÚ]\ÜXÙK[ÝÜ\Û]È]JÜX]Y]
+KÓØØ[Q]TÝ[Ê	Ù[QÐËÈ^N	ÌYYÚ]	Ë[Û	ÜÚÜ	ËYX\	Û[Y\XÉÈJ_BÝÛ\ÜÓ[YOHMKLH^^È^YÜ^KMÚ\_OÝÛ\ÜÓ[YOHMKLHÜ[Û\ÜÓ[YO^ÉÚ[[KXØÚÈLKLHÝ[YY[^VÌLH\\Ø\ÙHXÚÚ[Ë]ÚY\Û\Ù[ZXÛ	È
+È
+ÕUT×ÕÓVÚÝ]\ÈÏÈ	ØXÝ]I×HÏÈ	ØËYÜ^KLL^YÜ^KM	Ê_OÔÕUT×ÓPSÚÝ]\ÈÏÈ	ØXÝ]I×HÏÈ
+Ý]\ÈÏÈ	ØXÝ]IÊ_BÜÜ[ÝÛ\ÜÓ[YOHMKLH^\YÚÜXÙK^LÚ]\ÜXÙK[ÝÜ\ÚÝ]\ÈOOH	Ü[[ÉÈ	
+]ÛÛÛXÚÏ^Ê
+HO\ÝJY
+_HÛ\ÜÓ[YOHLHKLHËY[Y\[MÌÝ\ËY[Y\[N^]Ú]HÝ[Y^^ÈÛ\Ù[ZXÛ\ÝOØ]Û]ÛÛÛXÚÏ^Ê
+HOÙ]ZXÝ[ÊÈYY]N]HJ_HÛ\ÜÓ[YOHLHKLHË\ÜÙKMÝ\Ë\ÜÙKMÌ^]Ú]HÝ[Y^^ÈÛ\Ù[ZXÛZXÝØ]ÛÏ
+_BÚÝ]\ÈOOH	ÜZXÝY	È	
+]ÛÛÛXÚÏ^Ê
+HO\ÝJY
+_HÛ\ÜÓ[YOH^Y[Y\[MÌÝ\[\[H^^ÈKX\ÝOØ]Û
+_BÚÝ]\ÈOOH	ØXÝ]IÈ	
+]ÛÛÛXÚÏ^Ê
+HOÙ]Ý]\ÊY	ØÛÜÙY	Ê_HÛ\ÜÓ[YOH^YÜ^KMÌÝ\[\[H^^ÈÛÜÙOØ]Û
+_BHY^ØØYZ[ÚØËÉÚYKØ[[]XÜØHÛ\ÜÓ[YOH^ZÙ\[KMÌÝ\[\[H^^È[[]XÜÏØOHY^ØØYZ[ÚØËÉÚYKØ\XØ][ÛØHÛ\ÜÓ[YOH^ZÙ\[KMÌÝ\[\[H^^È\ÏØO]ÛÛÛXÚÏ^Ê
+HOÙÙÛQX]\Y
+_HÛ\ÜÓ[YOH^X[X\MÌÝ\[\[H^^ÈÚX]\YÈ	Õ[X]\IÈ	ÑX]\IßOØ]Û]ÛÛÛXÚÏ^Ê
+HOÝ\Y]
+_HÛ\ÜÓ[YOH^ZÙ\[KMÌÝ\[\[H^^ÈY]Ø]Û]ÛÛÛXÚÏ^Ê
+HOÙ][[Ý[ÊÈYY]N]HJ_BÛ\ÜÓ[YOH^\YMÝ\^\YNÝ\[\[H^^ÈÛ\Ù[ZXÛ[[ÝBØ]ÛÝÝ
+J_BÝÙOÝXOÙ]ËÊZXÝ[Ù[
+ßBÜZXÝ[È	
+]Û\ÜÓ[YOH^Y[Ù]LMLËXXÚËÍ^][\ËXÙ[\\ÝYKXÙ[\MÛÛXÚÏ^Ê
+HOÈÙ]ZXÝ[Ê[
+NÈÙ]ZXÝX\ÛÛ	ÉÊH_O]Û\ÜÓ[YOHË]Ú]HÝ[Y[ÈÚYÝË^X^]Ë[ÈËY[MÛÛXÚÏ^ÊJHOKÝÜÜYØ][Û
+_OÛ\ÜÓ[YOH^[ÈÛ\Ù[ZXÛ^Z[ÈZXÝØÚÛ\ÜÓ[YOH^\ÛH^YÜ^KM]LH[KXÛ[\L][ÎÞÜZXÝ[Ë]_I][ÎÏÜX[Û\ÜÓ[YOHØÚÈ^VÌL\H\\Ø\ÙHXÚÚ[Ë]ÚY\^ZÙ\[KMÌÛ\Ù[ZXÛ]MXLHX\ÛÛ
+Ù[ÈÜÝ\H
+ÛX[^\XB]]ÑØÝ\ÂÝÜÏ^ÍBX^[Ý^ÍLB[YO^ÜZXÝX\ÛÛBÛÚ[ÙO^ÊJHOÙ]ZXÝX\ÛÛK\Ù][YJ_BXÙZÛ\HKË\XØ]HÜÝ[ÈÈZ\ÜÚ[ÈØ[\H]Z[ÈÈÛXÞH[Û][Û¸ )Û\ÜÓ[YO^Ú[]Û\ÜßBÏÛ\ÜÓ[YOH^VÌL\H^YÜ^KML]LHÜZXÝX\ÛÛ[ÝKÍL8 %Ú]Ð\Ú[HÙ[ÈHÜÝ\Ü]Û\ÜÓ[YOH]M^\ÝYKY[Ø\L]ÛÛÛXÚÏ^Ê
+HOÈÙ]ZXÝ[Ê[
+NÈÙ]ZXÝX\ÛÛ	ÉÊH_HÛ\ÜÓ[YOHMKLÜ\Ü\YÜ^KLÌÝ[Y^\ÛHÝ\ËYÜ^KMLØ[Ù[Ø]Û]ÛÛÛXÚÏ^ÜÝXZ]ZXÝH\ØXY^È\ZXÝX\ÛÛ[J
+_HÛ\ÜÓ[YOHMKLË\ÜÙKMÝ\Ë\ÜÙKMÌ\ØXYÜXÚ]KML^]Ú]HÝ[Y^\ÛHÛ\Ù[ZXÛZXÝ	[\ÈÝYOØ]ÛÙ]Ù]Ù]
+_BËÊ[[ÝHÈ\X[[Y[]HÛÛ\X][Û[Ù[
+ßBÜ[[Ý[È	
+]Û\ÜÓ[YOH^Y[Ù]LMLËXXÚËÍL^][\ËXÙ[\\ÝYKXÙ[\MÛÛXÚÏ^Ê
+HOÈY
+\[[Ý[Ð\ÞJHÙ][[Ý[Ê[
+H_B]Û\ÜÓ[YOHË]Ú]HÝ[Y[ÈÚYÝË^X^]Ë[YËY[MÛÛXÚÏ^ÊJHOKÝÜÜYØ][Û
+_O]Û\ÜÓ[YOH^][\Ë\Ý\Ø\LÈXM]Û\ÜÓ[YOH^\Ú[ËLËLLLLÝ[YY[Ë\YLL^][\ËXÙ[\\ÝYKXÙ[\ÝÈÛ\ÜÓ[YOHËMHMH^\YM[HÛHÝÚÙOHÝ\[ÛÛÜY]ÐÞH]ÝÚÙS[XØ\HÝ[ÝÚÙS[ZÚ[HÝ[ÝÚÙUÚY^ÌHHLNH
+ÛK
+ÈLMLLMLÎR
+Ë
+LKLKNMKLK
+N
+H
+ÛMH
+MMLKLLLHHLKLZMLHHLH]ÓM
+ÚMÏÜÝÏÙ]]Û\ÜÓ[YOH^X\ÙHÛ\Ù[ZXÛ^YÜ^KNL[[ÝHØÜÝÚÛ\ÜÓ[YOH^\ÛH^YÜ^KML]LH\ÈXÝ[Û\È\X[[[Ø[ÝH[ÛKÜÙ]Ù]]Û\ÜÓ[YOHËYÜ^KMLÜ\Ü\YÜ^KLÝ[Y[YMKLÈXMÛ\ÜÓ[YOH^\ÛHÛ[YY][H^YÜ^KN[KXÛ[\L][ÎÞÜ[[Ý[Ë]_I][ÎÏÜÙ]Û\ÜÓ[YOH^\ÛH^YÜ^KMXMH[[Ý[È\ÈÜÝÚ[Ü[Û\ÜÓ[YOHÛ\Ù[ZXÛ^YÜ^KN\X[[H[]OÜÜ[HØ\Ý[È[[\ÜÛØÚX]Y\XØ][ÛËHÜÝ\Ú[ÝH]]ÛX]XØ[HÝYYYÜ]Û\ÜÓ[YOH^\ÝYKY[Ø\L]ÛÛÛXÚÏ^Ê
+HOÙ][[Ý[Ê[
+_B\ØXY^Ü[[Ý[Ð\Þ_BÛ\ÜÓ[YOHMKLÜ\Ü\YÜ^KLÌÝ[Y^\ÛHÝ\ËYÜ^KML\ØXYÜXÚ]KMLØ[Ù[Ø]Û]ÛÛÛXÚÏ^ØÛÛ\T[[Ý_B\ØXY^Ü[[Ý[Ð\Þ_BÛ\ÜÓ[YOHMKLË\YMÝ\Ë\YMÌ\ØXYÜXÚ]KML^]Ú]HÝ[Y^\ÛHÛ\Ù[ZXÛ^][\ËXÙ[\Ø\LÜ[[Ý[Ð\ÞHÈ
+ÝÈÛ\ÜÓ[YOHËMM[[X]K\Ü[[HÛHY]ÐÞHÚ\ÛHÛ\ÜÓ[YOHÜXÚ]KLHÞHLÞOHLHLÝÚÙOHÝ\[ÛÛÜÝÚÙUÚYHÏ]Û\ÜÓ[YOHÜXÚ]KMÍH[HÝ\[ÛÛÜHMLNNNÍKÍÌÈ
+KÍÌÈL
+ÏÜÝÏ[[Ý[ø )Ï
+H	Ô[[ÝH\X[[IßBØ]ÛÙ]Ù]Ù]
+_BÙ]
+BB[Ý[ÛÝ]
+ÈX[[YKÛHNÈX[Ý[ÎÈ[YN[X\ÈÛOÎ	Ø[X\È	ÚÙ\[IÈJHÂÛÛÝHÛHOOH	Ø[X\ÈÈ	Ý^X[X\MÌ	ÂÛHOOH	ÚÙ\[IÈÈ	Ý^ZÙ\[KMÌ	Â	Ý^YÜ^KNL	Â]\
+]Û\ÜÓ[YOHË]Ú]HÜ\Ü\YÜ^KLLÝ[Y[YM]Û\ÜÓ[YO^Ø^LÛ\Ù\YX[\[[\È	ÝXOÝ[Y_OÙ]]Û\ÜÓ[YOH^VÌL\H\\Ø\ÙHXÚÚ[Ë]ÚY\^YÜ^KML]LHÛX[OÙ]Ù]
+BB
