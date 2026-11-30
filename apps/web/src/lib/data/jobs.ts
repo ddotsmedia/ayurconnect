@@ -1,7 +1,7 @@
 import type { Specialty, Currency, EmploymentType } from '../types/jobs'
 
 export const SPECIALTIES: Specialty[] = [
-  'Kayachikitsa', 'Panchakarma', 'Prasuti Tantra', 'Kaumarbhritya', 'Shalya',
+  'General (BAMS)', 'Kayachikitsa', 'Panchakarma', 'Prasuti Tantra', 'Kaumarbhritya', 'Shalya',
   'Shalakya', 'Manasika', 'Rasashastra', 'General Practice', 'Research',
   'Online Consultation',
 ]
