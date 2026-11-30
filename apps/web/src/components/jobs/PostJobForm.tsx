@@ -66,7 +66,7 @@ type CommonProps = {
 function DoctorForm({ ic, busy, setBusy, err, setErr, ok, setOk, router }: CommonProps) {
   const [form, setForm] = useState({
     lookingFor: 'Locum Cover' as typeof DOCTOR_LOOKING_FOR[number],
-    specialty: 'Kayachikitsa',
+    specialty: 'General (BAMS)',
     location: '',
     availFrom: '',
     availDurationDays: '14',
@@ -166,6 +166,7 @@ function HospitalForm({ ic, busy, setBusy, err, setErr, ok, setOk, router, isAdm
     deadline: '',
     urgent: false,
     contactEmail: '',
+    contactWhatsApp: '',
     status: 'active', featured: false, publishImmediately: true, internalNotes: '',
   })
 
@@ -174,7 +175,9 @@ function HospitalForm({ ic, busy, setBusy, err, setErr, ok, setOk, router, isAdm
   }
 
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); setBusy(true); setErr(null); setOk(null)
+    e.preventDefault(); setBusy(true); setErr(null)
+      if (!form.qualifications.length) { setErr('Please select at least one required qualification'); setBusy(false); return; }
+      if (!form.contactEmail.trim() && !form.contactWhatsApp.trim()) { setErr('Please provide a contact email or WhatsApp number'); setBusy(false); return; }; setOk(null)
     try {
       const payload: Record<string, unknown> = {
         title: form.title.trim(), description: form.requirements.trim() || form.title,
@@ -191,6 +194,7 @@ function HospitalForm({ ic, busy, setBusy, err, setErr, ok, setOk, router, isAdm
         benefits: form.benefits,
         requirements: form.requirements.split('\n').map((r) => r.trim()).filter(Boolean),
         contactEmail: form.contactEmail.trim() || null,
+        contactWhatsApp: form.contactWhatsApp.trim() || null,
       }
       if (isAdmin) {
         payload.status = form.status
@@ -305,7 +309,11 @@ function HospitalForm({ ic, busy, setBusy, err, setErr, ok, setOk, router, isAdm
           <input type="date" className={ic} value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} />
         </Field>
         <Field label="Contact email *">
-          <input type="email" className={ic} required value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} />
+          <input type="email" className={ic} value={form.contactEmail} onChange={(e) => setForm({ ...form, contactEmail: e.target.value })} />
+        </Field>
+        <Field label="WhatsApp number">
+          <input className={ic} value={form.contactWhatsApp} onChange={(e) => setForm({ ...form, contactWhatsApp: e.target.value })} placeholder="+91XXXXXXXXXX or +971XXXXXXXXX" />
+          <p className="text-[10px] text-gray-400 mt-0.5">At least email or WhatsApp is required</p>
         </Field>
       </div>
 
