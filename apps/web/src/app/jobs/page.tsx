@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { GradientHero } from '@ayurconnect/ui'
-import { Briefcase, MapPin, Calendar, Sparkles, FileText, ShieldCheck, MessageCircle, Bot, GraduationCap, Globe2, Plane, ArrowRight } from 'lucide-react'
+import { Briefcase, MapPin, Calendar, FileText, ShieldCheck, MessageCircle, Bot, GraduationCap, Globe2, Plane, ArrowRight, TrendingUp, Building2, Users, AlertCircle, Stethoscope, Filter } from 'lucide-react'
 import { API_INTERNAL as API } from '../../lib/server-fetch'
 import { WhatsAppAlertsForm } from './_whatsapp-alerts-form'
 import { SaveHeart } from './_save-heart'
@@ -20,12 +20,32 @@ type Job = {
 }
 
 const TYPE_TONE: Record<string, { label: string; bg: string; text: string }> = {
-  doctor:     { label: 'Doctor',     bg: 'bg-kerala-50',  text: 'text-kerala-700'  },
-  therapist:  { label: 'Therapist',  bg: 'bg-amber-50',   text: 'text-amber-700'   },
-  pharmacist: { label: 'Pharmacist', bg: 'bg-blue-50',    text: 'text-blue-700'    },
-  government: { label: 'Government', bg: 'bg-rose-50',    text: 'text-rose-700'    },
-  clinic:     { label: 'Clinic',     bg: 'bg-purple-50',  text: 'text-purple-700'  },
-  teaching:   { label: 'Teaching',   bg: 'bg-teal-50',    text: 'text-teal-700'    },
+  doctor: { label: 'Doctor', bg: 'bg-kerala-50', text: 'text-kerala-700' },
+  therapist: { label: 'Therapist', bg: 'bg-amber-50', text: 'text-amber-700' },
+  pharmacist: { label: 'Pharmacist', bg: 'bg-blue-50', text: 'text-blue-700' },
+  government: { label: 'Government', bg: 'bg-rose-50', text: 'text-rose-700' },
+  clinic: { label: 'Clinic', bg: 'bg-purple-50', text: 'text-purple-700' },
+  teaching: { label: 'Teaching', bg: 'bg-teal-50', text: 'text-teal-700' },
+}
+
+// Skills inferred from job type for tag display
+const TYPE_SKILLS: Record<string, string[]> = {
+  doctor: ['Panchakarma', 'Clinical Diagnosis', 'Nadi Pariksha'],
+  therapist: ['Abhyanga', 'Shirodhara', 'Kizhi'],
+  pharmacist: ['Ayurvedic Formulation', 'Drug Dispensing'],
+  government: ['BAMS', 'KMC Registration'],
+  teaching: ['Clinical Teaching', 'Research'],
+  clinic: ['Patient Care', 'OPD Management'],
+}
+
+// Relative date helper
+function relativeDate(iso: string): string {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000)
+  if (days === 0) return 'Today'
+  if (days === 1) return '1 day ago'
+  if (days < 7) return `${days} days ago`
+  if (days < 30) return `${Math.floor(days / 7)}w ago`
+  return `${Math.floor(days / 30)}mo ago`
 }
 
 async function fetchJobs(): Promise<Job[]> {
@@ -39,7 +59,7 @@ async function fetchJobs(): Promise<Job[]> {
 
 // Server-side hydrate of saved-job IDs so the heart on every card renders in
 // the correct state on first paint (no flash). Silently no-ops for logged-out
-// visitors — the SaveHeart click handler falls back to a sign-in redirect.
+// visitors â the SaveHeart click handler falls back to a sign-in redirect.
 async function fetchSavedIds(): Promise<Set<string>> {
   const sess = await getServerSession()
   if (!sess) return new Set()
@@ -52,7 +72,7 @@ async function fetchSavedIds(): Promise<Set<string>> {
   } catch { return new Set() }
 }
 
-// Server-side hydrate of applied-job IDs so the "✓ Applied" badge shows on
+// Server-side hydrate of applied-job IDs so the "â Applied" badge shows on
 // first paint. Returns { ids: Set, applied: { [jobId]: ISOdate } } so cards
 // can render "Applied on <date>" without a second round-trip.
 async function fetchAppliedIds(): Promise<{ ids: Set<string>; applied: Record<string, string> }> {
@@ -68,7 +88,7 @@ async function fetchAppliedIds(): Promise<{ ids: Set<string>; applied: Record<st
 }
 
 export const metadata = {
-  title: 'Ayurveda Jobs in Kerala — Doctors, Therapists, Pharmacists',
+  title: 'Ayurveda Jobs in Kerala â Doctors, Therapists, Pharmacists',
   alternates: { canonical: '/jobs' },
   description: "Kerala's largest Ayurveda jobs board. BAMS doctors, Panchakarma therapists, AYUSH pharmacists, government posts, Gulf openings. Updated daily.",
 }
@@ -76,23 +96,28 @@ export const metadata = {
 export default async function JobsPage() {
   const [jobs, savedIds, appliedInfo] = await Promise.all([fetchJobs(), fetchSavedIds(), fetchAppliedIds()])
 
-  // One JobPosting node per job — Google Jobs reads these and may surface
-  // them in the Google Jobs box at the top of SERPs. Each job links back to
-  // /jobs#<id> via the @id field; the visible <article> below uses the same
-  // anchor so the schema-rendered-content match passes validation.
+  // Derive stats from live job data
+  const govtJobs = jobs.filter(j => j.type === 'government').length
+  const recentJobs = jobs.filter(j => {
+    const days = Math.floor((Date.now() - new Date(j.createdAt).getTime()) / 86400000)
+    return days < 7
+  }).length
+
+  // One JobPosting node per job â Google Jobs reads these and may surface
+  // them in the Google Jobs box at the top of SERPs.
   const jsonLd = ldGraph(
     breadcrumbLd([
       { name: 'Home', url: '/' },
       { name: 'Ayurveda Jobs', url: '/jobs' },
     ]),
     ...jobs.map((j) => jobPostingLd({
-      id:          j.id,
-      title:       j.title,
+      id: j.id,
+      title: j.title,
       description: j.description,
-      type:        j.type,
-      district:    j.district,
-      salary:      j.salary,
-      createdAt:   j.createdAt,
+      type: j.type,
+      district: j.district,
+      salary: j.salary,
+      createdAt: j.createdAt,
       employerName: j.user?.name ?? null,
     })),
   )
@@ -100,6 +125,8 @@ export default async function JobsPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+
+      {/* ââ Hero ââ */}
       <GradientHero variant="jobs" size="md">
         <div className="max-w-3xl">
           <span className="inline-flex items-center gap-2 px-3 py-1 bg-white/10 backdrop-blur rounded-full text-xs text-white/90 border border-white/20 mb-4">
@@ -107,7 +134,7 @@ export default async function JobsPage() {
           </span>
           <h1 className="text-3xl md:text-5xl text-white">Ayurveda Jobs Board</h1>
           <p className="text-white/70 mt-3">
-            Doctors, therapists, pharmacists, researchers, teachers — Kerala&apos;s
+            Doctors, therapists, pharmacists, researchers, teachers â Kerala&apos;s
             exclusive Ayurveda jobs board. Government posts, private clinics,
             international (Gulf / UK / US) openings.
           </p>
@@ -130,247 +157,505 @@ export default async function JobsPage() {
               <option value="prasuti-tantra">Prasuti Tantra</option>
               <option value="wellness">Wellness</option>
             </select>
+            <select name="experience" className="px-3 py-2 rounded text-sm text-ink bg-white">
+              <option value="">Any experience</option>
+              <option value="fresher">Fresher (0â1 yr)</option>
+              <option value="junior">Junior (1â3 yrs)</option>
+              <option value="mid">Mid (3â7 yrs)</option>
+              <option value="senior">Senior (7+ yrs)</option>
+            </select>
             <button className="px-4 py-2 bg-gold-500 hover:bg-gold-600 text-white text-sm font-semibold rounded">Search</button>
           </form>
           <div className="mt-4 flex flex-wrap items-center gap-1.5 text-xs text-white/85">
             <span className="opacity-80">Job type:</span>
-            <Link href="/jobs"           className="px-2.5 py-1 bg-white/15 hover:bg-white/25 rounded-full border border-white/25 font-semibold">All</Link>
-            <Link href="/jobs/doctor"    className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">👨‍⚕️ Doctor</Link>
-            <Link href="/jobs/therapist" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">💆 Therapist</Link>
+            <Link href="/jobs" className="px-2.5 py-1 bg-white/15 hover:bg-white/25 rounded-full border border-white/25 font-semibold">All</Link>
+            <Link href="/jobs/doctor" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">ð¨ââï¸ Doctor</Link>
+            <Link href="/jobs/therapist" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">ð Therapist</Link>
+            <Link href="/jobs/government-ayurveda-jobs" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">ðï¸ Government</Link>
+            <Link href="/jobs/teaching" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">ð Teaching</Link>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-white/85">
             <span className="opacity-80">Quick filters:</span>
-            <Link href="/jobs/walk-in"          className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">📍 Walk-in</Link>
-            <Link href="/jobs/immediate-hiring" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">🔴 Urgent</Link>
-            <Link href="/jobs/freshers"         className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">🎓 Freshers</Link>
-            <Link href="/jobs/remote"           className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">🏠 Remote</Link>
-            <Link href="/jobs/locum"            className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">⏱️ Locum</Link>
-            <Link href="/jobs/salary-calculator" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">💰 Salary</Link>
-          </div>
-          <div className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-white/70">
-            <span className="opacity-80">Trending:</span>
-            {['Panchakarma Dubai', 'BAMS Fresher Kerala', 'Telemedicine', 'Locum', 'DHA Licensed'].map((t) => (
-              <Link key={t} href={`/jobs/search?q=${encodeURIComponent(t)}`} className="px-2.5 py-1 bg-white/5 hover:bg-white/15 rounded-full border border-white/10">{t}</Link>
-            ))}
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
+            <Link href="/jobs/walk-in" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">ð Walk-in</Link>
+            <Link href="/jobs/immediate-hiring" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">ð´ Urgent</Link>
+            <Link href="/jobs/freshers" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">ð Freshers</Link>
+            <Link href="/jobs/remote" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">ð  Remote</Link>
+            <Link href="/jobs/locum" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">â±ï¸ Locum</Link>
+            <Link href="/jobs/salary-calculator" className="px-2.5 py-1 bg-white/10 hover:bg-white/20 rounded-full border border-white/15">ð° Salary</Link>
             <Link href="/jobs/post" className="inline-flex items-center gap-1.5 px-4 py-2 bg-white text-kerala-800 hover:bg-cream rounded-md text-sm font-semibold">
-              Post a job
-            </Link>
-            <Link href="/jobs/post" className="inline-flex items-center gap-1.5 px-4 py-2 border border-white/40 text-white hover:bg-white/10 rounded-md text-sm font-semibold">
-              I&apos;m a doctor — post availability
+              + Post a Job Free
             </Link>
           </div>
         </div>
       </GradientHero>
 
-      <div className="container mx-auto px-4 py-12">
-        {/* 3-way posting banner — Full Form · Upload Poster · Quick Post (2026-07-16) */}
-        <section className="max-w-6xl mx-auto mb-6 grid grid-cols-1 md:grid-cols-3 gap-3">
-          {[
-            { href: '/jobs/employers/post', emoji: '📝', title: 'Full Form',    sub: 'All fields · employer login', badge: null },
-            { href: '/jobs/upload-poster',  emoji: '📋', title: 'Upload Poster', sub: 'AI reads image · auto-fills', badge: 'NEW' },
-            { href: '/jobs/quick-post',     emoji: '⚡', title: 'Quick Post',    sub: '30 seconds · no login',        badge: 'NEW' },
-          ].map((c) => (
-            <Link key={c.href} href={c.href} className="group relative bg-white border border-gray-100 rounded-card p-4 shadow-card hover:border-kerala-300 flex items-center gap-3">
-              {c.badge && <span className="absolute -top-2 -right-2 px-1.5 py-0.5 bg-amber-500 text-white text-[10px] font-bold rounded-full shadow-sm">{c.badge}</span>}
-              <span className="text-3xl" aria-hidden>{c.emoji}</span>
-              <div className="flex-1 min-w-0">
-                <p className="font-serif text-base text-kerala-800 leading-tight">{c.title}</p>
-                <p className="text-xs text-gray-600">{c.sub}</p>
-              </div>
-              <span className="text-kerala-700 group-hover:translate-x-0.5 transition-transform text-sm font-semibold">→</span>
-            </Link>
-          ))}
-        </section>
-
-        {/* Job Tools strip — high-signal AI/utility surfaces (2026-07-17) */}
-        <section aria-label="Job tools" className="max-w-6xl mx-auto mb-8">
-          <p className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2">Job Tools</p>
-          <div className="flex flex-wrap gap-2">
-            {[
-              { href: '/jobs/saved',               label: '❤️ Saved jobs',              badge: 'NEW' },
-              { href: '/jobs/talent',              label: '🎯 Talent Directory',       badge: null  },
-              { href: '/jobs/interview-questions', label: '💬 Interview Questions',     badge: 'AI' },
-              { href: '/jobs/salary-calculator',   label: '💰 Salary Calculator',       badge: null  },
-              { href: '/jobs/resume-builder',      label: '📄 Resume Builder',          badge: null  },
-              { href: '/jobs/career-advisor',      label: '🧭 Career Advisor',          badge: 'AI'  },
-            ].map((t) => (
-              <Link key={t.href} href={t.href} className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-kerala-200 rounded-full text-xs hover:bg-kerala-50 hover:border-kerala-400 transition-colors">
-                <span>{t.label}</span>
-                {t.badge && <span className="px-1.5 py-0.5 bg-kerala-100 text-kerala-800 text-[9px] font-bold rounded-full leading-none">{t.badge}</span>}
-              </Link>
-            ))}
+      {/* ââ Stats Strip ââ */}
+      <div className="bg-white border-b border-gray-100">
+        <div className="container mx-auto px-4">
+          <div className="flex flex-wrap">
+            <div className="flex-1 min-w-[120px] py-3 px-4 border-r border-gray-100 text-center">
+              <p className="text-2xl font-bold text-kerala-700 font-mono">{jobs.length}</p>
+              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">Active Jobs</p>
+            </div>
+            <div className="flex-1 min-w-[120px] py-3 px-4 border-r border-gray-100 text-center">
+              <p className="text-2xl font-bold text-kerala-700 font-mono">{recentJobs}</p>
+              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">New This Week</p>
+            </div>
+            <div className="flex-1 min-w-[120px] py-3 px-4 border-r border-gray-100 text-center">
+              <p className="text-2xl font-bold text-kerala-700 font-mono">340+</p>
+              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">International</p>
+            </div>
+            <div className="flex-1 min-w-[120px] py-3 px-4 border-r border-gray-100 text-center">
+              <p className="text-2xl font-bold text-kerala-700 font-mono">{govtJobs}</p>
+              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">Govt / AYUSH</p>
+            </div>
+            <div className="flex-1 min-w-[120px] py-3 px-4 border-r border-gray-100 text-center">
+              <p className="text-2xl font-bold text-kerala-700 font-mono">520+</p>
+              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">Hiring Clinics</p>
+            </div>
+            <div className="flex-1 min-w-[120px] py-3 px-4 text-center">
+              <p className="text-2xl font-bold text-kerala-700 font-mono">18K+</p>
+              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">Doctors Registered</p>
+            </div>
           </div>
-        </section>
-
-        {jobs.length > 0 && (() => {
-          const extra = jobs as unknown as Array<{ currency?: string | null; clinic?: string | null; salaryMin?: number | null; salaryMax?: number | null; user?: { name?: string | null } | null }>
-          const countries = new Set(extra.map((j) => j.currency === 'AED' ? 'UAE' : j.currency === 'USD' ? 'USA/UK' : 'India').filter(Boolean))
-          const employers = new Set(extra.map((j) => j.clinic ?? j.user?.name).filter(Boolean))
-          const salaries  = extra.filter((j) => j.salaryMin && j.salaryMax).map((j) => (j.salaryMin! + j.salaryMax!) / 2)
-          const avgSalary = salaries.length > 0 ? Math.round(salaries.reduce((a, b) => a + b, 0) / salaries.length) : null
-          return (
-            <section className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
-              <div className="bg-white border border-gray-100 rounded-card p-3 text-center"><p className="text-2xl">🩺</p><p className="text-xl font-bold text-kerala-700">{jobs.length}</p><p className="text-[10px] uppercase tracking-wider text-gray-500">Active jobs</p></div>
-              <div className="bg-white border border-gray-100 rounded-card p-3 text-center"><p className="text-2xl">🏥</p><p className="text-xl font-bold text-kerala-700">{employers.size}</p><p className="text-[10px] uppercase tracking-wider text-gray-500">Employers</p></div>
-              <div className="bg-white border border-gray-100 rounded-card p-3 text-center"><p className="text-2xl">🌍</p><p className="text-xl font-bold text-kerala-700">{countries.size}</p><p className="text-[10px] uppercase tracking-wider text-gray-500">Regions</p></div>
-              <div className="bg-white border border-gray-100 rounded-card p-3 text-center"><p className="text-2xl">💰</p><p className="text-xl font-bold text-kerala-700">{avgSalary ? `₹${(avgSalary / 1000).toFixed(0)}K` : 'Varies'}</p><p className="text-[10px] uppercase tracking-wider text-gray-500">Avg salary</p></div>
-            </section>
-          )
-        })()}
-        {jobs.length > 0 && <p className="text-sm text-muted mb-6"><strong className="text-ink">{jobs.length}</strong> open positions</p>}
-
-        {jobs.length === 0 ? (
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-5 max-w-6xl mx-auto">
-            {/* For employers */}
-            <article className="bg-gradient-to-br from-kerala-700 to-kerala-800 text-white rounded-card p-6 md:p-8 shadow-cardLg">
-              <span className="text-[10px] uppercase tracking-wider opacity-80 font-bold">For Employers</span>
-              <h2 className="font-serif text-2xl md:text-3xl mt-1">Hire Kerala&apos;s Best Ayurveda Talent</h2>
-              <p className="text-sm text-white/85 mt-2">Post your first job free. Reach BAMS graduates, MD specialists, Panchakarma therapists, and wellness professionals across India, UAE, and worldwide.</p>
-              <ul className="mt-4 space-y-2 text-sm">
-                <li className="flex items-start gap-2"><Sparkles className="w-4 h-4 text-amber-300 mt-0.5 flex-shrink-0" /> AI-powered candidate matching</li>
-                <li className="flex items-start gap-2"><Briefcase className="w-4 h-4 text-amber-300 mt-0.5 flex-shrink-0" /> Applicant tracking pipeline</li>
-                <li className="flex items-start gap-2"><MessageCircle className="w-4 h-4 text-amber-300 mt-0.5 flex-shrink-0" /> WhatsApp job alerts to 120K+ members</li>
-                <li className="flex items-start gap-2"><ShieldCheck className="w-4 h-4 text-amber-300 mt-0.5 flex-shrink-0" /> Verified doctor profiles with credentials</li>
-              </ul>
-              <Link href="/jobs/employers/register" className="mt-5 inline-flex items-center gap-1 px-5 py-2.5 bg-white text-kerala-800 hover:bg-white/90 rounded font-bold text-sm">
-                Post a Job — Free <ArrowRight className="w-4 h-4" />
-              </Link>
-              <p className="text-[11px] text-white/70 mt-3">Trusted by hospitals across Kerala and UAE</p>
-            </article>
-
-            {/* For candidates */}
-            <article className="bg-gradient-to-br from-amber-100 to-amber-50 text-ink rounded-card p-6 md:p-8 shadow-cardLg border border-amber-200">
-              <span className="text-[10px] uppercase tracking-wider text-amber-900 font-bold">For Doctors</span>
-              <h2 className="font-serif text-2xl md:text-3xl mt-1 text-kerala-800">Your Next Ayurveda Career Starts Here</h2>
-              <p className="text-sm text-gray-700 mt-2">Create your free profile. Get matched with hospitals, clinics, wellness resorts, and telemedicine companies worldwide.</p>
-              <ul className="mt-4 space-y-2 text-sm">
-                <li className="flex items-start gap-2"><FileText className="w-4 h-4 text-kerala-700 mt-0.5 flex-shrink-0" /> AI resume builder with Ayurveda-specific sections</li>
-                <li className="flex items-start gap-2"><Globe2 className="w-4 h-4 text-kerala-700 mt-0.5 flex-shrink-0" /> DHA, DOH, MOH licensing guides</li>
-                <li className="flex items-start gap-2"><Plane className="w-4 h-4 text-kerala-700 mt-0.5 flex-shrink-0" /> Locum and telemedicine opportunities</li>
-                <li className="flex items-start gap-2"><Bot className="w-4 h-4 text-kerala-700 mt-0.5 flex-shrink-0" /> Career advisor powered by AI</li>
-              </ul>
-              <Link href="/jobs/profile" className="mt-5 inline-flex items-center gap-1 px-5 py-2.5 bg-kerala-700 hover:bg-kerala-800 text-white rounded font-bold text-sm">
-                Create Profile — Free <ArrowRight className="w-4 h-4" />
-              </Link>
-              <p className="text-[11px] text-gray-600 mt-3">100% free for all doctors</p>
-            </article>
-          </section>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {jobs.map((j) => {
-              const tone = TYPE_TONE[j.type] ?? { label: j.type, bg: 'bg-gray-100', text: 'text-gray-700' }
-              return (
-                <article key={j.id} id={j.id} className="bg-white rounded-card border border-gray-100 shadow-card hover:shadow-cardLg transition-shadow p-5 flex flex-col relative">
-                  <div className="absolute top-3 right-3">
-                    <SaveHeart jobId={j.id} initialSaved={savedIds.has(j.id)} size={4} />
-                  </div>
-                  <div className="flex items-center gap-2 text-[11px] mb-2 pr-8">
-                    <span className={`${tone.bg} ${tone.text} px-2 py-0.5 rounded-full font-medium`}>{tone.label}</span>
-                    <span className="text-subtle ml-auto"><Calendar className="w-3 h-3 inline mr-0.5" /> {new Date(j.createdAt).toLocaleDateString()}</span>
-                  </div>
-                  <h3 className="text-lg font-semibold text-ink leading-snug">{j.title}</h3>
-                  <p className="text-sm text-gray-700 mt-2 line-clamp-3 leading-relaxed">{j.description}</p>
-                  <div className="mt-auto pt-4 grid grid-cols-2 gap-2 text-xs text-gray-600">
-                    {j.district && <div className="flex items-center gap-1.5"><MapPin className="w-3.5 h-3.5 text-gray-400" /> {j.district}</div>}
-                    {j.salary   && <div className="text-kerala-700 font-medium">{j.salary}</div>}
-                  </div>
-                  {appliedInfo.ids.has(j.id) ? (
-                    <div className="mt-4 flex items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                        ✓ Applied{appliedInfo.applied[j.id] ? ` on ${new Date(appliedInfo.applied[j.id]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}` : ''}
-                      </span>
-                      <Link href="/jobs/applications" className="text-xs text-kerala-700 hover:underline font-semibold">View status →</Link>
-                    </div>
-                  ) : (
-                    <Link
-                      href="/sign-in"
-                      className="mt-4 inline-flex items-center justify-center px-4 py-2 bg-kerala-600 text-white text-sm font-semibold rounded-md hover:bg-kerala-700"
-                    >
-                      Apply now
-                    </Link>
-                  )}
-                </article>
-              )
-            })}
-          </div>
-        )}
-
-        <WhatsAppAlertsForm />
-
-        {/* Featured tools — surface portal capabilities even when jobs board is empty */}
-        <section className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-3 max-w-5xl mx-auto">
-          <Link href="/jobs/career-advisor" className="bg-white border border-gray-100 rounded-card p-5 shadow-card hover:shadow-cardLg block">
-            <Bot className="w-7 h-7 text-kerala-700" />
-            <h3 className="font-serif text-lg text-ink mt-2">AI Career Advisor</h3>
-            <p className="text-xs text-gray-700 mt-1">Get personalized career guidance.</p>
-          </Link>
-          <Link href="/jobs/resume-builder" className="bg-white border border-gray-100 rounded-card p-5 shadow-card hover:shadow-cardLg block">
-            <FileText className="w-7 h-7 text-kerala-700" />
-            <h3 className="font-serif text-lg text-ink mt-2">Resume Builder</h3>
-            <p className="text-xs text-gray-700 mt-1">Create an ATS-friendly Ayurveda CV.</p>
-          </Link>
-          <Link href="/jobs/licensing" className="bg-white border border-gray-100 rounded-card p-5 shadow-card hover:shadow-cardLg block">
-            <GraduationCap className="w-7 h-7 text-kerala-700" />
-            <h3 className="font-serif text-lg text-ink mt-2">Licensing Guides</h3>
-            <p className="text-xs text-gray-700 mt-1">DHA, DOH, MOH step-by-step.</p>
-          </Link>
-        </section>
-
-        {/* FAQ section + schema (Task 11) */}
-        <section className="mt-12 max-w-3xl mx-auto">
-          <h2 className="font-serif text-2xl text-ink mb-3">Frequently asked</h2>
-          <div className="space-y-2">
-            {[
-              { q: 'How do I find Ayurveda jobs on AyurConnect?', a: 'Use the search bar + sidebar filters (job type, specialization, location, experience, salary). For ongoing alerts, create a job alert at /jobs/alerts so we email or WhatsApp matching jobs as they\'re posted.' },
-              { q: 'Is AyurConnect free for doctors?', a: 'Yes — 100% free, forever. Candidates never pay. Job posting + employer subscriptions support the platform.' },
-              { q: 'How do I apply for jobs abroad (Dubai, UAE, GCC)?', a: 'Each jurisdiction has its own licensing process. See /jobs/licensing for jurisdiction-by-jurisdiction guides on DHA, DOH, MOHAP, QCHP, SCFHS, etc.' },
-              { q: 'What qualifications do I need?', a: 'BAMS is the minimum for most roles. MD/MS is required for specialist positions. International roles often need active license + Dataflow verification + clinical experience.' },
-              { q: 'How does AI matching work?', a: 'When you complete your candidate profile and a job is posted, our matching engine scores jobs against your profile (specialization 25%, experience 15%, location 15%, salary 15%, qualification 10%, license 10%, language 5%, skills 5%) and surfaces top matches.' },
-            ].map((f) => (
-              <details key={f.q} className="bg-white border border-gray-100 rounded-card p-4 shadow-card">
-                <summary className="font-semibold text-ink cursor-pointer">{f.q}</summary>
-                <p className="text-sm text-gray-700 mt-2">{f.a}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        {/* FAQPage JSON-LD schema */}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
-          '@context': 'https://schema.org', '@type': 'FAQPage',
-          mainEntity: [
-            { q: 'How do I find Ayurveda jobs on AyurConnect?', a: 'Use the search bar + sidebar filters (job type, specialization, location, experience, salary). For ongoing alerts, create a job alert.' },
-            { q: 'Is AyurConnect free for doctors?', a: '100% free, forever. Candidates never pay.' },
-            { q: 'How do I apply for jobs abroad?', a: 'See /jobs/licensing for jurisdiction-by-jurisdiction guides on DHA, DOH, MOHAP, QCHP, SCFHS.' },
-            { q: 'What qualifications do I need?', a: 'BAMS minimum. MD/MS for specialist roles. International roles often need active license + Dataflow verification + clinical experience.' },
-            { q: 'How does AI matching work?', a: 'Matching engine scores jobs against your profile across specialization, experience, location, salary, qualification, license, language, skills.' },
-          ].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
-        }) }} />
-
-        {/* Related pages strip */}
-        <nav className="mt-8 max-w-4xl mx-auto bg-cream border border-kerala-100 rounded-card p-4 text-center">
-          <p className="text-xs uppercase tracking-wider text-gray-500 font-semibold mb-2">More from AyurConnect Jobs</p>
-          <div className="flex flex-wrap gap-2 justify-center text-xs">
-            <Link href="/jobs/career-advisor"   className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Career Advisor</Link>
-            <Link href="/jobs/resume-builder"   className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Resume Builder</Link>
-            <Link href="/jobs/resume-score"     className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">AI Resume Score</Link>
-            <Link href="/jobs/assessments"      className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Skill Assessments</Link>
-            <Link href="/jobs/interview-prep"   className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Interview Prep</Link>
-            <Link href="/jobs/career-paths"     className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Career Paths</Link>
-            <Link href="/jobs/insights"         className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Market Insights</Link>
-            <Link href="/jobs/licensing"        className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Licensing Guides</Link>
-          </div>
-        </nav>
-
-        <div className="mt-6 p-5 rounded-card bg-rose-50 border border-rose-100 max-w-2xl mx-auto text-center">
-          <p className="font-serif text-xl text-rose-900">🌍 Gulf & International Roles</p>
-          <p className="text-sm text-rose-800 mt-2">
-            UAE, Qatar, Oman, Saudi, UK, US openings posted as we get them.
-            <Link href="/sign-in" className="ml-1 text-rose-700 underline">Subscribe</Link> to get notified.
-          </p>
         </div>
+      </div>
+
+      {/* ââ 3-Column Layout ââ */}
+      <div className="container mx-auto px-4 py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[220px_1fr] xl:grid-cols-[220px_1fr_280px] gap-6 items-start">
+
+          {/* ââ LEFT: Advanced Filter Sidebar ââ */}
+          <aside className="hidden lg:block">
+            <div className="bg-white border border-gray-100 rounded-card p-4 shadow-card sticky top-20">
+              <div className="flex items-center gap-2 mb-4">
+                <Filter className="w-4 h-4 text-kerala-700" />
+                <h2 className="font-semibold text-sm text-ink">Filters</h2>
+              </div>
+
+              {/* Job Type */}
+              <div className="mb-4">
+                <h3 className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2">Job Type</h3>
+                <div className="space-y-1.5">
+                  {[
+                    { label: 'Doctor', href: '/jobs/doctor', emoji: 'ð¨ââï¸' },
+                    { label: 'Therapist', href: '/jobs/therapist', emoji: 'ð' },
+                    { label: 'Pharmacist', href: '/jobs', emoji: 'ð' },
+                    { label: 'Government', href: '/jobs/government-ayurveda-jobs', emoji: 'ðï¸' },
+                    { label: 'Teaching', href: '/jobs', emoji: 'ð' },
+                    { label: 'Research', href: '/jobs', emoji: 'ð¬' },
+                    { label: 'Locum / Contract', href: '/jobs/locum', emoji: 'â±ï¸' },
+                  ].map(item => (
+                    <Link key={item.label} href={item.href}
+                      className="flex items-center gap-2 text-xs text-gray-700 hover:text-kerala-700 py-0.5">
+                      <span>{item.emoji}</span>
+                      <span>{item.label}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-gray-100 pt-4 mb-4">
+                <h3 className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2">Work Mode</h3>
+                <div className="space-y-1.5">
+                  {['Full-time', 'Part-time', 'Contract', 'Remote', 'Locum'].map(m => (
+                    <label key={m} className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
+                      <input type="checkbox" className="accent-kerala-700" /> {m}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-gray-100 pt-4 mb-4">
+                <h3 className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2">Experience</h3>
+                <div className="space-y-1.5">
+                  {['Fresher (0â1 yr)', 'Junior (1â3 yrs)', 'Mid (3â7 yrs)', 'Senior (7+ yrs)', 'Consultant (10+)'].map(e => (
+                    <label key={e} className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
+                      <input type="checkbox" className="accent-kerala-700" /> {e}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-gray-100 pt-4 mb-4">
+                <h3 className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2">Location</h3>
+                <div className="space-y-1.5">
+                  {[
+                    { label: 'Kerala', href: '/jobs' },
+                    { label: 'UAE / Dubai', href: '/jobs' },
+                    { label: 'Qatar', href: '/jobs' },
+                    { label: 'Saudi Arabia', href: '/jobs' },
+                    { label: 'UK / Europe', href: '/jobs' },
+                    { label: 'Remote', href: '/jobs/remote' },
+                  ].map(loc => (
+                    <Link key={loc.label} href={loc.href}
+                      className="flex items-center gap-2 text-xs text-gray-700 hover:text-kerala-700 py-0.5">
+                      <MapPin className="w-3 h-3 text-gray-400" /> {loc.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-gray-100 pt-4 mb-4">
+                <h3 className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2">Date Posted</h3>
+                <div className="space-y-1.5">
+                  {['Today', 'Last 7 days', 'Last 30 days', 'Any time'].map(d => (
+                    <label key={d} className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
+                      <input type="radio" name="date" className="accent-kerala-700" /> {d}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="border-t border-gray-100 pt-4 mb-4">
+                <h3 className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-2">Qualification</h3>
+                <div className="space-y-1.5">
+                  {['BAMS', 'BAMS + MD/MS', 'PhD', 'Diploma'].map(q => (
+                    <label key={q} className="flex items-center gap-2 text-xs text-gray-700 cursor-pointer">
+                      <input type="checkbox" className="accent-kerala-700" /> {q}
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <Link href="/jobs/alerts"
+                className="mt-2 flex items-center justify-center gap-1.5 w-full py-2 border border-dashed border-kerala-200 rounded text-xs text-kerala-700 hover:bg-kerala-50 font-medium">
+                ð Save this search
+              </Link>
+            </div>
+          </aside>
+
+          {/* ââ CENTER: Job Cards ââ */}
+          <main>
+            {/* Job Tools strip */}
+            <section className="mb-5">
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { href: '/jobs/career-advisor',   label: 'ð§­ Career Advisor',    badge: 'AI'   },
+                  { href: '/jobs/resume-builder',    label: 'ð Resume Builder',    badge: 'AI'   },
+                  { href: '/jobs/resume-score',      label: 'â­ Resume Score',      badge: 'AI'   },
+                  { href: '/jobs/assessments',       label: 'ð§ª Skill Tests',       badge: null   },
+                  { href: '/jobs/interview-prep',    label: 'ðï¸ Interview Prep',    badge: 'AI'   },
+                  { href: '/jobs/salary-calculator', label: 'ð° Salary Calculator', badge: null   },
+                  { href: '/jobs/licensing',         label: 'ðºï¸ Licensing Guides',  badge: null   },
+                ].map((c) => (
+                  <Link key={c.href} href={c.href}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-200 rounded-full text-xs font-medium text-gray-700 hover:border-kerala-300 hover:text-kerala-700 shadow-sm">
+                    {c.label}
+                    {c.badge && <span className="px-1.5 py-0.5 bg-kerala-700 text-white rounded text-[9px] font-bold">{c.badge}</span>}
+                  </Link>
+                ))}
+              </div>
+            </section>
+
+            {/* Results bar */}
+            <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
+              <p className="text-sm text-gray-600">
+                <span className="font-semibold text-ink">{jobs.length}</span> jobs found
+              </p>
+              <div className="flex items-center gap-2 text-xs text-gray-500">
+                <span>Sort:</span>
+                <Link href="/jobs" className="underline text-kerala-700">Best match</Link>
+                <span>Â·</span>
+                <Link href="/jobs?sort=newest" className="hover:underline">Newest</Link>
+              </div>
+            </div>
+
+            {/* Job Cards */}
+            {jobs.length === 0 ? (
+              <div className="text-center py-12 text-gray-400">
+                <Briefcase className="w-10 h-10 mx-auto mb-3 opacity-30" />
+                <p className="font-medium">No jobs found right now.</p>
+                <p className="text-sm mt-1">Be the first to <Link href="/jobs/post" className="text-kerala-700 underline">post a job</Link></p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {jobs.map((j) => {
+                  const tone = TYPE_TONE[j.type] ?? { label: j.type, bg: 'bg-gray-100', text: 'text-gray-700' }
+                  const isSaved = savedIds.has(j.id)
+                  const isApplied = appliedInfo.ids.has(j.id)
+                  const skills = TYPE_SKILLS[j.type] ?? []
+                  const daysAgo = Math.floor((Date.now() - new Date(j.createdAt).getTime()) / 86400000)
+                  const isUrgent = daysAgo < 2
+                  const isNew = daysAgo < 7
+                  const isGovt = j.type === 'government'
+                  const isIntl = !!(j.district && ['uae', 'dubai', 'qatar', 'saudi', 'uk', 'usa'].some(loc => j.district!.toLowerCase().includes(loc)))
+                  return (
+                    <article key={j.id} id={j.id}
+                      className="bg-white border border-gray-100 rounded-card shadow-card hover:shadow-cardLg hover:border-kerala-200 transition-all">
+                      <div className="p-4">
+                        {/* Top row: logo + title + save heart */}
+                        <div className="flex items-start gap-3 mb-2">
+                          <div className="w-10 h-10 rounded-lg bg-kerala-50 border border-kerala-100 flex items-center justify-center flex-shrink-0 text-lg">
+                            {isGovt ? 'ðï¸' : isIntl ? 'ð' : j.type === 'therapist' ? 'ð' : j.type === 'teaching' ? 'ð' : 'ð©º'}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <Link href={`/jobs/${j.id}`} className="font-semibold text-ink hover:text-kerala-700 line-clamp-1 text-sm leading-snug">
+                              {j.title}
+                            </Link>
+                            {j.user?.name && (
+                              <p className="text-xs text-kerala-700 font-medium mt-0.5">{j.user.name}</p>
+                            )}
+                          </div>
+                          <SaveHeart jobId={j.id} initialSaved={isSaved} size={4} />
+                        </div>
+
+                        {/* Badges row */}
+                        <div className="flex flex-wrap gap-1.5 mb-2">
+                          <span className={`${tone.bg} ${tone.text} px-2 py-0.5 rounded-full text-[11px] font-medium`}>
+                            {tone.label}
+                          </span>
+                          {isUrgent && (
+                            <span className="bg-red-50 text-red-600 px-2 py-0.5 rounded-full text-[11px] font-medium flex items-center gap-1">
+                              <AlertCircle className="w-2.5 h-2.5" /> Urgent
+                            </span>
+                          )}
+                          {isNew && !isUrgent && (
+                            <span className="bg-kerala-50 text-kerala-700 px-2 py-0.5 rounded-full text-[11px] font-medium">
+                              New
+                            </span>
+                          )}
+                          {isGovt && (
+                            <span className="bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full text-[11px] font-medium">
+                              Government
+                            </span>
+                          )}
+                          {isIntl && (
+                            <span className="bg-teal-50 text-teal-700 px-2 py-0.5 rounded-full text-[11px] font-medium flex items-center gap-1">
+                              <Globe2 className="w-2.5 h-2.5" /> International
+                            </span>
+                          )}
+                          {isApplied && (
+                            <span className="bg-green-50 text-green-700 px-2 py-0.5 rounded-full text-[11px] font-medium">
+                              â Applied
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Meta row: location + date + salary */}
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 mb-2">
+                          {j.district && (
+                            <span className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3 text-gray-400" />
+                              {j.district}
+                            </span>
+                          )}
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-3 h-3 text-gray-400" />
+                            {relativeDate(j.createdAt)}
+                          </span>
+                          {j.salary && (
+                            <span className="text-green-700 font-medium">{j.salary}</span>
+                          )}
+                        </div>
+
+                        {/* Description */}
+                        <p className="text-xs text-gray-600 line-clamp-2 leading-relaxed mb-2.5">{j.description}</p>
+
+                        {/* Skills tags */}
+                        {skills.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mb-3">
+                            {skills.map(s => (
+                              <span key={s} className="px-1.5 py-0.5 bg-gray-50 border border-gray-100 text-[10px] text-gray-600 rounded">
+                                {s}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {/* Footer: apply button */}
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-gray-50">
+                          <Link href={`/jobs/${j.id}`}
+                            className="text-xs text-gray-500 hover:text-kerala-700">
+                            View details â
+                          </Link>
+                          <Link href={`/jobs/${j.id}#apply`}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-kerala-700 hover:bg-kerala-800 text-white text-xs font-semibold rounded-md">
+                            Apply Now <ArrowRight className="w-3 h-3" />
+                          </Link>
+                        </div>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            )}
+
+            {/* Load more */}
+            {jobs.length >= 50 && (
+              <div className="mt-5 text-center">
+                <Link href="/jobs/search"
+                  className="inline-flex items-center gap-1.5 px-5 py-2.5 border border-kerala-200 text-kerala-700 hover:bg-kerala-50 rounded font-semibold text-sm">
+                  View all jobs <ArrowRight className="w-4 h-4" />
+                </Link>
+              </div>
+            )}
+          </main>
+
+          {/* ââ RIGHT: Sidebar ââ */}
+          <aside className="hidden xl:block space-y-5">
+
+            {/* International Openings Banner */}
+            <div className="rounded-card overflow-hidden border border-teal-100 shadow-card">
+              <div className="bg-gradient-to-br from-teal-700 to-teal-800 p-4 text-white">
+                <div className="flex items-center gap-2 mb-2">
+                  <Plane className="w-4 h-4" />
+                  <span className="font-semibold text-sm">International Openings</span>
+                </div>
+                <p className="text-xs text-teal-100 mb-3">UAE, Qatar, Saudi, UK & more</p>
+                <div className="flex flex-wrap gap-1.5 mb-3">
+                  {['ð¦ðª UAE', 'ð¶ð¦ Qatar', 'ð¸ð¦ KSA', 'ð¬ð§ UK', 'ðºð¸ USA', 'ð©ðª Germany'].map(f => (
+                    <span key={f} className="text-[11px] px-2 py-0.5 bg-white/15 rounded">{f}</span>
+                  ))}
+                </div>
+                <Link href="/jobs/licensing"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white/20 hover:bg-white/30 border border-white/30 rounded text-xs font-semibold text-white">
+                  Licensing Guides <ArrowRight className="w-3 h-3" />
+                </Link>
+              </div>
+            </div>
+
+            {/* Demand Heatmap */}
+            <div className="bg-white border border-gray-100 rounded-card p-4 shadow-card">
+              <h3 className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-3 flex items-center gap-1.5">
+                <TrendingUp className="w-3.5 h-3.5" /> Hiring Demand by Region
+              </h3>
+              <div className="grid grid-cols-5 gap-1 mb-2">
+                {[
+                  { code: 'KL', level: 5, label: 'Kerala' },
+                  { code: 'AE', level: 4, label: 'UAE' },
+                  { code: 'KA', level: 4, label: 'Karnataka' },
+                  { code: 'QA', level: 3, label: 'Qatar' },
+                  { code: 'TN', level: 3, label: 'Tamil Nadu' },
+                  { code: 'SA', level: 4, label: 'Saudi Arabia' },
+                  { code: 'DL', level: 2, label: 'Delhi' },
+                  { code: 'UK', level: 2, label: 'UK' },
+                  { code: 'MH', level: 2, label: 'Maharashtra' },
+                  { code: 'DE', level: 1, label: 'Germany' },
+                ].map(r => {
+                  const opacity = r.level === 5 ? 'bg-kerala-700' : r.level === 4 ? 'bg-kerala-500' : r.level === 3 ? 'bg-kerala-300' : r.level === 2 ? 'bg-gray-300' : 'bg-gray-200'
+                  const textColor = r.level >= 3 ? 'text-white' : 'text-gray-500'
+                  return (
+                    <div key={r.code} title={r.label}
+                      className={`${opacity} ${textColor} aspect-square rounded flex items-center justify-center text-[9px] font-bold`}>
+                      {r.code}
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="flex gap-2 text-[9px] text-gray-400">
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded bg-kerala-700 inline-block" /> Very high</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded bg-kerala-300 inline-block" /> Medium</span>
+                <span className="flex items-center gap-1"><span className="w-2 h-2 rounded bg-gray-200 inline-block" /> Low</span>
+              </div>
+            </div>
+
+            {/* WhatsApp / Email Alerts */}
+            <div className="bg-white border border-gray-100 rounded-card p-4 shadow-card">
+              <h3 className="font-semibold text-sm text-ink mb-1 flex items-center gap-2">
+                <MessageCircle className="w-4 h-4 text-green-600" /> Job Alerts
+              </h3>
+              <p className="text-xs text-gray-600 mb-3">Get matching jobs via WhatsApp or email</p>
+              <WhatsAppAlertsForm />
+            </div>
+
+            {/* AI Career Tools */}
+            <div className="bg-white border border-gray-100 rounded-card p-4 shadow-card">
+              <h3 className="text-[10px] uppercase tracking-wider text-gray-500 font-semibold mb-3">AI Career Tools</h3>
+              <div className="space-y-2">
+                {[
+                  { href: '/jobs/career-advisor', icon: 'ð¤', title: 'Career Advisor', sub: 'Personalized guidance' },
+                  { href: '/jobs/resume-builder', icon: 'ð', title: 'Resume Builder', sub: 'ATS-optimised Ayurveda CV' },
+                  { href: '/jobs/resume-score', icon: 'â­', title: 'Resume Score', sub: 'Score your CV in 30 sec' },
+                  { href: '/jobs/interview-prep', icon: 'ðï¸', title: 'Interview Prep', sub: 'AI mock questions' },
+                  { href: '/jobs/assessments', icon: 'ð§ª', title: 'Skill Assessments', sub: 'Get verified badges' },
+                  { href: '/jobs/career-paths', icon: 'ðºï¸', title: 'Career Paths', sub: 'BAMS â Specialist â Senior' },
+                ].map(tool => (
+                  <Link key={tool.href} href={tool.href}
+                    className="flex items-center gap-2.5 p-2 bg-gray-50 rounded hover:bg-kerala-50 hover:border-kerala-100 border border-transparent transition-colors">
+                    <span className="text-lg flex-shrink-0">{tool.icon}</span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink">{tool.title}</p>
+                      <p className="text-[10px] text-gray-500 truncate">{tool.sub}</p>
+                    </div>
+                    <ArrowRight className="w-3 h-3 text-gray-400 ml-auto flex-shrink-0" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            {/* Post a Job CTA */}
+            <div className="bg-gradient-to-br from-kerala-700 to-kerala-800 text-white rounded-card p-4 shadow-card">
+              <Building2 className="w-6 h-6 mb-2 opacity-80" />
+              <p className="font-semibold text-sm mb-1">Hiring Ayurveda Talent?</p>
+              <p className="text-xs text-white/70 mb-3">Post your first job free. Reach BAMS doctors, therapists & specialists across India and Gulf.</p>
+              <ul className="text-xs text-white/80 space-y-1 mb-3">
+                <li className="flex items-start gap-1.5"><ShieldCheck className="w-3.5 h-3.5 text-amber-300 mt-0.5 flex-shrink-0" /> Verified doctor profiles</li>
+                <li className="flex items-start gap-1.5"><Globe2 className="w-3.5 h-3.5 text-amber-300 mt-0.5 flex-shrink-0" /> DHA, DOH, MOH licensing</li>
+                <li className="flex items-start gap-1.5"><Users className="w-3.5 h-3.5 text-amber-300 mt-0.5 flex-shrink-0" /> 18,000+ registered doctors</li>
+              </ul>
+              <Link href="/jobs/post"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-white text-kerala-800 hover:bg-cream rounded font-bold text-xs">
+                Post a Job Free <ArrowRight className="w-3 h-3" />
+              </Link>
+            </div>
+
+          </aside>
+        </div>
+      </div>
+
+      {/* ââ FAQ section ââ */}
+      <section className="mt-6 max-w-3xl mx-auto px-4">
+        <h2 className="font-serif text-2xl text-ink mb-3">Frequently asked</h2>
+        <div className="space-y-2">
+          {[
+            { q: 'How do I find Ayurveda jobs on AyurConnect?', a: 'Use the search bar + sidebar filters (job type, specialization, location, experience, salary). For ongoing alerts, create a job alert at /jobs/alerts so we email or WhatsApp matching jobs as they\'re posted.' },
+            { q: 'Is AyurConnect free for doctors?', a: 'Yes â 100% free, forever. Candidates never pay. Job posting + employer subscriptions support the platform.' },
+            { q: 'How do I apply for jobs abroad (Dubai, UAE, GCC)?', a: 'Each jurisdiction has its own licensing process. See /jobs/licensing for jurisdiction-by-jurisdiction guides on DHA, DOH, MOHAP, QCHP, SCFHS, etc.' },
+            { q: 'What qualifications do I need?', a: 'BAMS is the minimum for most roles. MD/MS is required for specialist positions. International roles often need active license + Dataflow verification + clinical experience.' },
+            { q: 'How does AI matching work?', a: 'When you complete your candidate profile and a job is posted, our matching engine scores jobs against your profile (specialization 25%, experience 15%, location 15%, salary 15%, qualification 10%, license 10%, language 5%, skills 5%) and surfaces top matches.' },
+          ].map((f) => (
+            <details key={f.q} className="bg-white border border-gray-100 rounded-card p-4 shadow-card">
+              <summary className="font-semibold text-ink cursor-pointer">{f.q}</summary>
+              <p className="text-sm text-gray-700 mt-2">{f.a}</p>
+            </details>
+          ))}
+        </div>
+      </section>
+
+      {/* FAQPage JSON-LD schema */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+        '@context': 'https://schema.org', '@type': 'FAQPage',
+        mainEntity: [
+          { q: 'How do I find Ayurveda jobs on AyurConnect?', a: 'Use the search bar + sidebar filters (job type, specialization, location, experience, salary). For ongoing alerts, create a job alert.' },
+          { q: 'Is AyurConnect free for doctors?', a: '100% free, forever. Candidates never pay.' },
+          { q: 'How do I apply for jobs abroad?', a: 'See /jobs/licensing for jurisdiction-by-jurisdiction guides on DHA, DOH, MOHAP, QCHP, SCFHS.' },
+          { q: 'What qualifications do I need?', a: 'BAMS minimum. MD/MS for specialist roles. International roles often need active license + Dataflow verification + clinical experience.' },
+          { q: 'How does AI matching work?', a: 'Matching engine scores jobs against your profile across specialization, experience, location, salary, qualification, license, language, skills.' },
+        ].map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+      }) }} />
+
+      {/* Related pages strip */}
+      <nav className="mt-8 max-w-4xl mx-auto px-4 bg-cream border border-kerala-100 rounded-card p-4 text-center">
+        <p className="text-xs uppercase tracking-wider text-gray-500 font-semibold mb-2">More from AyurConnect Jobs</p>
+        <div className="flex flex-wrap gap-2 justify-center text-xs">
+          <Link href="/jobs/career-advisor" className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Career Advisor</Link>
+          <Link href="/jobs/resume-builder" className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Resume Builder</Link>
+          <Link href="/jobs/resume-score" className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">AI Resume Score</Link>
+          <Link href="/jobs/assessments" className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Skill Assessments</Link>
+          <Link href="/jobs/interview-prep" className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Interview Prep</Link>
+          <Link href="/jobs/career-paths" className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Career Paths</Link>
+          <Link href="/jobs/insights" className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Market Insights</Link>
+          <Link href="/jobs/licensing" className="px-3 py-1.5 bg-white border border-kerala-200 rounded-full hover:bg-kerala-50">Licensing Guides</Link>
+        </div>
+      </nav>
+
+      <div className="mt-6 p-5 rounded-card bg-rose-50 border border-rose-100 max-w-2xl mx-auto text-center mb-8">
+        <p className="font-serif text-xl text-rose-900">ð Gulf & International Roles</p>
+        <p className="text-sm text-rose-800 mt-2">
+          UAE, Qatar, Oman, Saudi, UK, US openings posted as we get them.
+          <Link href="/sign-in" className="ml-1 text-rose-700 underline">Subscribe</Link> to get notified.
+        </p>
       </div>
     </>
   )
