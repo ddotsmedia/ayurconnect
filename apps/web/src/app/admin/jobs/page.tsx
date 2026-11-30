@@ -185,7 +185,7 @@ export default function JobsAdminPage() {
 
       <nav className="inline-flex bg-gray-100 rounded-md p-1 text-sm">
         {(['pending', 'active', 'rejected', 'closed', 'all'] as StatusTab[]).map((t) => (
-          <button key={t} onClick={() => setTab(t)} className='px-3 py-1.5 rounded ' + (tab === t ? 'bg-white shadow-sm font-semibold' : 'text-gray-600')}>
+          <button key={t} onClick={() => setTab(t)} className={'px-3 py-1.5 rounded ' + (tab === t ? 'bg-white shadow-sm font-semibold' : 'text-gray-600')}>
             {TAB_LABEL[t]}
           </button>
         ))}
@@ -217,7 +217,7 @@ export default function JobsAdminPage() {
             <Field label="Type *">
               <select required className={inputClass} value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}>
                 <option value="">â select â</option>
-                {TYPES,map((t) => <option key={t} value={t}>{t}</option>)}
+                {TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
               </select>
             </Field>
             <Field label="District">
@@ -227,76 +227,184 @@ export default function JobsAdminPage() {
               </select>
             </Field>
             <Field label="Salary">
-              <input className={inputClass} value={form.salary} onChange={(e) =>Ù]ÜJÈÜKØ[\NK\Ù][YHJ_HXÙZÛ\H¸ ®MH8 ®MÌÈ[ÛÏÑY[Ù]Y[X[H\ØÜ\[Û
-^\XH\]Z\YÝÜÏ^Í_HÛ\ÜÓ[YO^Ú[]Û\ÜßH[YO^ÙÜK\ØÜ\[ÛHÛÚ[ÙO^ÊJHOÙ]ÜJÈÜK\ØÜ\[ÛK\Ù][YHJ_HÏÑY[Ñ[]QÜTÚ[
-_B]Û\ÜÓ[YOHË]Ú]HÜ\Ý[Y[ÈÝ\ÝËZY[XHÛ\ÜÓ[YOHËY[^\ÛHXYÛ\ÜÓ[YOHËYÜ^KML^[Y^YÜ^KMÛ\ÜÓ[YOHLÈKLHËN[]\OHÚXÚØÞ\XK[X[HÙ[XÝ[ÚXÚÙY^Ú][\Ë[Ý	][\Ë]\J
-HOÙ[XÝY\ÊY
-J_BÛÚ[ÙO^ÝÙÙÛP[\ÚX_BÏÝÛ\ÜÓ[YOHMKLHØ]OÝÛ\ÜÓ[YOHMKLHÜÝYOÝÛ\ÜÓ[YOHMKLH]OÝÛ\ÜÓ[YOHMKLH\OÝÛ\ÜÓ[YOHMKLHÝ]\ÏÝÛ\ÜÓ[YOHMKLH^\YÚXÝ[ÛÏÝÝÝXYÙHÛ\ÜÓ[YOH]YK^HÛØY[È	ÛÛÜ[^ÍßHÛ\ÜÓ[YOHMKN^XÙ[\^YÜ^KMLØY[ø )ÝÝBÈ[ØY[È	][\Ë[ÝOOH	
-ÛÛÜ[^ÍßHÛ\ÜÓ[YOHMKN^XÙ[\^YÜ^KMLÈØÈ[\È]Y]YKÝÝ
-_BÚ][\ËX\
+              <input className={inputClass} value={form.salary} onChange={(e) => setForm({ ...form, salary: e.target.value })} placeholder="â¹40,000 - â¹70,000 / month" />
+            </Field>
+          </div>
+          <Field label="Description *">
+            <textarea required rows={5} className={inputClass} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+          </Field>
+        </EntityFormShell>
+      )}
 
-HO
-Ù^O^ÚYHÛ\ÜÓ[YO^ÜÙ[XÝY\ÊY
-HÈ	ØËZÙ\[KMLÍ	È	ÉßOÛ\ÜÓ[YOHLÈKLH[]\OHÚXÚØÞ\XK[X[^ØÙ[XÝ	Ú]_XBÚXÚÙY^ÜÙ[XÝY\ÊY
-_BÛÚ[ÙO^Ê
-HOÙÙÛSÛJY
-_BÏÝÛ\ÜÓ[YOHMKLH]Û\ÜÓ[YOHÛ[YY][HÚ]_OÙ]]Û\ÜÓ[YOH^VÌL\H^YÜ^KML]LHÚÛ[XÈÏÈ	ø %	ßHÚX]\Y	Ü[Û\ÜÓ[YOH^X[X\MÌ[LH¸¦!OÜÜ[HÚ\Ù[	Ü[Û\ÜÓ[YOH^\ÜÙKMÌ[LHOÜÜ[BÙ]ÝÛ\ÜÓ[YOHMKLH^^È^YÜ^KMLÚ\Ù\Ë[XZ[ÏÈ	ø %	ßOÝÛ\ÜÓ[YOHMKLH^^È^YÜ^KMLX[\[[\ÈÚ]\ÜXÙK[ÝÜ\Û]È]JÜX]Y]
-KÓØØ[Q]TÝ[Ê	Ù[QÐËÈ^N	ÌYYÚ]	Ë[Û	ÜÚÜ	ËYX\	Û[Y\XÉÈJ_BÝÛ\ÜÓ[YOHMKLH^^È^YÜ^KMÚ\_OÝÛ\ÜÓ[YOHMKLHÜ[Û\ÜÓ[YO^ÉÚ[[KXØÚÈLKLHÝ[YY[^VÌLH\\Ø\ÙHXÚÚ[Ë]ÚY\Û\Ù[ZXÛ	È
-È
-ÕUT×ÕÓVÚÝ]\ÈÏÈ	ØXÝ]I×HÏÈ	ØËYÜ^KLL^YÜ^KM	Ê_OÔÕUT×ÓPSÚÝ]\ÈÏÈ	ØXÝ]I×HÏÈ
-Ý]\ÈÏÈ	ØXÝ]IÊ_BÜÜ[ÝÛ\ÜÓ[YOHMKLH^\YÚÜXÙK^LÚ]\ÜXÙK[ÝÜ\ÚÝ]\ÈOOH	Ü[[ÉÈ	
-]ÛÛÛXÚÏ^Ê
-HO\ÝJY
-_HÛ\ÜÓ[YOHLHKLHËY[Y\[MÌÝ\ËY[Y\[N^]Ú]HÝ[Y^^ÈÛ\Ù[ZXÛ\ÝOØ]Û]ÛÛÛXÚÏ^Ê
-HOÙ]ZXÝ[ÊÈYY]N]HJ_HÛ\ÜÓ[YOHLHKLHË\ÜÙKMÝ\Ë\ÜÙKMÌ^]Ú]HÝ[Y^^ÈÛ\Ù[ZXÛZXÝØ]ÛÏ
-_BÚÝ]\ÈOOH	ÜZXÝY	È	
-]ÛÛÛXÚÏ^Ê
-HO\ÝJY
-_HÛ\ÜÓ[YOH^Y[Y\[MÌÝ\[\[H^^ÈKX\ÝOØ]Û
-_BÚÝ]\ÈOOH	ØXÝ]IÈ	
-]ÛÛÛXÚÏ^Ê
-HOÙ]Ý]\ÊY	ØÛÜÙY	Ê_HÛ\ÜÓ[YOH^YÜ^KMÌÝ\[\[H^^ÈÛÜÙOØ]Û
-_BHY^ØØYZ[ÚØËÉÚYKØ[[]XÜØHÛ\ÜÓ[YOH^ZÙ\[KMÌÝ\[\[H^^È[[]XÜÏØOHY^ØØYZ[ÚØËÉÚYKØ\XØ][ÛØHÛ\ÜÓ[YOH^ZÙ\[KMÌÝ\[\[H^^È\ÏØO]ÛÛÛXÚÏ^Ê
-HOÙÙÛQX]\Y
-_HÛ\ÜÓ[YOH^X[X\MÌÝ\[\[H^^ÈÚX]\YÈ	Õ[X]\IÈ	ÑX]\IßOØ]Û]ÛÛÛXÚÏ^Ê
-HOÝ\Y]
-_HÛ\ÜÓ[YOH^ZÙ\[KMÌÝ\[\[H^^ÈY]Ø]Û]ÛÛÛXÚÏ^Ê
-HOÙ][[Ý[ÊÈYY]N]HJ_BÛ\ÜÓ[YOH^\YMÝ\^\YNÝ\[\[H^^ÈÛ\Ù[ZXÛ[[ÝBØ]ÛÝÝ
-J_BÝÙOÝXOÙ]ËÊZXÝ[Ù[
-ßBÜZXÝ[È	
-]Û\ÜÓ[YOH^Y[Ù]LMLËXXÚËÍ^][\ËXÙ[\\ÝYKXÙ[\MÛÛXÚÏ^Ê
-HOÈÙ]ZXÝ[Ê[
-NÈÙ]ZXÝX\ÛÛ	ÉÊH_O]Û\ÜÓ[YOHË]Ú]HÝ[Y[ÈÚYÝË^X^]Ë[ÈËY[MÛÛXÚÏ^ÊJHOKÝÜÜYØ][Û
-_OÛ\ÜÓ[YOH^[ÈÛ\Ù[ZXÛ^Z[ÈZXÝØÚÛ\ÜÓ[YOH^\ÛH^YÜ^KM]LH[KXÛ[\L][ÎÞÜZXÝ[Ë]_I][ÎÏÜX[Û\ÜÓ[YOHØÚÈ^VÌL\H\\Ø\ÙHXÚÚ[Ë]ÚY\^ZÙ\[KMÌÛ\Ù[ZXÛ]MXLHX\ÛÛ
-Ù[ÈÜÝ\H
-ÛX[^\XB]]ÑØÝ\ÂÝÜÏ^ÍBX^[Ý^ÍLB[YO^ÜZXÝX\ÛÛBÛÚ[ÙO^ÊJHOÙ]ZXÝX\ÛÛK\Ù][YJ_BXÙZÛ\HKË\XØ]HÜÝ[ÈÈZ\ÜÚ[ÈØ[\H]Z[ÈÈÛXÞH[Û][Û¸ )Û\ÜÓ[YO^Ú[]Û\ÜßBÏÛ\ÜÓ[YOH^VÌL\H^YÜ^KML]LHÜZXÝX\ÛÛ[ÝKÍL8 %Ú]Ð\Ú[HÙ[ÈHÜÝ\Ü]Û\ÜÓ[YOH]M^\ÝYKY[Ø\L]ÛÛÛXÚÏ^Ê
-HOÈÙ]ZXÝ[Ê[
-NÈÙ]ZXÝX\ÛÛ	ÉÊH_HÛ\ÜÓ[YOHMKLÜ\Ü\YÜ^KLÌÝ[Y^\ÛHÝ\ËYÜ^KMLØ[Ù[Ø]Û]ÛÛÛXÚÏ^ÜÝXZ]ZXÝH\ØXY^È\ZXÝX\ÛÛ[J
-_HÛ\ÜÓ[YOHMKLË\ÜÙKMÝ\Ë\ÜÙKMÌ\ØXYÜXÚ]KML^]Ú]HÝ[Y^\ÛHÛ\Ù[ZXÛZXÝ	[\ÈÝYOØ]ÛÙ]Ù]Ù]
-_BËÊ[[ÝHÈ\X[[Y[]HÛÛ\X][Û[Ù[
-ßBÜ[[Ý[È	
-]Û\ÜÓ[YOH^Y[Ù]LMLËXXÚËÍL^][\ËXÙ[\\ÝYKXÙ[\MÛÛXÚÏ^Ê
-HOÈY
-\[[Ý[Ð\ÞJHÙ][[Ý[Ê[
-H_B]Û\ÜÓ[YOHË]Ú]HÝ[Y[ÈÚYÝË^X^]Ë[YËY[MÛÛXÚÏ^ÊJHOKÝÜÜYØ][Û
-_O]Û\ÜÓ[YOH^][\Ë\Ý\Ø\LÈXM]Û\ÜÓ[YOH^\Ú[ËLËLLLLÝ[YY[Ë\YLL^][\ËXÙ[\\ÝYKXÙ[\ÝÈÛ\ÜÓ[YOHËMHMH^\YM[HÛHÝÚÙOHÝ\[ÛÛÜY]ÐÞH]ÝÚÙS[XØ\HÝ[ÝÚÙS[ZÚ[HÝ[ÝÚÙUÚY^ÌHHLNH
-ÛK
-ÈLMLLMLÎR
-Ë
-LKLKNMKLK
-N
-H
-ÛMH
-MMLKLLLHHLKLZMLHHLH]ÓM
-ÚMÏÜÝÏÙ]]Û\ÜÓ[YOH^X\ÙHÛ\Ù[ZXÛ^YÜ^KNL[[ÝHØÜÝÚÛ\ÜÓ[YOH^\ÛH^YÜ^KML]LH\ÈXÝ[Û\È\X[[[Ø[ÝH[ÛKÜÙ]Ù]]Û\ÜÓ[YOHËYÜ^KMLÜ\Ü\YÜ^KLÝ[Y[YMKLÈXMÛ\ÜÓ[YOH^\ÛHÛ[YY][H^YÜ^KN[KXÛ[\L][ÎÞÜ[[Ý[Ë]_I][ÎÏÜÙ]Û\ÜÓ[YOH^\ÛH^YÜ^KMXMH[[Ý[È\ÈÜÝÚ[Ü[Û\ÜÓ[YOHÛ\Ù[ZXÛ^YÜ^KN\X[[H[]OÜÜ[HØ\Ý[È[[\ÜÛØÚX]Y\XØ][ÛËHÜÝ\Ú[ÝH]]ÛX]XØ[HÝYYYÜ]Û\ÜÓ[YOH^\ÝYKY[Ø\L]ÛÛÛXÚÏ^Ê
-HOÙ][[Ý[Ê[
-_B\ØXY^Ü[[Ý[Ð\Þ_BÛ\ÜÓ[YOHMKLÜ\Ü\YÜ^KLÌÝ[Y^\ÛHÝ\ËYÜ^KML\ØXYÜXÚ]KMLØ[Ù[Ø]Û]ÛÛÛXÚÏ^ØÛÛ\T[[Ý_B\ØXY^Ü[[Ý[Ð\Þ_BÛ\ÜÓ[YOHMKLË\YMÝ\Ë\YMÌ\ØXYÜXÚ]KML^]Ú]HÝ[Y^\ÛHÛ\Ù[ZXÛ^][\ËXÙ[\Ø\LÜ[[Ý[Ð\ÞHÈ
-ÝÈÛ\ÜÓ[YOHËMM[[X]K\Ü[[HÛHY]ÐÞHÚ\ÛHÛ\ÜÓ[YOHÜXÚ]KLHÞHLÞOHLHLÝÚÙOHÝ\[ÛÛÜÝÚÙUÚYHÏ]Û\ÜÓ[YOHÜXÚ]KMÍH[HÝ\[ÛÛÜHMLNNNÍKÍÌÈ
-KÍÌÈL
-ÏÜÝÏ[[Ý[ø )Ï
-H	Ô[[ÝH\X[[IßBØ]ÛÙ]Ù]Ù]
-_BÙ]
-BB[Ý[ÛÝ]
-ÈX[[YKÛHNÈX[Ý[ÎÈ[YN[X\ÈÛOÎ	Ø[X\È	ÚÙ\[IÈJHÂÛÛÝHÛHOOH	Ø[X\ÈÈ	Ý^X[X\MÌ	ÂÛHOOH	ÚÙ\[IÈÈ	Ý^ZÙ\[KMÌ	Â	Ý^YÜ^KNL	Â]\
-]Û\ÜÓ[YOHË]Ú]HÜ\Ü\YÜ^KLLÝ[Y[YM]Û\ÜÓ[YO^Ø^LÛ\Ù\YX[\[[\È	ÝXOÝ[Y_OÙ]]Û\ÜÓ[YOH^VÌL\H\\Ø\ÙHXÚÚ[Ë]ÚY\^YÜ^KML]LHÛX[OÙ]Ù]
-BB
+      <div className="bg-white border rounded-lg overflow-hidden">
+        <table className="w-full text-sm">
+          <thead className="bg-gray-50 text-left text-gray-600">
+            <tr>
+              <th className="px-3 py-2.5 w-8">
+                <input
+                  type="checkbox"
+                  aria-label="Select all"
+                  checked={items.length > 0 && items.every((j) => selected.has(j.id))}
+                  onChange={toggleAllVisible}
+                />
+              </th>
+              <th className="px-4 py-2.5">Job title</th>
+              <th className="px-4 py-2.5">Posted by</th>
+              <th className="px-4 py-2.5">Date</th>
+              <th className="px-4 py-2.5">Type</th>
+              <th className="px-4 py-2.5">Status</th>
+              <th className="px-4 py-2.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {loading && <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">Loadingâ¦</td></tr>}
+            {!loading && items.length === 0 && (
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-gray-500">No jobs in this queue.</td></tr>
+            )}
+            {items.map((j) => (
+              <tr key={j.id} className={selected.has(j.id) ? 'bg-kerala-50/60' : ''}>
+                <td className="px-3 py-2.5">
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${j.title}`}
+                    checked={selected.has(j.id)}
+                    onChange={() => toggleOne(j.id)}
+                  />
+     .          </td>
+                <td className="px-4 py-2.5">
+                  <div className="font-medium">{j.title}</div>
+                  <div className="text-[11px] text-gray-500 mt-0.5">
+                    {j.clinic ?? 'â'} {j.featured && <span className="text-amber-700 ml-1">â</span>} {j.urgent && <span className="text-rose-700 ml-1">!</span>}
+                  </div>
+                </td>
+                <td className="px-4 py-2.5 text-xs text-gray-500">{j.user?.email ?? 'â'}</td>
+                <td className="px-4 py-2.5 text-xs text-gray-500 tabular-nums whitespace-nowrap">
+                  {new Date(j.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}
+                </td>
+                <td className="px-4 py-2.5 text-xs text-gray-600">{j.type}</td>
+                <td className="px-4 py-2.5">
+                  <span className={'inline-block px-2 py-0.5 rounded-full text-[10px] uppercase tracking-wider font-semibold ' + (STATUS_TONE[j.status ?? 'active'] ?? 'bg-gray-100 text-gray-600')}>
+                    {STATUS_LABEL[j.status ?? 'active'] ?? (j.status ?? 'active')}
+                  </span>
+                </td>
+                <td className="px-4 py-2.5 text-right space-x-2 whitespace-nowrap">
+                  {j.status === 'pending' && (
+                    <>
+                      <button onClick={() => approve(j.id)} className="px-2.5 py-1 bg-emerald-700 hover:bg-emerald-800 text-white rounded text-xs font-semibold">Approve</button>
+                      <button onClick={() => setRejecting({ id: j.id, title: j.title })} className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-xs font-semibold">Reject</button>
+                    </>
+                  )}
+                  {j.status === 'rejected' && (
+                    <button onClick={() => approve(j.id)} className="text-emerald-700 hover:underline text-xs">Re-approve</button>
+                  )}
+                  {j.status === 'active' && (
+                    <button onClick={() => setStatus(j.id, 'closed')} className="text-gray-700 hover:underline text-xs">Close</button>
+                  )}
+                  <a href={`/admin/jobs/${j.id}/analytics`} className="text-kerala-700 hover:underline text-xs">Analytics</a>
+                  <a href={`/admin/jobs/${j.id}/applications`} className="text-kerala-700 hover:underline text-xs">Apps</a>
+                  <button onClick={() => toggleFeatured(j)} className="text-amber-700 hover:underline text-xs">{j.featured ? 'Unfeature' : 'Feature'}</button>
+                  <button onClick={() => startEdit(j)} className="text-kerala-700 hover:underline text-xs">Edit</button>
+                  <button
+                    onClick={() => setRemoving({ id: j.id, title: j.title })}
+                    className="text-red-600 hover:text-red-800 hover:underline text-xs font-semibold"
+                  >
+                    Remove
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Reject modal */}
+      {rejecting && (
+        <div className="fixed inset-0 y-50 bg-black/40 flex items-center justify-center p-4" onClick={() => { setRejecting(null); setRejectReason('') }}>
+          <div className="bg-white rounded-lg shadow-xl max-w-lg w-full p-6" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-lg font-semibold text-ink">Reject job</h2>
+            <p className="text-sm text-gray-600 mt-1 line-clamp-2">&ldquo;{rejecting.title}&rdquo;</p>
+            <label className="block text-[11px] uppercase tracking-wider text-kerala-700 font-semibold mt-4 mb-1">Reason (sent to poster) *</label>
+            <textarea
+              autoFocus
+              rows={4}
+              maxLength={500}
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              placeholder="E.g. Duplicate posting / missing salary details / policy violationâ¦"
+              className={inputClass}
+            />
+            <p className="text-[11px] text-gray-500 mt-1">{rejectReason.length}/500 â WhatsApp will be sent to the poster.</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button onClick={() => { setRejecting(null); setRejectReason('') }} className="px-4 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50">Cancel</button>
+              <button onClick={submitReject} disabled={!rejectReason.trim()} className="px-4 py-2 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white rounded text-sm font-semibold">Reject &amp; notify</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Remove / permanent-delete confirmation modal */}
+      {removing && (
+        <div
+          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          onClick={() => { if (!removingBusy) setRemoving(null) }}
+        >
+          <div className="bg-white rounded-lg shadow-xl max-w-md w-full p-6" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-start gap-3 mb-4">
+              <div className="flex-shrink-0 w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+                <svg className="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-gray-900">Remove job post</h2>
+                <p className="text-sm text-gray-500 mt-0.5">This action is permanent and cannot be undone.</p>
+              </div>
+            </div>
+            <div className="bg-gray-50 border border-gray-200 rounded-md px-4 py-3 mb-4">
+              <p className="text-sm font-medium text-gray-800 line-clamp-2">&ldquo;{removing.title}&rdquo;</p>
+            </div>
+            <p className="text-sm text-gray-600 mb-5">
+              Removing this post will <span className="font-semibold text-gray-800">permanently delete</span> the job listing and all associated applications. The poster will not be automatically notified.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                onClick={() => setRemoving(null)}
+                disabled={removingBusy}
+                className="px-4 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50 disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmRemove}
+                disabled={removingBusy}
+                className="px-4 py-2 bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white rounded text-sm font-semibold flex items-center gap-2"
+              >
+                {removingBusy ? (
+                  <>
+                    <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                    </svg>
+                    Removingâ¦
+                  </>
+                ) : 'Remove permanently'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function Stat({ label, value, tone }: { label: string; value: number; tone?: 'amber' | 'kerala' }) {
+  const t = tone === 'amber' ? 'text-amber-700'
+    : tone === 'kerala' ? 'text-kerala-700'
+    : 'text-gray-900'
+  return (
+    <div className="bg-white border border-gray-100 rounded-md p-4">
+      <div className={`text-2xl font-serif tabular-nums ${t}`}>{value}</div>
+      <div className="text-[11px] uppercase tracking-wider text-gray-500 mt-0.5">{label}</div>
+    </div>
+  )
+}
