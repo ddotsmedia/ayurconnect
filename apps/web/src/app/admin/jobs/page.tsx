@@ -26,6 +26,7 @@ type Job = {
   kind?: 'hiring' | 'availability'
   clinic?: string | null
   applicationCount?: number
+  rejectionReason?: string | null
 }
 
 type StatusTab = 'all' | 'pending' | 'active' | 'closed' | 'rejected'
@@ -193,6 +194,7 @@ export default function JobsAdminPage() {
             <p className="text-xs text-amber-600 mt-0.5">New submissions are hidden from the public until you approve them.</p>
           </div>
           <button onClick={() => setTab('pending')} className="flex-shrink-0 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded">Review now →</button>
+              <button onClick={async () => { const ids = items.filter(j => j.status === 'pending').map(j => j.id); if (!ids.length) return; if (!confirm(`Approve all ${ids.length} pending jobs?`)) return; try { await adminApi.patch('/jobs-portal/admin/jobs/bulk-approve', { ids }); await load() } catch(e) { alert(String(e)) } }} className="flex-shrink-0 px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded">Approve all ✓</button>
         </div>
       )}
 
@@ -289,6 +291,9 @@ export default function JobsAdminPage() {
                   <div className="text-[11px] text-gray-500 mt-0.5">
                     {j.clinic ?? 'â'} {j.featured && <span className="text-amber-700 ml-1">â</span>} {j.urgent && <span className="text-rose-700 ml-1">!</span>}
                   </div>
+          {j.status === 'rejected' && j.rejectionReason && (
+            <div className="text-[11px] text-rose-600 mt-0.5">❌ {j.rejectionReason}</div>
+          )}
                 </td>
                 <td className="px-4 py-2.5 text-xs text-gray-500">{j.user?.email ?? 'â'}</td>
                 <td className="px-4 py-2.5 text-xs text-gray-500 tabular-nums whitespace-nowrap">
