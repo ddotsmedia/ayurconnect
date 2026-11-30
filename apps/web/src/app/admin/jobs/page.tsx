@@ -166,7 +166,7 @@ export default function JobsAdminPage() {
     <div className="space-y-4">
       <header className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-bold">Jobs</h1>
+          <h1 className="text-3xl font-bold flex items-center gap-2">Jobs{stats.pending > 0 && <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-amber-500 text-white text-xs font-bold">{stats.pending}</span>}</h1>
           <p className="text-gray-600 mt-1">{items.length} loaded</p>
         </div>
         {!showForm && (
@@ -182,6 +182,19 @@ export default function JobsAdminPage() {
         <Stat label="Active" value={stats.active} tone="kerala" />
         <Stat label="Applications" value={stats.apps} />
       </div>
+
+      {stats.pending > 0 && (
+        <div className="flex items-center gap-3 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+          <div className="flex-shrink-0 w-9 h-9 rounded-full bg-amber-100 flex items-center justify-center">
+            <span className="text-amber-700 text-sm font-bold">{stats.pending}</span>
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-amber-800">{stats.pending} job{stats.pending === 1 ? '' : 's'} waiting for approval</p>
+            <p className="text-xs text-amber-600 mt-0.5">New submissions are hidden from the public until you approve them.</p>
+          </div>
+          <button onClick={() => setTab('pending')} className="flex-shrink-0 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded">Review now →</button>
+        </div>
+      )}
 
       <nav className="inline-flex bg-gray-100 rounded-md p-1 text-sm">
         {(['pending', 'active', 'rejected', 'closed', 'all'] as StatusTab[]).map((t) => (
