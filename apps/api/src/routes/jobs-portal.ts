@@ -4,6 +4,7 @@
 
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
 import { computeJobMatches } from './jobs-matching.js'
+import { sendWhatsApp } from '../lib/whatsapp.js'
 
 export const autoPrefix = '/jobs-portal'
 
@@ -420,6 +421,123 @@ const jobsPortal: FastifyPluginAsync = async (fastify) => {
         where, take: 50, orderBy: { updatedAt: 'desc' },
         select: { id: true, fullName: true, headline: true, currentLocation: true, totalExperience: true, specializations: true, languages: true, availability: true, openToTelemedicine: true, openToLocum: true },
       })
+    })
+  })
+
+  // ─── Admin-only approval / rejection routes ───────────────────────
+  fastify.register(async (admin) => {
+    admin.addHook('preHandler', fastify.requireAdmin)
+
+    // Approve a single job and notify the poster via WhatsApp
+    admin.patch('/admin/jobs/:id/approve', async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const job = await fastify.prisma.job.findUnique({
+        where: { id },
+        include: { user: { select: { name: true, email: true, phone: true } } },
+      })
+      if (!job) return reply.code(404).send({ error: 'Job not found' })
+
+      const updated = await fastify.prisma.job.update({
+        where: { id },
+        data: { status: 'active', reviewedAt: new Date(), reviewedById: request.session!.user.id },
+      })
+
+      // Notify poster via WhatsApp if they have a phone number
+      if (job.user?.phone) {
+        void sendWhatsApp({
+          to: job.user.phone,
+          body: [
+            '✅ Your job post has been approved!',
+            '',
+            `*${job.title}*`,
+            '',
+            'Your listing is now live on AyurConnect and visible to candidates.',
+            'View: https://ayurconnect.com/jobs',
+          ].join('\n'),
+        })
+      }
+
+      return reply.send(updated)
+    })
+
+    // Reject a job with a mandatory reason and notify the poster
+    admin.patch('/admin/jobs/:id/reject', async (request, reply) => {
+      const { id } = request.params as { id: string }
+      const body = request.body as { reason?: string }
+      const reason = typeof body.reason === 'string' ? body.reason.trim().slice(0, 500) : ''
+      if (!reason) return reply.code(400).send({ error: 'Rejection reason is required' })
+
+      const job = await fastify.prisma.job.findUnique({
+        where: { id },
+        include: { user: { select: { name: true, email: true, phone: true } } },
+      })
+      if (!job) return reply.code(404).send({ error: 'Job not found' })
+
+      const updated = await fastify.prisma.job.update({
+        where: { id },
+        data: {
+          status: 'rejected',
+          rejectionReason: reason,
+          reviewedAt: new Date(),
+          reviewedById: request.session!.user.id,
+        },
+      })
+
+      // Notify poster via WhatsApp
+      if (job.user?.phone) {
+        void sendWhatsApp({
+          to: job.user.phone,
+          body: [
+            '❌ Your job post was not approved',
+            '',
+            `*${job.title}*`,
+            '',
+            `Reason: ${reason}`,
+            '',
+            'Please update your post and re-submit, or contact us if you have questions.',
+          ].join('\n'),
+        })
+      }
+
+      return reply.send(updated)
+    })
+
+    // Bulk-approve up to 50 jobs at once
+    admin.patch('/admin/jobs/bulk-approve', async (request, reply) => {
+      const body = request.body as { ids?: unknown }
+      const ids = Array.isArray(body.ids)
+        ? (body.ids as unknown[]).filter((x): x is string => typeof x === 'string').slice(0, 50)
+        : []
+      if (!ids.length) return reply.code(400).send({ error: 'ids array required' })
+
+      const jobs = await fastify.prisma.job.findMany({
+        where: { id: { in: ids } },
+        include: { user: { select: { phone: true, name: true } } },
+      })
+
+      await fastify.prisma.job.updateMany({
+        where: { id: { in: ids } },
+        data: { status: 'active', reviewedAt: new Date(), reviewedById: request.session!.user.id },
+      })
+
+      // Notify each poster
+      for (const job of jobs) {
+        if (job.user?.phone) {
+          void sendWhatsApp({
+            to: job.user.phone,
+            body: [
+              '✅ Your job post has been approved!',
+              '',
+              `*${job.title}*`,
+              '',
+              'Your listing is now live on AyurConnect.',
+              'View: https://ayurconnect.com/jobs',
+            ].join('\n'),
+          })
+        }
+      }
+
+      return reply.send({ approved: ids.length })
     })
   })
 }
