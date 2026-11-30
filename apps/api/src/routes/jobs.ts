@@ -1,4 +1,5 @@
 import type { FastifyPluginAsync } from 'fastify'
+import { sendWhatsApp } from '../lib/whatsapp.js'
 
 export const autoPrefix = '/jobs'
 
@@ -119,10 +120,8 @@ const jobs: FastifyPluginAsync = async (fastify) => {
     // force-publish via body.publishImmediately.
     const initialStatus: 'pending' | 'active' =
       role === 'ADMIN'
-        ? (body.publishImmediately === false ? 'pending' : (typeof body.status === 'string' ? (body.status as 'pending' | 'active') : 'active'))
-        : kind === 'availability'
-          ? 'active'
-          : 'pending'
+        ? (typeof body.status === 'string' ? (body.status as 'pending' | 'active') : 'active')
+        : 'pending' // all non-admin posts start pending — admin must approve before going public
 
     const created = await fastify.prisma.job.create({
       data: {
@@ -160,6 +159,24 @@ const jobs: FastifyPluginAsync = async (fastify) => {
       },
       include: { user: { select: { id: true, name: true } } },
     })
+    // Notify admin via WhatsApp for every new pending job
+    if (created.status === 'pending') {
+      const adminTo = process.env.ADMIN_WHATSAPP_TO
+      if (adminTo) {
+        void sendWhatsApp({
+          to: adminTo,
+          body: [
+            '🔔 New job post awaiting approval!',
+            '',
+            `*${created.title}*`,
+            `Posted by: ${sess.user.email}`,
+            `Type: ${created.kind === 'availability' ? 'Doctor availability' : 'Hiring'}`,
+            '',
+            'Review at: https://ayurconnect.com/admin/jobs',
+          ].join('\n'),
+        })
+      }
+    }
     return reply.code(201).send(created)
   })
 
@@ -298,7 +315,7 @@ const jobs: FastifyPluginAsync = async (fastify) => {
 
     // Determine kind and status
     const kind = sess.user.role === 'DOCTOR' || sess.user.role === 'DOCTOR_PENDING' ? 'availability' : 'hiring'
-    const initialStatus = kind === 'availability' ? 'active' : (sess.user.role === 'ADMIN' ? 'active' : 'pending')
+    const initialStatus = sess.user.role === 'ADMIN' ? 'active' : 'pending' // all non-admin posts need approval
 
     try {
       const created = await fastify.prisma.job.create({
