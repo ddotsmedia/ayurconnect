@@ -5,6 +5,7 @@ export type JobStatus = 'pending' | 'active' | 'closed' | 'rejected'
 export type Currency = 'INR' | 'AED' | 'USD'
 
 export type Specialty =
+  | 'General (BAMS)'
   | 'Kayachikitsa'
   | 'Panchakarma'
   | 'Prasuti Tantra'
