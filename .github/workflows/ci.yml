@@ -44,7 +44,7 @@ jobs:
         run: pnpm --filter @ayurconnect/web exec tsc --noEmit
 
   smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     needs: typecheck
     # The smoke job needs Postgres + Redis + a built web/api stack. Skip on
@@ -94,7 +94,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: install playwright package
-        run: pnpm add -D @playwright/test --filter=./apps/web || pnpm add -D @playwright/test
+        run: pnpm add -D @playwright/test@1.49.1 --filter=./apps/web || pnpm add -D @playwright/test@1.49.1
         working-directory: .
 
       - name: install playwright browsers
