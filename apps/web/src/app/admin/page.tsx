@@ -7,12 +7,14 @@ type StatsResponse = {
 }
 
 type QueueCounts = {
-  doctors:   { pending: number; needsInfo: number; flagged: number; total: number }
+  doctors: { pending: number; needsInfo: number; flagged: number; total: number }
   hospitals: { pending: number; needsInfo: number; flagged: number; total: number }
 }
 
+type PendingCounts = { jobs: number; events: number; news: number; total: number }
+
 const TILES: Array<{ key: string; label: string; href?: string }> = [
-  { key: 'users',        label: 'Users',                href: '/admin/users' },
+  { key: 'users',        label: 'Users',               href: '/admin/users' },
   { key: 'doctors',      label: 'Doctors',              href: '/admin/doctors' },
   { key: 'hospitals',    label: 'Hospitals',            href: '/admin/hospitals' },
   { key: 'herbs',        label: 'Herbs',                href: '/admin/herbs' },
@@ -31,15 +33,18 @@ export default async function AdminDashboard() {
   const cookie = (await nextHeaders()).get('cookie') ?? ''
   let counts: Record<string, number> = {}
   let queueCounts: QueueCounts | null = null
+  let pendingCounts: PendingCounts = { jobs: 0, events: 0, news: 0, total: 0 }
   let error: string | null = null
   try {
-    const [statsRes, queueRes] = await Promise.all([
-      fetch(`${API}/admin/stats`,                 { headers: { cookie }, cache: 'no-store' }),
+    const [statsRes, queueRes, pendingRes] = await Promise.all([
+      fetch(`${API}/admin/stats`, { headers: { cookie }, cache: 'no-store' }),
       fetch(`${API}/hospitals/_admin/queue-counts`, { headers: { cookie }, cache: 'no-store' }),
+      fetch(`${API}/admin/pending-counts`, { headers: { cookie }, cache: 'no-store' }),
     ])
     if (statsRes.ok) counts = ((await statsRes.json()) as StatsResponse).counts
     else error = `${statsRes.status} ${statsRes.statusText}`
     if (queueRes.ok) queueCounts = (await queueRes.json()) as QueueCounts
+    if (pendingRes.ok) pendingCounts = (await pendingRes.json()) as PendingCounts
   } catch (e) {
     error = String(e)
   }
@@ -57,14 +62,14 @@ export default async function AdminDashboard() {
 
       {error && <div className="p-3 rounded bg-red-50 text-red-800 text-sm">stats fetch failed: {error}</div>}
 
-      {/* Approval queue spotlight — shows only when there's something to action. */}
+      {/* Approval queue spotlight shows only when there is something to action */}
       {queueCounts && totalNeedsAction > 0 && (
         <Link href="/admin/verify" className="block">
           <section className="p-5 rounded-lg border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-white hover:shadow-lg transition-shadow">
             <div className="flex items-start justify-between gap-4 flex-wrap">
               <div>
                 <h2 className="text-xl font-bold text-amber-900">
-                  {totalNeedsAction} record{totalNeedsAction === 1 ? '' : 's'} need your review →
+                  {totalNeedsAction} record{totalNeedsAction === 1 ? '' : 's'} need your review
                 </h2>
                 <p className="text-sm text-amber-800 mt-1">
                   Approve, request more info, flag, or decline. Owner users get notified automatically.
@@ -97,10 +102,35 @@ export default async function AdminDashboard() {
                   )}
                 </div>
               </div>
-              <span className="text-2xl text-amber-700 self-center" aria-hidden="true">→</span>
             </div>
           </section>
         </Link>
+      )}
+
+      {pendingCounts.total > 0 && (
+        <section className="p-5 rounded-lg border-2 border-orange-300 bg-gradient-to-br from-orange-50 to-white">
+          <h2 className="text-xl font-bold text-orange-900 mb-1">
+            {pendingCounts.total} content item{pendingCounts.total === 1 ? '' : 's'} need approval
+          </h2>
+          <p className="text-sm text-orange-800 mb-3">New submissions waiting for you to approve or reject before they go public.</p>
+          <div className="flex flex-wrap gap-2 text-xs">
+            {pendingCounts.jobs > 0 && (
+              <Link href="/admin/jobs" className="px-3 py-1.5 bg-orange-100 text-orange-900 rounded-full font-semibold hover:bg-orange-200 transition-colors">
+                {pendingCounts.jobs} job{pendingCounts.jobs === 1 ? '' : 's'} pending
+              </Link>
+            )}
+            {pendingCounts.events > 0 && (
+              <Link href="/admin/events" className="px-3 py-1.5 bg-orange-100 text-orange-900 rounded-full font-semibold hover:bg-orange-200 transition-colors">
+                {pendingCounts.events} event{pendingCounts.events === 1 ? '' : 's'} pending
+              </Link>
+            )}
+            {pendingCounts.news > 0 && (
+              <Link href="/admin/news" className="px-3 py-1.5 bg-orange-100 text-orange-900 rounded-full font-semibold hover:bg-orange-200 transition-colors">
+                {pendingCounts.news} news item{pendingCounts.news === 1 ? '' : 's'} pending
+              </Link>
+            )}
+          </div>
+        </section>
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
