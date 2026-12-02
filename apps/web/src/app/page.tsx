@@ -319,7 +319,7 @@ export default async function HomePage() {
                 <Link
                   key={svc.href}
                   href={svc.href}
-                  className={`group p-6 rounded-card border border-gray-100 bg-white hover:border-kerala-200 transition-colors duration-200 ${featured ? 'md:col-span-2' : ''}`}
+                  className={`group p-4 md:p-6 rounded-card border border-gray-100 bg-white hover:border-kerala-200 transition-colors duration-200 ${featured ? 'md:col-span-2' : ''}`}
                 >
                   <span className={`w-12 h-12 rounded-xl ${svc.color} flex items-center justify-center group-hover:scale-110 transition-transform`}>
                     <Icon className="w-5 h-5" />
