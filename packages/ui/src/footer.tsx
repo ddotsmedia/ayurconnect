@@ -207,10 +207,30 @@ export function Footer({ settings = {} }: { settings?: FooterSettings } = {}) {
           </div>
         </div>
 
-        <div className="mt-8 pt-6 border-t border-white/10 text-xs text-white/60 text-center space-y-1">
-          <p className="inline-flex items-center justify-center gap-1.5"><MapPin className="w-3 h-3 text-gold-400" /> Ddotsmedia Technologies</p>
-          <p className="inline-flex items-center justify-center gap-1.5"><Mail   className="w-3 h-3 text-gold-400" /> <a href="mailto:info@ayurconnect.com" className="hover:text-white">info@ayurconnect.com</a></p>
-          <p className="text-white/40 pt-2">{copyright}</p>
+        {/* Copyright + attribution — Ddotsmedia Technologies LLC */}
+        <div className="mt-8 pt-6 border-t border-white/10">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
+            <p className="text-white/40">{copyright}</p>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-white/50">
+              <span>Built &amp; managed by</span>
+              <a
+                href="https://ddotsmedia.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="font-semibold text-gold-400 hover:text-gold-300 tracking-wide transition-colors"
+              >
+                Ddotsmedia Technologies LLC
+              </a>
+              <span className="hidden sm:inline text-white/20">·</span>
+              <a
+                href="mailto:info@ayurconnect.com"
+                className="inline-flex items-center gap-1 hover:text-white transition-colors"
+              >
+                <Mail className="w-3 h-3" />
+                info@ayurconnect.com
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </footer>
