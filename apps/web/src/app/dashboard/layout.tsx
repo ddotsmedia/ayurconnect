@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { headers as nextHeaders } from 'next/headers'
 import { getServerSession } from '../../lib/auth'
 import { API_INTERNAL as API } from '../../lib/server-fetch'
+import { DashboardMobileNav } from './_mobile-nav'
 
 export const metadata = {
   robots: { index: false, follow: false },  // patient + doctor private surfaces — never indexable
@@ -41,28 +42,28 @@ const PATIENT_NAV = [
   { href: '/dashboard',               label: 'Overview' },
   { href: '/dashboard/saved',         label: 'Saved doctors' },
   { href: '/dashboard/appointments',  label: 'Appointments' },
-  { href: '/dashboard/prescriptions', label: 'My prescriptions' },
-  { href: '/dashboard/journal',       label: 'Health journal' },
-  { href: '/dashboard/episodes',      label: 'Treatment progress' },
+  { href: '/dashboard/prescriptions', label: 'Prescriptions' },
+  { href: '/dashboard/journal',       label: 'Journal' },
+  { href: '/dashboard/episodes',      label: 'Progress' },
   { href: '/dashboard/vitals',        label: 'Vitals' },
-  { href: '/dashboard/family',        label: 'Family health' },
-  { href: '/dashboard/profile',       label: 'Health profile' },
+  { href: '/dashboard/family',        label: 'Family' },
+  { href: '/dashboard/profile',       label: 'Profile' },
 ]
 
 const DOCTOR_NAV = [
   { href: '/dashboard',                label: 'Overview' },
-  { href: '/dashboard/appointments',   label: 'My appointments' },
-  { href: '/dashboard/slots',          label: 'My availability' },
-  { href: '/dashboard/prescriptions',  label: 'My prescriptions' },
-  { href: '/dashboard/rpm',            label: 'Patient monitoring' },
-  { href: '/dr/episodes',              label: 'Patient progress' },
-  { href: '/doctor/share',             label: 'Share + invite' },
+  { href: '/dashboard/appointments',   label: 'Appointments' },
+  { href: '/dashboard/slots',          label: 'Availability' },
+  { href: '/dashboard/prescriptions',  label: 'Prescriptions' },
+  { href: '/dashboard/rpm',            label: 'Patients' },
+  { href: '/dr/episodes',              label: 'Progress' },
+  { href: '/doctor/share',             label: 'Share' },
   { href: '/dashboard/analytics',      label: 'Analytics' },
-  { href: '/dashboard/profile',        label: 'My profile' },
+  { href: '/dashboard/profile',        label: 'Profile' },
 ]
 const HOSPITAL_NAV = [
   { href: '/dashboard',         label: 'Overview' },
-  { href: '/dashboard/profile', label: 'Hospital profile' },
+  { href: '/dashboard/profile', label: 'Profile' },
 ]
 
 function roleLabel(role: string): string {
@@ -89,7 +90,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const initials = (me.user?.name ?? me.user?.email ?? '?').slice(0, 2).toUpperCase()
 
   return (
-    <div className="min-h-screen flex bg-cream">
+    <div className="min-h-screen flex flex-col md:flex-row bg-cream">
+      {/* Mobile-only horizontal scrollable tab strip */}
+      <DashboardMobileNav nav={nav} adminLink={sess.user.role === 'ADMIN'} />
+
       <aside className="w-60 border-r bg-white py-6 px-4 sticky top-16 self-start h-[calc(100vh-4rem)] overflow-y-auto hidden md:block">
         <div className="flex items-center gap-3 mb-6 pb-5 border-b border-gray-100">
           <div className="w-10 h-10 rounded-full bg-kerala-600 text-white text-sm font-semibold flex items-center justify-center">
@@ -116,7 +120,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
           <Link href="/" className="block px-3 py-2 rounded hover:bg-kerala-50">← Public site</Link>
         </div>
       </aside>
-      <main className="flex-1 px-4 md:px-8 py-8 max-w-5xl">{children}</main>
+      <main className="flex-1 px-4 md:px-8 py-8 max-w-5xl w-full">{children}</main>
     </div>
   )
 }
