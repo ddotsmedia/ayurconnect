@@ -171,7 +171,7 @@ export default async function VideoDetailPage({ params }: { params: Promise<{ id
                   <div className="flex items-center gap-3">
                     {v.speakerDoctor.photoUrl ? (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={v.speakerDoctor.photoUrl} alt={v.speakerDoctor.name} className="w-12 h-12 rounded-full object-cover" />
+                      <img src={v.speakerDoctor.photoUrl} alt={v.speakerDoctor.name} width={48} height={48} className="w-12 h-12 rounded-full object-cover" />
                     ) : (
                       <span className="w-12 h-12 rounded-full bg-kerala-700 text-white flex items-center justify-center font-semibold">
                         {v.speakerDoctor.name.split(/\s+/).slice(0, 2).map((s) => s.charAt(0).toUpperCase()).join('')}
@@ -207,7 +207,7 @@ export default async function VideoDetailPage({ params }: { params: Promise<{ id
                 {related.map((r) => (
                   <Link key={r.id} href={`/videos/${r.id}`} className="bg-white rounded-card border border-gray-100 overflow-hidden shadow-card hover:shadow-cardLg transition-shadow">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={r.thumbnailUrl || `https://i.ytimg.com/vi/${r.youtubeId}/hqdefault.jpg`} alt={r.title} loading="lazy" className="w-full aspect-video object-cover" />
+                    <img src={r.thumbnailUrl || `https://i.ytimg.com/vi/${r.youtubeId}/hqdefault.jpg`} alt={r.title} width={480} height={270} loading="lazy" className="w-full aspect-video object-cover" />
                     <p className="p-3 text-sm text-gray-800 line-clamp-2">{r.title}</p>
                   </Link>
                 ))}
