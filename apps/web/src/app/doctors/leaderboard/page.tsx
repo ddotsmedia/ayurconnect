@@ -83,7 +83,7 @@ function Board({ title, icon: Icon, items }: { title: string; icon: React.Compon
             </span>
             <div className="w-9 h-9 rounded-full bg-kerala-50 flex items-center justify-center text-kerala-700 font-bold text-xs overflow-hidden flex-shrink-0">
               {doctor.photoUrl ? /* eslint-disable-next-line @next/next/no-img-element */
-                <img src={doctor.photoUrl} alt="" className="w-full h-full object-cover" />
+                <img src={doctor.photoUrl} alt="" width={56} height={56} className="w-full h-full object-cover" />
                 : doctor.name.split(' ').map((s) => s[0]).slice(0, 2).join('')}
             </div>
             <div className="flex-1 min-w-0">
