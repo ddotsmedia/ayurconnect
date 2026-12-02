@@ -147,7 +147,7 @@ function VideoCard({ v }: { v: Video }) {
     <Link href={`/videos/${v.id}`} className="group bg-white rounded-card border border-gray-100 shadow-card hover:shadow-cardLg transition-shadow overflow-hidden flex flex-col">
       <div className="relative aspect-video bg-gray-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={thumb} alt={v.title} loading="lazy" className="w-full h-full object-cover" />
+        <img src={thumb} alt={v.title} width={480} height={360} loading="lazy" className="w-full h-full object-cover" />
         <span className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/40 transition-colors">
           <span className="w-14 h-14 rounded-full bg-white/90 flex items-center justify-center group-hover:scale-110 transition-transform">
             <Play className="w-6 h-6 text-kerala-700 ml-1" fill="currentColor" />
