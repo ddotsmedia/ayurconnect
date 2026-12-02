@@ -10,7 +10,23 @@ import { API_INTERNAL as API } from '../lib/server-fetch'
 import { PageViewTracker } from '../components/page-view-tracker'
 import { WhatsAppButton } from '../components/WhatsAppButton'
 import { TRPCProvider } from '../trpc/provider'
+import { Cormorant_Garamond, Inter } from 'next/font/google'
 import './globals.css'
+
+const cormorant = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['400', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-cormorant',
+  display: 'swap',
+})
+
+const inter = Inter({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-inter',
+  display: 'swap',
+})
 
 export const metadata: Metadata = {
 title: {
@@ -181,7 +197,7 @@ speakableLd(['h1', '.lede', '.faq-question', '.faq-answer', '[data-speakable]'])
 
 async function fetchFooterSettings(): Promise<FooterSettings> {
 try {
-const res = await fetch(`${API}/site-settings`, { next: { revalidate: 60 } })
+const res = await fetch(`${API}/site-settings`, { next: { revalidate: 3600 } })
 if (!res.ok) return {}
 return (await res.json()) as FooterSettings
 } catch { return {} }
@@ -198,12 +214,8 @@ const navSession: NavbarSession = sess
 : null
 
 return (
-<html lang="en">
+<html lang="en" className={`${cormorant.variable} ${inter.variable}`}>
 <head>
-{/* Google Fonts — loaded at runtime (browser) to avoid build-time network dependency */}
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600&display=swap" />
 
 {/* DNS hints — pre-resolve to API + CDN before first navigation. */}
 <link rel="dns-prefetch" href="https://api.ayurconnect.com" />
