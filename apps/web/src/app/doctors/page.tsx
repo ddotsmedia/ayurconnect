@@ -102,6 +102,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
             Now a client component so it can use CountrySelect / StateSelect dropdowns
             with country-dependent state options. URL stays in sync — sharing /doctors?country=AE
             survives full page reloads + back button. */}
+        <div className="order-2 lg:order-1">
         <DoctorFilterSidebar
           country={sp.country ?? 'IN'}
           state={sp.state ?? ''}
@@ -113,9 +114,10 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
           sort={sp.sort ?? 'rating'}
           q={sp.q ?? ''}
         />
+        </div>
 
         {/* RESULTS */}
-        <section>
+        <section className="order-1 lg:order-2">
           <div className="flex items-center justify-between mb-5">
             <p className="text-sm text-muted">
               <strong className="text-ink">{pagination.total}</strong> doctors found
@@ -152,7 +154,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
           )}
 
           {pagination.pages > 1 && (
-            <div className="flex items-center justify-center gap-2 mt-10">
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-10">
               {Array.from({ length: pagination.pages }).map((_, i) => {
                 const p = i + 1
                 const active = p === pagination.page
