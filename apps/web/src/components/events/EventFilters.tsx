@@ -34,14 +34,16 @@ export function EventFilters() {
 
   return (
     <section className="bg-white border border-gray-100 rounded-card p-4 shadow-card my-6 space-y-3" aria-label="Event filters">
-      <div className="flex flex-wrap gap-1.5">
+      {/* Category pills — horizontally scrollable on mobile */}
+      <div className="flex gap-1.5 overflow-x-auto pb-1 -mb-1">
         {CATS.map((c) => (
-          <button key={c} onClick={() => update('category', c)} className={'px-3 py-1 text-xs rounded-full border ' + (cat === c ? 'bg-kerala-700 text-white border-kerala-700' : 'bg-white text-gray-700 border-gray-200 hover:border-kerala-300')}>
+          <button key={c} onClick={() => update('category', c)} className={'flex-shrink-0 whitespace-nowrap px-3 py-1 text-xs rounded-full border ' + (cat === c ? 'bg-kerala-700 text-white border-kerala-700' : 'bg-white text-gray-700 border-gray-200 hover:border-kerala-300')}>
             {c}
           </button>
         ))}
       </div>
-      <div className="flex flex-wrap gap-2 text-sm">
+      {/* Filter selects — responsive grid on mobile */}
+      <div className="grid grid-cols-3 gap-2">
         <select value={loc}   onChange={(e) => update('location', e.target.value)} className="px-2 py-1.5 border border-gray-200 rounded text-xs">{LOCS.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
         <select value={date}  onChange={(e) => update('date',     e.target.value)} className="px-2 py-1.5 border border-gray-200 rounded text-xs">{DATES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
         <select value={price} onChange={(e) => update('price',    e.target.value)} className="px-2 py-1.5 border border-gray-200 rounded text-xs">{PRICES.map((o) => <option key={o.v} value={o.v}>{o.l}</option>)}</select>
