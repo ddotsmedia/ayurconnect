@@ -217,8 +217,11 @@ export function Footer({ settings = {} }: { settings?: FooterSettings } = {}) {
               rel="noopener noreferrer"
               className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 transition-all group self-start sm:self-auto"
             >
-              {/* Avatar */}
-              <span className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm select-none">
+              {/* Avatar — inline gradient so Tailwind JIT purge never strips it */}
+              <span
+                className="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-white font-bold text-sm select-none"
+                style={{ background: 'linear-gradient(135deg, #7c3aed 0%, #9333ea 100%)' }}
+              >
                 D
               </span>
               {/* Label + name */}
