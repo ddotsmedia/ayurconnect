@@ -249,6 +249,21 @@ const nextConfig = {
       // ═══ /learn/* — non-existent pages ══════════════════════════════════
       { source: '/learn/ayurveda-101',    destination: '/learn', permanent: true },
       { source: '/learn/doshas-explained', destination: '/learn', permanent: true },
+
+      // ═══ Seed-event slugs removed 2026-10-11 (3 still indexed by Google) ═══
+      // events-seed.ts was cleared in commit 2d0eecd. The 10 fake-event slug
+      // pages now 404; Google had 3 indexed. Permanent 301 → /events so
+      // users land on the real listing page and Google updates its index.
+      { source: '/events/kerala-ayurveda-international-conference-2026', destination: '/events', permanent: true },
+      { source: '/events/kerala-ayurveda-diaspora-conference-dubai',     destination: '/events', permanent: true },
+      { source: '/events/cme-pizhichil-protocol-update-workshop',        destination: '/events', permanent: true },
+      { source: '/events/cme-managing-thyroid-ayurveda-diaspora',        destination: '/events', permanent: true },
+      { source: '/events/karkidaka-residential-panchakarma-7day',        destination: '/events', permanent: true },
+      { source: '/events/karkidaka-residential-panchakarma-14day',       destination: '/events', permanent: true },
+      { source: '/events/webinar-herb-drug-interactions-online',         destination: '/events', permanent: true },
+      { source: '/events/webinar-ritucharya-for-uae-residents',          destination: '/events', permanent: true },
+      { source: '/events/kerala-ayurveda-expo-trivandrum',               destination: '/events', permanent: true },
+      { source: '/events/uae-community-health-camp-sharjah',             destination: '/events', permanent: true },
     ]
   },
   async headers() {
