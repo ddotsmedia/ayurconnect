@@ -60,7 +60,7 @@ export function DoctorCard({ doctor, className }: { doctor: DoctorCardData; clas
       <div className="flex items-start gap-3">
         {doctor.photoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={doctor.photoUrl} alt={doctor.name} className="w-14 h-14 rounded-full object-cover flex-shrink-0" />
+          <img src={doctor.photoUrl} alt={doctor.name} width={56} height={56} className="w-14 h-14 rounded-full object-cover flex-shrink-0" />
         ) : (
           <div className={cn('w-14 h-14 rounded-full text-white text-lg font-semibold flex items-center justify-center flex-shrink-0', avatarColor)}>
             {initials(doctor.name)}
