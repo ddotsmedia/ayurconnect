@@ -135,7 +135,7 @@ export default function AdminEventsPage() {
 
       {err && <div className="p-3 rounded bg-red-50 text-red-800 text-sm">{err}</div>}
 
-      <div className="bg-white border border-gray-100 rounded-card overflow-hidden">
+      <div className="bg-white border border-gray-100 rounded-card overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="bg-cream/60 text-left text-[10px] uppercase tracking-wider text-gray-500">
             <tr>
