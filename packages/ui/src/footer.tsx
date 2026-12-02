@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { Facebook, Instagram, Youtube, Linkedin, ShieldCheck, MessageCircle, Send, Mail, Phone, MapPin } from 'lucide-react'
+import { Facebook, Instagram, Youtube, Linkedin, ShieldCheck, MessageCircle, Send, Mail, Phone, MapPin, ArrowUpRight } from 'lucide-react'
 import { LogoCircular } from './logo'
 
 export type FooterSettings = {
@@ -207,29 +207,28 @@ export function Footer({ settings = {} }: { settings?: FooterSettings } = {}) {
           </div>
         </div>
 
-        {/* Copyright + attribution — Ddotsmedia Technologies LLC */}
+        {/* Copyright + Ddotsmedia attribution badge */}
         <div className="mt-8 pt-6 border-t border-white/10">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 text-xs">
-            <p className="text-white/40">{copyright}</p>
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-white/50">
-              <span>Built &amp; managed by</span>
-              <a
-                href="https://ddotsmedia.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-gold-400 hover:text-gold-300 tracking-wide transition-colors"
-              >
-                Ddotsmedia Technologies LLC
-              </a>
-              <span className="hidden sm:inline text-white/20">·</span>
-              <a
-                href="mailto:info@ayurconnect.com"
-                className="inline-flex items-center gap-1 hover:text-white transition-colors"
-              >
-                <Mail className="w-3 h-3" />
-                info@ayurconnect.com
-              </a>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <p className="text-xs text-white/40">{copyright}</p>
+            <a
+              href="https://ddotsmedia.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-3 px-4 py-2.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 transition-all group self-start sm:self-auto"
+            >
+              {/* Avatar */}
+              <span className="flex-shrink-0 w-8 h-8 rounded-full bg-gradient-to-br from-violet-500 to-purple-600 flex items-center justify-center text-white font-bold text-sm select-none">
+                D
+              </span>
+              {/* Label + name */}
+              <span className="flex flex-col">
+                <span className="text-[9px] font-semibold tracking-widest uppercase text-white/40 leading-none mb-0.5">Built &amp; managed by</span>
+                <span className="text-sm font-semibold text-white leading-tight">Ddotsmedia Technologies LLC</span>
+              </span>
+              {/* Arrow */}
+              <ArrowUpRight className="w-3.5 h-3.5 text-white/30 group-hover:text-white/60 ml-1 flex-shrink-0 transition-colors" />
+            </a>
           </div>
         </div>
       </div>
