@@ -63,9 +63,8 @@ Only ADMIN users can access this area.
 <p className="text-sm text-gray-500">
 To grant yourself admin: SSH into the VPS and run
 <code className="block mt-2 p-2 bg-gray-100 text-left text-xs rounded">
-docker exec -it ayurconnect-postgres psql -U ayurconnect -d ayurconnect{'{'}'
-'{'}'}
-UPDATE &quot;User&quot; SET role=&apos;ADMIN&quot; WHERE email=&apos;{'{'}sess.user.email{'}'}&apos;;
+docker exec -it ayurconnect-postgres psql -U ayurconnect -d ayurconnect{'{'}' '{'}'}
+UPDATE &quot;User&quot; SET role=&apos;ADMIN&apos; WHERE email=&apos;{'{'}sess.user.email{'}'}&apos;;
 </code>
 </p>
 <Link href="/" className="inline-block mt-4 text-kerala-700 hover:underline">← back to site</Link>
@@ -102,9 +101,20 @@ return acc
 }, {})
 
 return (
-<div className="min-h-screen flex bg-gray-50">
-<aside className="w-60 border-r bg-white py-6 px-4 sticky top-0 self-start h-screen overflow-y-auto">
-<Link href="/admin" className="block mb-6 text-lg font-bold text-kerala-800">
+<div className="min-h-screen bg-gray-50">
+{/* Mobile sticky top bar */}
+<div className="md:hidden sticky top-0 z-40 flex items-center justify-between px-4 py-3 bg-white border-b shadow-sm">
+<Link href="/admin" className="font-bold text-kerala-800">
+AyurConnect <span className="font-normal text-gray-500 text-sm">/ admin</span>
+</Link>
+<label htmlFor="admin-nav-toggle" className="cursor-pointer p-1.5 rounded hover:bg-gray-100 text-xl leading-none text-gray-600" aria-label="Open admin menu">
+☰
+</label>
+</div>
+<div className="md:flex md:min-h-screen">
+<input id="admin-nav-toggle" type="checkbox" className="sr-only peer/nav" />
+<aside className="hidden peer-checked/nav:block md:block w-full md:w-60 md:border-r md:border-b-0 border-b bg-white px-4 py-4 md:py-6 md:sticky md:top-0 md:self-start md:h-screen md:overflow-y-auto shrink-0">
+<Link href="/admin" className="hidden md:block mb-6 text-lg font-bold text-kerala-800">
 AyurConnect <span className="text-gray-500 font-normal">/ admin</span>
 </Link>
 {pending.total > 0 && (
@@ -112,7 +122,7 @@ AyurConnect <span className="text-gray-500 font-normal">/ admin</span>
 {pending.total} item{pending.total !== 1 ? 's' : ''} need{pending.total === 1 ? 's' : ''} approval
 </div>
 )}
-<nav className="space-y-5 text-sm">
+<nav className="space-y-5 text-sm max-h-[65vh] overflow-y-auto md:max-h-none md:overflow-visible">
 {groups._top?.map((it) => (
 <Link key={it.href} href={it.href} className="block px-2 py-1.5 rounded hover:bg-kerala-50 text-gray-800">
 {it.label}
@@ -148,7 +158,8 @@ return (
 <Link href="/" className="block mt-2 text-kerala-700 hover:underline">← public site</Link>
 </div>
 </aside>
-<main className="flex-1 p-8 max-w-6xl">{children}</main>
+<main className="flex-1 p-4 md:p-8 md:max-w-6xl overflow-hidden">{children}</main>
+</div>
 </div>
 )
 }
