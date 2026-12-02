@@ -90,7 +90,7 @@ export default async function EventsListPage({ searchParams }: { searchParams: P
                   <li key={e.id}>
                     <Link href={`/events/${e.id}`} className="group block bg-white border border-gray-100 rounded-card shadow-card hover:shadow-cardLg transition-shadow overflow-hidden">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={e.imageUrl} alt={e.imageAlt ?? e.title} className="w-full h-40 object-cover" />
+                      <img src={e.imageUrl} alt={e.imageAlt ?? e.title} width={800} height={160} className="w-full h-40 object-cover" />
                       <div className="p-4">
                         <span className="text-[10px] uppercase tracking-wider px-1.5 py-0.5 bg-gray-100 text-gray-700 rounded">{e.category}</span>
                         <h3 className="font-serif text-lg text-ink leading-snug mt-1.5 group-hover:text-kerala-700">{e.title}</h3>
