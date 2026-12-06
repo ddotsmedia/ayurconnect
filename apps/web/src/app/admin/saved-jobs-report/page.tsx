@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { Suspense } from 'react'
 import { headers as nextHeaders } from 'next/headers'
 import { getServerSession } from '../../../lib/auth'
 import { API_INTERNAL } from '../../../lib/server-fetch'
@@ -33,15 +34,17 @@ export default async function SavedJobsReportPage({ searchParams }: { searchPara
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       <h1 className="font-serif text-2xl text-ink">Saved-jobs report</h1>
       <p className="text-xs text-gray-600 mt-1">Jobs ranked by how many users have bookmarked them. High-interest = many saves relative to applies.</p>
-      <SavedJobsReportClient
-        initial={rows}
-        active={{
-          from:     sp.from     ?? '',
-          to:       sp.to       ?? '',
-          type:     sp.type     ?? '',
-          district: sp.district ?? '',
-        }}
-      />
+      <Suspense>
+        <SavedJobsReportClient
+          initial={rows}
+          active={{
+            from:     sp.from     ?? '',
+            to:       sp.to       ?? '',
+            type:     sp.type     ?? '',
+            district: sp.district ?? '',
+          }}
+        />
+      </Suspense>
     </div>
   )
 }
