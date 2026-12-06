@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { Suspense, useState } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Stethoscope, ShieldCheck } from 'lucide-react'
@@ -20,7 +20,7 @@ import { FaqAccordion } from '../../../components/seo/FaqAccordion'
 // fields, treatments + practiceMode + languages. Doctors enrich these later
 // from the dashboard. Only name + district are API-required.
 
-export default function DoctorRegisterPage() {
+function DoctorRegisterPage() {
   const router = useRouter()
   const search = useSearchParams()
   const refCode = search?.get('ref') ?? null
@@ -211,5 +211,13 @@ function Style() {
         .input { padding:0.5rem 0.75rem; font-size:0.875rem; }
       }
     `}</style>
+  )
+}
+
+export default function DoctorRegisterPageWrapper() {
+  return (
+    <Suspense>
+      <DoctorRegisterPage />
+    </Suspense>
   )
 }
