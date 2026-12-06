@@ -44,23 +44,23 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
           printf 'Host vps\n  HostName %s\n  User root\n  IdentityFile ~/.ssh/deploy_key\n  StrictHostKeyChecking yes\n' \
-            "${{ secrets.SSH_HOST }}" > ~/.ssh/config
+            "${{ secrets.SSH_HOTT }}" > ~/.ssh/config
 
       - name: check-db (read-only diagnosis)
         if: inputs.action == 'check-db'
         run: |
           ssh vps '
-            echo "=== ENV FILES IN /opt/ayurconnect ==="
-            for f in /opt/ayurconnect/.env.local /opt/ayurconnect/.env.production /opt/ayurconnect/.env /opt/ayurconnect/packages/db/.env; do
-              if [ -f "$f" ]; then
-                echo "--- FILE: $f ---"
-                grep DATABASE_URL "$f" | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g"
-              else
-                echo "NOT FOUND: $f"
-              fi
-            done
-            echo "=== POSTGRESQL DATABASES ==="
-            psql -U postgres -l 2>/dev/null || sudo -u postgres psql -l 2>/dev/null || echo "Cannot list via psql"
+          echo "=== ENV FILES IN /opt/ayurconnect ==="
+          for f in /opt/ayurconnect/.env.local /opt/ayurconnect/.env.production /opt/ayurconnect/.env /opt/ayurconnect/packages/db/.env; do
+            if [ -f "$f" ]; then
+              echo "--- FILE: $f ---"
+              grep DATABASE_URL "$f" | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g"
+            else
+              echo "NOT FOUND: $f"
+            fi
+          done
+          echo "=== POSTGRESQL DATABASES ==="
+          psql -U postgres -l 2>/dev/null || sudo -u postgres psql -l 2>/dev/null || echo "Cannot list via psql"
           '
 
       - name: check-data (count rows in ayurconnect db)
@@ -69,9 +69,9 @@ jobs:
           DATA_SCRIPT: IyEvYmluL2Jhc2gKZWNobyAnPT09IFJPVyBDT1VOVFMgKGZpeGVkKSA9PT0nCnN1ZG8gLXUgcG9zdGdyZXMgcHNxbCAtZCBheXVyY29ubmVjdCAtYyAiU0VMRUNUIHNjaGVtYW5hbWUsIHJlbG5hbWUsIG5fbGl2ZV90dXAgRlJPTSBwZ19zdGF0X3VzZXJfdGFibGVzIE9SREVSIEJZIHJlbG5hbWU7IiAyPiYxIHwgaGVhZCAtNjAKZWNobyAnPT09IERJUkVDVCBDT1VOVFMgPT09JwpzdWRvIC11IHBvc3RncmVzIHBzcWwgLWQgYXl1cmNvbm5lY3QgLWMgJ1NFTEVDVCBDT1VOVCgqKSBhcyB1c2VyX2NvdW50IEZST00gIlVzZXIiOycgMj4mMQpzdWRvIC11IHBvc3RncmVzIHBzcWwgLWQgYXl1cmNvbm5lY3QgLWMgJ1NFTEVDVCBDT1VOVCgqKSBhcyBkb2N0b3JfY291bnQgRlJPTSAiRG9jdG9yIjsnIDI+JjEKc3VkbyAtdSBwb3N0Z3JlcyBwc3FsIC1kIGF5dXJjb25uZWN0IC1jICdTRUxFQ1QgQ09VTlQoKikgYXMgaG9zcGl0YWxfY291bnQgRlJPTSAiSG9zcGl0YWwiOycgMj4mMQplY2hvICc9PT0gUFJPQ0VTUyBFTlYgREFUQUJBU0VfVVJMIChheXVyY29ubmVjdC1hcGkgcGlkKSA9PT0nCkFQSV9QSUQ9JChwbTIgamxpc3QgMj4vZGV2L251bGwgfCBweXRob24zIC1jICJpbXBvcnQgc3lzLGpzb247IHByb2NzPVtwIGZvciBwIGluIGpzb24ubG9hZChzeXMuc3RkaW4pIGlmIHAuZ2V0KCduYW1lJyk9PSdheXVyY29ubmVjdC1hcGknXTsgcHJpbnQocHJvY3NbMF1bJ3BpZCddIGlmIHByb2NzIGVsc2UgJ25vdGZvdW5kJykiIDI+L2Rldi9udWxsIHx8IGVjaG8gJ25vdGZvdW5kJykKZWNobyAiYXl1cmNvbm5lY3QtYXBpIFBJRDogJEFQSV9QSUQiCmlmIFsgIiRBUElfUElEIiAhPSAibm90Zm91bmQiIF0gJiYgWyAtbiAiJEFQSV9QSUQiIF0gJiYgWyAiJEFQSV9QSUQiIC1ndCAwIF0gMj4vZGV2L251bGw7IHRoZW4KICB0ciAnXDAnICdcbicgPCAvcHJvYy8kQVBJX1BJRC9lbnZpcm9uIDI+L2Rldi9udWxsIHwgZ3JlcCAtaSBEQVRBQkFTRV9VUkwgfCBzZWQgJ3N8Ly9bXjpdKjpbXkBdKkB8Ly9VU0VSOlBBU1NAfGcnIHx8IGVjaG8gJ25vIERBVEFCQVNFX1VSTCBpbiBwcm9jZXNzIGVudicKZmkKZWNobyAnPT09IEVDT1NZU1RFTSBDT05GSUcgREFUQUJBU0UgPT09JwpncmVwIC1yICdEQVRBQkFTRV9VUkxcfGRhdGFiYXNlX3VybCcgL29wdC9heXVyY29ubmVjdC9lY29zeXN0ZW0uY29uZmlnLmpzIC9vcHQvYXl1cmNvbm5lY3QvLmVudi5wcm9kdWN0aW9uIC9vcHQvYXl1cmNvbm5lY3QvLmVudi5sb2NhbCAvb3B0L2F5dXJjb25uZWN0Ly5lbnYgL29wdC9heXVyY29ubmVjdC9wYWNrYWdlcy9kYi8uZW52IDI+L2Rldi9udWxsIHwgc2VkICdzfC8vW146XSo6W15AXSpAfC8vVVNFUjpQQVNTQHxnJyB8fCBlY2hvICdubyBtYXRjaGVzJwplY2hvICc9PT0gQUxMIEVOViBGSUxFUyA9PT0nCmZpbmQgL29wdC9heXVyY29ubmVjdCAtbmFtZSAnLmVudionIC10eXBlIGYgMj4vZGV2L251bGwgfCBoZWFkIC0xMAo=
         run: |
           ssh vps "
-            echo '${DATA_SCRIPT}' | base64 -d > /tmp/checkdata.sh
-            bash /tmp/checkdata.sh
-            rm -f /tmp/checkdata.sh
+          echo '${DATA_SCRIPT}' | base64 -d > /tmp/checkdata.sh
+          bash /tmp/checkdata.sh
+          rm -f /tmp/checkdata.sh
           "
 
       - name: fix-db-port (change port 5435 to 5432 in api env files)
@@ -80,20 +80,20 @@ jobs:
           FIX_SCRIPT: IyEvYmluL2Jhc2gKZWNobyAnPT09IEJFRk9SRTogQVBJIEVOViBEQVRBQkFTRV9VUkwgPT09Jwpmb3IgZiBpbiAvb3B0L2F5dXJjb25uZWN0L2FwcHMvYXBpLy5lbnYgL29wdC9heXVyY29ubmVjdC9hcHBzL2FwaS8uZW52LnByb2R1Y3Rpb247IGRvCiAgaWYgWyAtZiAiJGYiIF07IHRoZW4KICAgIGVjaG8gIi0tLSAkZiAtLS0iCiAgICBncmVwIERBVEFCQVNFX1VSTCAiJGYiIHwgc2VkICdzfC8vW146XSo6W15AXSpAfC8vVVNFUjpQQVNTQHxnJwogIGZpCmRvbmUKCmVjaG8gJz09PSBBUFBMWUlORyBGSVg6IGNoYW5naW5nIHBvcnQgNTQzNSB0byA1NDMyID09PScKZm9yIGYgaW4gL29wdC9heXVyY29ubmVjdC9hcHBzL2FwaS8uZW52IC9vcHQvYXl1cmNvbm5lY3QvYXBwcy9hcGkvLmVudi5wcm9kdWN0aW9uOyBkbwogIGlmIFsgLWYgIiRmIiBdOyB0aGVuCiAgICBpZiBncmVwIC1xICJsb2NhbGhvc3Q6NTQzNSIgIiRmIjsgdGhlbgogICAgICBzZWQgLWkgJ3N8bG9jYWxob3N0OjU0MzUvYXl1cmNvbm5lY3R8bG9jYWxob3N0OjU0MzIvYXl1cmNvbm5lY3R8ZycgIiRmIgogICAgICBlY2hvICJGaXhlZDogJGYiCiAgICBlbHNlCiAgICAgIGVjaG8gIk5vIGNoYW5nZSBuZWVkZWQ6ICRmIChwb3J0IDU0MzUgbm90IGZvdW5kKSIKICAgIGZpCiAgZmkKZG9uZQoKZWNobyAnPT09IEFGVEVSOiBBUEkgRU5WIERBAVEFCQVNFX1VSTCA9PT0nCmZvciBmIGluIC9vcHQvYXl1cmNvbm5lY3QvYXBwcy9hcGkvLmVudiAvb3B0L2F5dXJjb25uZWN0L2FwcHMvYXBpLy5lbnYucHJvZHVjdGlvbjsgZG8KICBpZiBbIC1mICIkZiIgXTsgdGhlbgogICAgZWNobyAiLS0tICRmIC0tLSIKICAgIGdyZXAgREFUQUJBU0VfVVJMICIkZiIgfCBzZWQgJ3N8Ly9bXjpdKjpbXkBdKkB8Ly9VU0VSOlBBU1NAfGcnCiAgZmkKZG9uZQoKZWNobyAnPT09IFJFTE9BRElORyBheXVyY29ubmVjdC1hcGkgKGdyYWNlZnVsLCB6ZXJvLWRvd250aW1lLCBzaW5nbGUgYXBwIG9ubHkpID09PScKcG0yIHJlbG9hZCBheXVyY29ubmVjdC1hcGkgLS11cGRhdGUtZW52CmVjaG8gJ0RvbmUuIGF5dXJjb25uZWN0LWFwaSByZWxvYWRlZCB3aXRoIG5ldyBEQVRBQkFTRV9VUkwuJwoKZWNobyAnPT09IFZFUklGWTogbmV3IHByb2Nlc3MgREFUQUJBU0VfVVJMID09PScKc2xlZXAgMwpBUElfUElEPSQocG0yIGpsaXN0IDI+L2Rldi9udWxsIHwgcHl0aG9uMyAtYyAiaW1wb3J0IHN5cyxqc29uOyBwcm9jcz1bcCBmb3IgcCBpbiBqc29uLmxvYWQoc3lzLnN0ZGluKSBpZiBwLmdldCgnbmFtZScpPT0nYXl1cmNvbm5lY3QtYXBpJ107IHByaW50KHByb2NzWzBdWydwaWQnXSBpZiBwcm9jcyBlbHNlICdub3Rmb3VuZCcpIiAyPi9kZXYvbnVsbCB8fCBlY2hvICdub3Rmb3VuZCcpCmVjaG8gIk5ldyBQSUQ6ICRBUElfUElEIgppZiBbICIkQVBJX1BJRCIgIT0gIm5vdGZvdW5kIiBdICYmIFsgLW4gIiRBUElfUElEIiBdICYmIFsgIiRBUElfUElEIiAtZ3QgMCBdIDI+L2Rldi9udWxsOyB0aGVuCiAgdHIgJ1wwJyAnXG4nIDwgL3Byb2MvJEFQSV9QSUQvZW52aXJvbiAyPi9kZXYvbnVsbCB8IGdyZXAgLWkgREFUQUJBU0VfVVJMIHwgc2VkICdzfC8vW146XSo6W15AXSpAfC8vVVNFUjpQQVNTQHxnJyB8fCBlY2hvICdubyBEQVRBQkFTRV9VUkwgaW4gcHJvY2VzcyBlbnYnCmZpCg==
         run: |
           ssh vps "
-            echo '${FIX_SCRIPT}' | base64 -d > /tmp/fixdbport.sh
-            bash /tmp/fixdbport.sh
-            rm -f /tmp/fixdbport.sh
+          echo '${FIX_SCRIPT}' | base64 -d > /tmp/fixdbport.sh
+          bash /tmp/fixdbport.sh
+          rm -f /tmp/fixdbport.sh
           "
 
       - name: fix-pm2-env (patch PM2 dump + ecosystem.config.js, reload ayurconnect-api)
         if: inputs.action == 'fix-pm2-env'
         env:
-          PM2_FIX_SCRIPT: IyEvYmluL2Jhc2gKZWNobyAnPT09IEVDT1NZU1RFTSBDT05GSUcgSlMgPT09JwpjYXQgL29wdC9heXVyY29ubmVjdC9lY29zeXN0ZW0uY29uZmlnLmpzIDI+L2Rldi9udWxsIHx8IGVjaG8gJ05vdCBmb3VuZCBhdCAvb3B0L2F5dXJjb25uZWN0L2Vjb3N5c3RlbS5jb25maWcuanMnCgplY2hvICc9PT0gUE0yIERFU0NSSUJFIGF5dXJjb25uZWN0LWFwaSAoZW52IHNlY3Rpb24pID09PScKcG0yIGRlc2NyaWJlIGF5dXJjb25uZWN0LWFwaSAyPi9kZXYvbnVsbCB8IGdyZXAgLUEgMiAiREFUQUJBU0VfVVJMXHxzdGF0dXNcfHBpZFx8bmFtZSIgfCBoZWFkIC0zMAoKZWNobyAnPT09IFBNMiBEVU1QIEZJTEUgKGF5dXJjb25uZWN0LWFwaSBlbnYpID09PScKcHl0aG9uMyAtYyAiCmltcG9ydCBqc29uLCBzeXMKdHJ5OgogICAgd2l0aCBvcGVuKCcvcm9vdC8ucG0yL2R1bXAucG0yJykgYXMgZjoKICAgICAgICBkYXRhID0ganNvbi5sb2FkKGYpCiAgICBhcHBzID0gW3AgZm9yIHAgaW4gZGF0YSBpZiBwLmdldCgnbmFtZScpID09ICdheXVyY29ubmVjdC1hcGknXQogICAgaWYgYXBwczoKICAgICAgICBlbnYgPSBhcHBzWzBdLmdldCgncG0yX2VudicsIHt9KQogICAgICAgIGRiID0gZW52LmdldCgnZW52Jywge30pLmdldCgnREFUQUJBU0VfVVJMJywgJycpIG9yIGVudi5nZXQoJ0RBVEFCQVNFX1VSTCcsICcnKQogICAgICAgIHByaW50KCdEQVRBQkFTRV9VUkwgcG9ydCBpbiBkdW1wOicsIGRiLnJlcGxhY2UoZGIuc3BsaXQoJzU1JylbMF0rJzonLCAnJykuc3BsaXQoJy8nKVswXSBpZiAnOjUnIGluIGRiIGVsc2UgJ25vdCBmb3VuZCcpCiAgICAgICAgcHJpbnQoJ0FwcCBzY3JpcHQ6JywgZW52LmdldCgncG1fZXhlY19wYXRoJywnJykpCiAgICBlbHNlOgogICAgICAgIHByaW50KCdheXVyY29ubmVjdC1hcGkgbm90IGZvdW5kIGluIGR1bXAnKQpleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICBwcmludCgnRXJyb3I6JywgZSkKIiAyPi9kZXYvbnVsbCB8fCBlY2hvICdDb3VsZCBub3QgcmVhZCBkdW1wIGZpbGUnCgplY2hvICc9PT0gQVBQTFlJTkcgRElSRUNUIFBNMiBFTlYgRklYID09PScKcHl0aG9uMyA8PCAnUFlFT0YnCmltcG9ydCBqc29uLCBzdWJwcm9jZXNzCgojIFJlYWQgZHVtcAp0cnk6CiAgICB3aXRoIG9wZW4oJy9yb290Ly5wbTIvZHVtcC5wbTInKSBhcyBmOgogICAgICAgIGRhdGEgPSBqc29uLmxvYWQoZikKZXhjZXB0OgogICAgcHJpbnQoJ0NvdWxkIG5vdCByZWFkIFBNMiBkdW1wJykKICAgIGV4aXQoMSkKCmNoYW5nZWQgPSBGYWxzZQpmb3IgcHJvYyBpbiBkYXRhOgogICAgaWYgcHJvYy5nZXQoJ25hbWUnKSA9PSAnYXl1cmNvbm5lY3QtYXBpJzoKICAgICAgICBwbTJfZW52ID0gcHJvYy5nZXQoJ3BtMl9lbnYnLCB7fSkKICAgICAgICAjIENoZWNrIGVudi5lbnYgc2VjdGlvbgogICAgICAgIGVudl9zZWN0aW9uID0gcG0yX2Vudi5nZXQoJ2VudicsIHt9KQogICAgICAgIGlmICdEQVRBQkFTRV9VUkwnIGluIGVudl9zZWN0aW9uIGFuZCAnOjU0MzUvJyBpbiBlbnZfc2VjdGlvblsnREFUQUJBU0VfVVJMJ106CiAgICAgICAgICAgIGVudl9zZWN0aW9uWydEQVRBQkFTRV9VUkwnXSA9IGVudl9zZWN0aW9uWydEQVRBQkFTRV9VUkwnXS5yZXBsYWNlKCc6NTQzNS8nLCAnOjU0MzIvJykKICAgICAgICAgICAgY2hhbmdlZCA9IFRydWUKICAgICAgICAgICAgcHJpbnQoJ0ZpeGVkIGVudi5lbnYuREFUQUJBU0VfVVJMJykKICAgICAgICAjIENoZWNrIHBtMl9lbnYgZGlyZWN0CiAgICAgICAgaWYgJ0RBVEFCQVNFX1VSTCcgaW4gcG0yX2VudiBhbmQgJzo1NDM1LycgaW4gcG0yX2VudlsnREFUQUJBU0VfVVJMJ106CiAgICAgICAgICAgIHBtMl9lbnZbJ0RBVEFCQVNFX1VSTCddID0gcG0yX2VudlsnREFUQUJBU0VfVVJMJ10ucmVwbGFjZSgnOjU0MzUvJywgJzo1NDMyLycpCiAgICAgICAgICAgIGNoYW5nZWQgPSBUcnVlCiAgICAgICAgICAgIHByaW50KCdGaXhlZCBwbTJfZW52LkRBVEFCQVNFX1VSTCcpCiAgICAgICAgIyBDaGVjayBlbnZfcHJvZHVjdGlvbgogICAgICAgIGZvciBrZXkgaW4gWydlbnZfcHJvZHVjdGlvbicsICdlbnZfZGV2ZWxvcG1lbnQnLCAnZW52X3N0YWdpbmcnXToKICAgICAgICAgICAgZW52X3AgPSBwbTJfZW52LmdldChrZXksIHt9KQogICAgICAgICAgICBpZiAnREFUQUJBU0VfVVJMJyBpbiBlbnZfcCBhbmQgJzo1NDM1LycgaW4gZW52X3BbJ0RBVEFCQVNFX1VSTCddOgogICAgICAgICAgICAgICAgZW52X3BbJ0RBVEFCQVNFX1VSTCddID0gZW52X3BbJ0RBVEFCQVNFX1VSTCddLnJlcGxhY2UoJzo1NDM1LycsICc6NTQzMi8nKQogICAgICAgICAgICAgICAgY2hhbmdlZCA9IFRydWUKICAgICAgICAgICAgICAgIHByaW50KGYnRml4ZWQge2tleX0uREFUQUJBU0VfVVJMJykKCmlmIGNoYW5nZWQ6CiAgICB3aXRoIG9wZW4oJy9yb290Ly5wbTIvZHVtcC5wbTInLCAndycpIGFzIGY6CiAgICAgICAganNvbi5kdW1wKGRhdGEsIGYsIGluZGVudD0yKQogICAgcHJpbnQoJ1BNMiBkdW1wIGZpbGUgdXBkYXRlZC4gUmVsb2FkaW5nIGF5dXJjb25uZWN0LWFwaS4uLicpCmVsc2U6CiAgICBwcmludCgnREFUQUJBU0VfVVJMIHdpdGggcG9ydCA1NDM1IG5vdCBmb3VuZCBpbiBQTTIgZHVtcC4gVHJ5aW5nIGVjb3N5c3RlbSBjb25maWcgYXBwcm9hY2guLi4nKQpQWUVPRgoKZWNobyAnPT09IFJFTE9BRCBheXVyY29ubmVjdC1hcGkgd2l0aCBuZXcgZW52ID09PScKcG0yIHJlbG9hZCBheXVyY29ubmVjdC1hcGkgLS11cGRhdGUtZW52CgpzbGVlcCAzCmVjaG8gJz09PSBWRVJJRlkgYWZ0ZXIgcmVsb2FkID09PScKQVBJX1BJRD0kKHBtMiBqbGlzdCAyPi9kZXYvbnVsbCB8IHB5dGhvbjMgLWMgImltcG9ydCBzeXMsanNvbjsgcHJvY3M9W3AgZm9yIHAgaW4ganNvbi5sb2FkKHN5cy5zdGRpbikgaWYgcC5nZXQoJ25hbWUnKT09J2F5dXJjb25uZWN0LWFwaSddOyBwcmludChwcm9jc1swXVsncGlkJ10gaWYgcHJvY3MgZWxzZSAnbm90Zm91bmQnKSIgMj4vZGV2L251bGwgfHwgZWNobyAnbm90Zm91bmQnKQplY2hvICJOZXcgUElEOiAkQVBJX1BJRCIKaWYgWyAiJEFQSV9QSUQiICE9ICJub3Rmb3VuZCIgXSAmJiBbIC1uICIkQVBJX1BJRCIgXSAmJiBbICIkQVBJX1BJRCIgLWd0IDAgXSAyPi9kZXYvbnVsbDsgdGhlbgogIHRyICdcMCcgJ1xuJyA8IC9wcm9jLyRBUElfUElEL2Vudmlyb24gMj4vZGV2L251bGwgfCBncmVwIC1pIERBVEFCQVNFX1VSTCB8IHNlZCAnc3wvL1teOl0qOlteQF0qQHwvL1VTRVI6UEFTU0B8ZycgfHwgZWNobyAnbm8gREFUQUJBU0VfVVJMIGluIHByb2Nlc3MgZW52JwpmaQo=
+          PM2_FIX_SCRIPT: IyEvYmluL2Jhc2gKZWNobyAnPT09IEVDT1NZU1RFTSBDT05GSUcgSlMgPT09JwpjYXQgL29wdC9heXVyY29ubmVjdC9lY29zeXN0ZW0uY29uZmlnLmpzIDI+L2Rldi9udWxsIHx8IGVjaG8gJ05vdCBmb3VuZCBhdCBvb3B0L2F5dXJjb25uZWN0L2Vjb3N5c3RlbS5jb25maWcuanMnCgplY2hvICc9PT0gUE0yIERFU0NSSUJFIGF5dXJjb25uZWN0LWFwaSAoZW52IHNlY3Rpb24pID09PScKcG0yIGRlc2NyaWJlIGF5dXJjb25uZWN0LWFwaSAyPi9kZXYvbnVsbCB8IGdyZXAgLUEgMiAiREFUQUJBU0VfVVJMXHxzdGF0dXNcfHBpZFx8bmFtZSIgfCBoZWFkIC0zMAoKZWNobyAnPT09IFBNMiBEVU1QIEZJTEUgKGF5dXJjb25uZWN0LWFwaSBlbnYpID09PScKcHl0aG9uMyAtYyAiCmltcG9ydCBqc29uLCBzeXMKdHJ5OgogICAgd2l0aCBvcGVuKCcvcm9vdC8ucG0yL2R1bXAucG0yJykgYXMgZjoKICAgICAgICBkYXRhID0ganNvbi5sb2FkKGYpCiAgICBhcHBzID0gW3AgZm9yIHAgaW4gZGF0YSBpZiBwLmdldCgnbmFtZScpID09ICdheXVyY29ubmVjdC1hcGknXQogICAgaWYgYXBwczoKICAgICAgICBlbnYgPSBhcHBzWzBdLmdldCgncG0yX2VudicsIHt9KQogICAgICAgIGRiID0gZW52LmdldCgnZW52Jywge30pLmdldCgnREFUQUJBU0VfVVJMJywgJycpIG9yIGVudi5nZXQoJ0RBVEFCQVNFX1VSTCcsICcnKQogICAgICAgIHByaW50KCdEQVRBQkFTRV9VUkwgcG9ydCBpbiBkdW1wOicsIGRiLnJlcGxhY2UoZGIuc3BsaXQoJzU1JylbMF0rJzonLCAnJykuc3BsaXQoJy8nKVswXSBpZiAnOjUnIGluIGRiIGVsc2UgJ25vdCBmb3VuZCcpCiAgICAgICAgcHJpbnQoJ0FwcCBzY3JpcHQ6JywgZW52LmdldCgncG1fZXhlY19wYXRoJywnJykpCiAgICBlbHNlOgogICAgICAgIHByaW50KCdheXVyY29ubmVjdC1hcGkgbm90IGZvdW5kIGluIGR1bXAnKQpleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICBwcmludCgnRXJyb3I6JywgZSkKIiAyPi9kZXYvbnVsbCB8fCBlY2hvICdDb3VsZCBub3QgcmVhZCBkdW1wIGZpbGUnCgplY2hvICc9PT0gQVBQTFlJTkcgRElSRUNUIFBNMiBFTlYgRklYID09PScKcHl0aG9uMyA8PCAnUFlFT0YnCmltcG9ydCBqc29uLCBzdWJwcm9jZXNzCgojIFJlYWQgZHVtcAp0cnk6CiAgICB3aXRoIG9wZW4oJy9yb290Ly5wbTIvZHVtcC5wbTInKSBhcyBmOgogICAgICAgIGRhdGEgPSBqc29uLmxvYWQoZikKZXhjZXB0OgogICAgcHJpbnQoJ0NvdWxkIG5vdCByZWFkIFBNMiBkdW1wJykKICAgIGV4aXQoMSkKCmNoYW5nZWQgPSBGYWxzZQpmb3IgcHJvYyBpbiBkYXRhOgogICAgaWYgcHJvYy5nZXQoJ25hbWUnKSA9PSAnYXl1cmNvbm5lY3QtYXBpJzoKICAgICAgICBwbTJfZW52ID0gcHJvYy5nZXQoJ3BtMl9lbnYnLCB7fSkKICAgICAgICAjIENoZWNrIGVudi5lbnYgc2VjdGlvbgogICAgICAgIGVudl9zZWN0aW9uID0gcG0yX2Vudi5nZXQoJ2VudicsIHt9KQogICAgICAgIGlmICdEQVRBQkFTRV9VUkwnIGluIGVudl9zZWN0aW9uIGFuZCAnOjU0MzUvJyBpbiBlbnZfc2VjdGlvblsnREFUQUJBU0VfVVJMJ106CiAgICAgICAgICAgIGVudl9zZWN0aW9uWydEQVRBQkFTRV9VUkwnXSA9IGVudl9zZWN0aW9uWydEQVRBQkFTRV9VUkwnXS5yZXBsYWNlKCc6NTQzNS8nLCAnOjU0MzIvJykKICAgICAgICAgICAgY2hhbmdlZCA9IFRydWUKICAgICAgICAgICAgcHJpbnQoJ0ZpeGVkIGVudi5lbnYuREFUQUJBU0VfVVJMJykKICAgICAgICAjIENoZWNrIHBtMl9lbnYgZGlyZWN0CiAgICAgICAgaWYgJ0RBVEFCQVNFX1VSTCcgaW4gcG0yX2VudiBhbmQgJzo1NDM1LycgaW4gcG0yX2VudlsnREFUQUJBU0VfVVJMJ106CiAgICAgICAgICAgIHBtMl9lbnZbJ0RBVEFCQVNFX1VSTCddID0gcG0yX2VudlsnREFUQUJBU0VfVVJMJ10ucmVwbGFjZSgnOjU0MzUvJywgJzo1NDMyLycpCiAgICAgICAgICAgIGNoYW5nZWQgPSBUcnVlCiAgICAgICAgICAgIHByaW50KCdGaXhlZCBwbTJfZW52LkRBVEFCQVNFX1VSTCcpCiAgICAgICAgIyBDaGVjayBlbnZfcHJvZHVjdGlvbgogICAgICAgIGZvciBrZXkgaW4gWydlbnZfcHJvZHVjdGlvbicsICdlbnZfZGV2ZWxvcG1lbnQnLCAnZW52X3N0YWdpbmcnXToKICAgICAgICAgICAgZW52X3AgPSBwbTJfZW52LmdldChrZXksIHt9KQogICAgICAgICAgICBpZiAnREFUQUJBU0VfVVJMJyBpbiBlbnZfcCBhbmQgJzo1NDM1LycgaW4gZW52X3BbJ0RBVEFCQVNFX1VSTCddOgogICAgICAgICAgICAgICAgZW52X3BbJ0RBVEFCQVNFX1VSTCddID0gZW52X3BbJ0RBVEFCQVNFX1VSTCddLnJlcGxhY2UoJzo1NDM1LycsICc6NTQzMi8nKQogICAgICAgICAgICAgICAgY2hhbmdlZCA9IFRydWUKICAgICAgICAgICAgICAgIHByaW50KGYnRml4ZWQge2tleX0uREFUQUJBU0VfVVJMJykKCmlmIGNoYW5nZWQ6CiAgICB3aXRoIG9wZW4oJy9yb290Ly5wbTIvZHVtcC5wbTInLCAndycpIGFzIGY6CiAgICAgICAganNvbi5kdW1wKGRhdGEsIGYsIGluZGVudD0yKQogICAgcHJpbnQoJ1BNMiBkdW1wIGZpbGUgdXBkYXRlZC4gUmVsb2FkaW5nIGF5dXJjb25uZWN0LWFwaS4uLicpCmVsc2U6CiAgICBwcmludCgnREFUQUJBU0VfVVJMIHdpdGggcG9ydCA1NDM1IG5vdCBmb3VuZCBpbiBQTTIgZHVtcC4gVHJ5aW5nIGVjb3N5c3RlbSBjb25maWcgYXBwcm9hY2guLi4nKQpQWUVPRgoKZWNobyAnPT09IFJFTE9BRCBheXVyY29ubmVjdC1hcGkgd2l0aCBuZXcgZW52ID09PScKcG0yIHJlbG9hZCBheXVyY29ubmVjdC1hcGkgLS11cGRhdGUtZW52CgpzbGVlcCAzCmVjaG8gJz09PSBWRVJJRlkgYWZ0ZXIgcmVsb2FkID09PScKQVBJX1BJRD0kKHBtMiBqbGlzdCAyPi9kZXYvbnVsbCB8IHB5dGhvbjMgLWMgImltcG9ydCBzeXMsanNvbjsgcHJvY3M9W3AgZm9yIHAgaW4ganNvbi5sb2FkKHN5cy5zdGRpbikgaWYgcC5nZXQoJ25hbWUnKT09J2F5dXJjb25uZWN0LWFwaSddOyBwcmludChwcm9jc1swXVsncGlkJ10gaWYgcHJvY3MgZWxzZSAnbm50Zm91bmQnKSIgMj4vZGV2L251bGwgfHwgZWNobyAnbm90Zm91bmQnKQplY2hvICJOZXcgUElEOiAkQVBJX1BJRCIKaWYgWyAiJEFQSV9QSUQiICE9ICJub3Rmb3VuZCIgXSAmJiBbIC1uICIkQVBJX1BJRCIgXSAmJiBbICIkQVBJX1BJRCIgLWd0IDAgXSAyPi9kZXYvbnVsbDsgdGhlbgogIHRyICdcMCcgJ1xuJyA8IC9wcm9jLyRBUElfUElEL2Vudmlyb24gMj4vZGV2L251bGwgfCBncmVwIC1pIERBVEFCQVNFX1VSTCB8IHNlZCAnc3wvL1teOl0qOlteQF0qQHwvL1VTRVI6UEFTU0B8ZycgfHwgZWNobyAnbm8gREFUQUJBU0VfVVJMIGluIHByb2Nlc3MgZW52JwpmaQo=
         run: |
           ssh vps "
-            echo '${PM2_FIX_SCRIPT}' | base64 -d > /tmp/fixpm2env.sh
-            bash /tmp/fixpm2env.sh
-            rm -f /tmp/fixpm2env.sh
+          echo '${PM2_FIX_SCRIPT}' | base64 -d > /tmp/fixpm2env.sh
+          bash /tmp/fixpm2env.sh
+          rm -f /tmp/fixpm2env.sh
           "
 
       - name: fix-dotenv-override (read .env, reload ayurconnect-api with explicit DATABASE_URL)
@@ -102,22 +102,50 @@ jobs:
           DOTENV_FIX_SCRIPT: IyEvYmluL2Jhc2gKZWNobyAnPT09IFJFQURJTkcgQ09SUkVDVCBEQVRBQkFTRV9VUkwgRlJPTSAuZW52ID09PScKREJfVVJMPSQoZ3JlcCAtRSAnXkRBVEFCQVNFX1VSTD0nIC9vcHQvYXl1cmNvbm5lY3QvYXBwcy9hcGkvLmVudiB8IGhlYWQgLTEgfCBjdXQgLWQnPScgLWYyLSkKaWYgWyAteiAiJERCX1VSTCIgXTsgdGhlbgogIGVjaG8gJ0VSUk9SOiBEQVRBQkFTRV9VUkwgbm90IGZvdW5kIGluIC9vcHQvYXl1cmNvbm5lY3QvYXBwcy9hcGkvLmVudicKICBleGl0IDEKZmkKZWNobyAiUG9ydCBpbiAuZW52OiAkKGVjaG8gJERCX1VSTCB8IGdyZXAgLW8gJzpbMC05XSovYXl1cmNvbm5lY3QnIHwgaGVhZCAtMSkiCgplY2hvICc9PT0gQ1JFQVRJTkcgVEVNUCBFQ09TWVNURU0gQ09ORklHIFdJVEggQ09SUkVDVCBEQVRBQkFTRV9VUkwgPT09JwpjYXQgPiAvdG1wL2Vjb3N5c3RlbV9maXguY29uZmlnLmpzIDw8IEpTRU9GCm1vZHVsZS5leHBvcnRzID0gewogIGFwcHM6IFt7CiAgICBuYW1lOiAnYXl1cmNvbm5lY3QtYXBpJywKICAgIGN3ZDogJy9vcHQvYXl1cmNvbm5lY3QvYXBwcy9hcGknLAogICAgc2NyaXB0OiAnZGlzdC9zZXJ2ZXIuanMnLAogICAgaW50ZXJwcmV0ZXI6ICdub2RlJywKICAgIGVudjogewogICAgICBOT0RFX0VOVjogJ3Byb2R1Y3Rpb24nLAogICAgICBEQVRBQkFTRV9VUkw6ICcke0RCX1VSTH0nCiAgICB9CiAgfV0KfQpKU0VPRgplY2hvICdUZW1wIGNvbmZpZyBjcmVhdGVkLicKCmVjaG8gJz09PSBSRUxPQUQgYXl1cmNvbm5lY3QtYXBpIHdpdGggY29ycmVjdCBEQVRBQkFTRV9VUkwgPT09JwpjZCAvb3B0L2F5dXJjb25uZWN0CnBtMiByZWxvYWQgL3RtcC9lY29zeXN0ZW1fZml4LmNvbmZpZy5qcyAtLXVwZGF0ZS1lbnYKCnNsZWVwIDMKZWNobyAnPT09IFZFUklGWSBhZnRlciByZWxvYWQgPT09JwpBUElfUElEPSQocG0yIGpsaXN0IDI+L2Rldi9udWxsIHwgcHl0aG9uMyAtYyAiaW1wb3J0IHN5cyxqc29uOyBwcm9jcz1bcCBmb3IgcCBpbiBqc29uLmxvYWQoc3lzLnN0ZGluKSBpZiBwLmdldCgnbmFtZScpPT0nYXl1cmNvbm5lY3QtYXBpJ107IHByaW50KHByb2NzWzBdWydwaWQnXSBpZiBwcm9jcyBlbHNlICdub3Rmb3VuZCcpIiAyPi9kZXYvbnVsbCB8fCBlY2hvICdub3Rmb3VuZCcpCmVjaG8gIk5ldyBQSUQ6ICRBUElfUElEIgppZiBbICIkQVBJX1BJRCIgIT0gIm5vdGZvdW5kIiBdICYmIFsgLW4gIiRBUElfUElEIiBdICYmIFsgIiRBUElfUElEIiAtZ3QgMCBdIDI+L2Rldi9udWxsOyB0aGVuCiAgdHIgJ1wwJyAnXG4nIDwgL3Byb2MvJEFQSV9QSUQvZW52aXJvbiAyPi9kZXYvbnVsbCB8IGdyZXAgLWkgREFUQUJBU0VfVVJMIHwgc2VkICdzfC8vW146XSo6W15AXSpAfC8vVVNFUjpQQVNTQHxnJyB8fCBlY2hvICdubyBEQVRBQkFTRV9VUkwgaW4gcHJvY2VzcyBlbnYnCmZpCgpybSAtZiAvdG1wL2Vjb3N5c3RlbV9maXguY29uZmlnLmpzCmVjaG8gJz09PSBET05FID09PScK
         run: |
           ssh vps "
-            echo '${DOTENV_FIX_SCRIPT}' | base64 -d > /tmp/fixdotenv.sh
-            bash /tmp/fixdotenv.sh
-            rm -f /tmp/fixdotenv.sh
+          echo '${DOTENV_FIX_SCRIPT}' | base64 -d > /tmp/fixdotenv.sh
+          bash /tmp/fixdotenv.sh
+          rm -f /tmp/fixdotenv.sh
           "
 
-      - name: Run action
-        if: inputs.action != 'check-db' && inputs.action != 'check-data' && inputs.action != 'fix-db-port' && inputs.action != 'fix-pm2-env' && inputs.action != 'fix-dotenv-override'
+      - name: create-admin (via Better Auth API - correct password hash)
+        if: inputs.action == 'create-admin'
         env:
-          ACTION: ${{ inputs.action }}
           EMAIL: ${{ inputs.email }}
-          DB_URL: ${{ secrets.DATABASE_URL }}
-          SCRIPT_B64: Y29uc3QgeyBQcmlzbWFDbGllbnQgfSA9IHJlcXVpcmUoJ0BwcmlzbWEvY2xpZW50Jyk7
         run: |
           ssh vps "
             set -e
-            export DATABASE_URL='${DB_URL}'
+            DB_URL=\$(grep -E '^DATABASE_URL=' /opt/ayurconnect/apps/api/.env | head -1 | cut -d'=' -f2-)
+            BA_SECRET=\$(grep -E '^BETTER_AUTH_SECRET=' /opt/ayurconnect/apps/api/.env | head -1 | cut -d'=' -f2-)
+            if [ -z \"\$DB_URL\" ]; then echo 'ERROR: DATABASE_URL not found in .env'; exit 1; fi
+            if [ -z \"\$BA_SECRET\" ]; then echo 'ERROR: BETTER_AUTH_SECRET not found in .env'; exit 1; fi
+            echo 'DB_URL port check:' \$(echo \"\$DB_URL\" | grep -o ':[0-9]*/ayurconnect')
+            cd /opt/ayurconnect
+            ADMIN_EMAIL='${EMAIL}' ADMIN_PASSWORD='Admin@12345' ADMIN_NAME='Admin User' \
+              DATABASE_URL=\"\$DB_URL\" BETTER_AUTH_SECRET=\"\$BA_SECRET\" \
+              pnpm tsx scripts/create-admin.ts
+            echo ''
+            echo '=== IMPORTANT: Admin password is Admin@12345 â change after first login! ==='
+          "
+
+      - name: Run action (list-users, list-admins, make-admin)
+        if: >
+          inputs.action != 'check-db' &&
+          inputs.action != 'check-data' &&
+          inputs.action != 'fix-db-port' &&
+          inputs.action != 'fix-pm2-env' &&
+          inputs.action != 'fix-dotenv-override' &&
+          inputs.action != 'create-admin'
+        env:
+          ACTION: ${{ inputs.action }}
+          EMAIL: ${{ inputs.email }}
+          SCRIPT_B64: Y29uc3QgeyBQcmlzbWFDbGllbnQgfSA9IHJlcXVpcmUoJ0BwcmlzbWEvY2xpZW50Jyk7CmNvbnN0IHAgPSBuZXcgUHJpc21hQ2xpZW50KCk7CmNvbnN0IGFjdGlvbiA9IHByb2Nlc3MuZW52LkRCX0FDVElPTiB8fCAnJzsKY29uc3QgZW1haWwgPSBwcm9jZXNzLmVudi5EQl9FTUFJTCB8fCAnJzsKCmFzeW5jIGZ1bmN0aW9uIG1haW4oKSB7CiAgaWYgKGFjdGlvbiA9PT0gJ2xpc3QtdXNlcnMnKSB7CiAgICBjb25zdCB1c2VycyA9IGF3YWl0IHAudXNlci5maW5kTWFueSh7CiAgICAgIHNlbGVjdDogeyBlbWFpbDogdHJ1ZSwgcm9sZTogdHJ1ZSwgY3JlYXRlZEF0OiB0cnVlIH0sCiAgICAgIG9yZGVyQnk6IHsgY3JlYXRlZEF0OiAnZGVzYycgfSwKICAgICAgdGFrZTogNTAsCiAgICB9KTsKICAgIGNvbnNvbGUubG9nKCc9PT0gVVNFUlMgKGxhc3QgNTApID09PScpOwogICAgdXNlcnMuZm5yRWFjaCh1ID0+IGNvbnNvbGUubG9nKHUuZW1haWwsICd8JywgdS5yb2xlLCAnfCcsIHUuY3JlYXRlZEF0KSk7CiAgICBjb25zdCB0b3RhbCA9IGF3YWl0IHAudXNlci5jb3VudCgpOwogICAgY29uc29sZS5sb2coJ1RvdGFsIHVzZXJzOicsIHRvdGFsKTsKICAgIHJldHVybjsKICB9CgogIGlmIChhY3Rpb24gPT09ICdsaXN0LWFkbWlucycpIHsKICAgIGNvbnN0IGFkbWlucyA9IGF3YWl0IHAudXNlci5maW5kTWFueSh7CiAgICAgIHdoZXJlOiB7IHJvbGU6ICdBRE1JTicgfSwKICAgICAgc2VsZWN0OiB7IGVtYWlsOiB0cnVlLCByb2xlOiB0cnVlLCBjcmVhdGVkQXQ6IHRydWUgfSwKICAgIH0pOwogICAgY29uc29sZS5sb2coJz09PSBBRE1JTlMgPT09Jyk7CiAgICBhZG1pbnMuZm5yRWFjaCh1ID0+IGNvbnNvbGUubG9nKHUuZW1haWwsICd8JywgdS5yb2xlLCAnfCcsIHUuY3JlYXRlZEF0KSk7CiAgICBjb25zb2xlLmxvZygnVG90YWwgYWRtaW5zOicsIGFkbWlucy5sZW5ndGgpOwogICAgcmV0dXJuOwogIH0KCiAgaWYgKGFjdGlvbiA9PT0gJ21ha2UtYWRtaW4nKSB7CiAgICBpZiAoIWVtYWlsKSB7IGNvbnNvbGUuZXJyb3IoJ0VSUk9SOiBlbWFpbCByZXF1aXJlZCBmb3IgbWFrZS1hZG1pbicpOyBwcm9jZXNzLmV4aXQoMSk7IH0KICAgIGNvbnN0IHVzZXIgPSBhd2FpdCBwLnVzZXIudXBkYXRlKHsKICAgICAgd2hlcmU6IHsgZW1haWwgfSwKICAgICAgZGF0YTogeyByb2xlOiAnQURNSU4nLCBlbWFpbFZlcmlmaWVkOiB0cnVlIH0sCiAgICB9KTsKICAgIGNvbnNvbGUubG9nKCdNYWRlIGFkbWluOicsIHVzZXIuZW1haWwsICdyb2xlPScgKyB1c2VyLnJvbGUpOwogICAgcmV0dXJuOwogIH0KCiAgY29uc29sZS5sb2coJ1Vua25vd24gYWN0aW9uOicsIGFjdGlvbik7CiAgY29uc29sZS5sb2coJ1N1cHBvcnRlZDogbGlzdC11c2VycywgbGlzdC1hZG1pbnMsIG1ha2UtYWRtaW4nKTsKICBjb25zb2xlLmxvZygnTm90ZTogY3JlYXRlLWFkbWluIHVzZXMgc2NyaXB0cy9jcmVhdGUtYWRtaW4udHMgdmlhIEJldHRlciBBdXRoJyk7CiAgcHJvY2Vzcy5leGl0KDEpOwp9CgptYWluKCkKICAuY2F0Y2goZSA9PiB7IGNvbnNvbGUuZXJyb3IoJ0Vycm9yOicsIGUubWVzc2FnZSk7IHByb2Nlc3MuZXhpdCgxKTsgfSkKICAuZmluYWxseSgoKSA9PiBwLiRkaXNjb25uZWN0KCkpOwo=
+        run: |
+          ssh vps "
+            set -e
+            DB_URL=\$(grep -E '^DATABASE_URL=' /opt/ayurconnect/apps/api/.env | head -1 | cut -d'=' -f2-)
+            if [ -z \"\$DB_URL\" ]; then echo 'ERROR: DATABASE_URL not found in .env'; exit 1; fi
+            echo 'DB_URL port check:' \$(echo \"\$DB_URL\" | grep -o ':[0-9]*/ayurconnect')
+            export DATABASE_URL=\"\$DB_URL\"
             cd /opt/ayurconnect/packages/db
             echo '${SCRIPT_B64}' | base64 -d > ./admin_run.cjs
             DB_ACTION='${ACTION}' DB_EMAIL='${EMAIL}' node ./admin_run.cjs
