@@ -13,7 +13,7 @@ import { formatExperience } from '../../../lib/format'
 //   - Aging indicator: red badge after 7 days waiting
 //   - Sort: oldest pending first by default (FIFO fairness)
 
-import { useEffect, useMemo, useState } from 'react'
+import { Suspense, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { ShieldCheck, ShieldOff, ShieldAlert, ExternalLink, Search, RefreshCw, Clock, MessageSquarePlus, MailQuestion, X, AlertTriangle, RotateCcw, User as UserIcon } from 'lucide-react'
@@ -77,7 +77,7 @@ type ModalState =
   | { kind: 'closed' }
   | { kind: 'decline' | 'request-info' | 'flag' | 'note'; resource: Resource; id: string; name: string }
 
-export default function VerifyQueuePage() {
+function VerifyQueuePage() {
   // Data-holding state moved to store (Phase 1B Zustand). Doctor/hospital
   // arrays, counts, loading + error live in useVerifyStore. Approve/reject
   // route through store actions (optimistic UI + centralised error state).
@@ -569,5 +569,13 @@ function CompletenessBadge({ score }: { score: number }) {
       <ShieldAlert className="w-3 h-3" />
       Profile {score}/10
     </div>
+  )
+}
+
+export default function VerifyQueuePageWrapper() {
+  return (
+    <Suspense>
+      <VerifyQueuePage />
+    </Suspense>
   )
 }
