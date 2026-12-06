@@ -14,6 +14,7 @@ on:
           - create-admin
           - check-db
           - check-data
+          - fix-db-port
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -71,8 +72,19 @@ jobs:
             rm -f /tmp/checkdata.sh
           "
 
+      - name: fix-db-port (change port 5435 to 5432 in api env files)
+        if: inputs.action == 'fix-db-port'
+        env:
+          FIX_SCRIPT: IyEvYmluL2Jhc2gKZWNobyAnPT09IEJFRk9SRTogQVBJIEVOViBEQVRBQkFTRV9VUkwgPT09Jwpmb3IgZiBpbiAvb3B0L2F5dXJjb25uZWN0L2FwcHMvYXBpLy5lbnYgL29wdC9heXVyY29ubmVjdC9hcHBzL2FwaS8uZW52LnByb2R1Y3Rpb247IGRvCiAgaWYgWyAtZiAiJGYiIF07IHRoZW4KICAgIGVjaG8gIi0tLSAkZiAtLS0iCiAgICBncmVwIERBVEFCQVNFX1VSTCAiJGYiIHwgc2VkICdzfC8vW146XSo6W15AXSpAfC8vVVNFUjpQQVNTQHxnJwogIGZpCmRvbmUKCmVjaG8gJz09PSBBUFBMWUlORyBGSVg6IGNoYW5naW5nIHBvcnQgNTQzNSB0byA1NDMyID09PScKZm9yIGYgaW4gL29wdC9heXVyY29ubmVjdC9hcHBzL2FwaS8uZW52IC9vcHQvYXl1cmNvbm5lY3QvYXBwcy9hcGkvLmVudi5wcm9kdWN0aW9uOyBkbwogIGlmIFsgLWYgIiRmIiBdOyB0aGVuCiAgICBpZiBncmVwIC1xICJsb2NhbGhvc3Q6NTQzNSIgIiRmIjsgdGhlbgogICAgICBzZWQgLWkgJ3N8bG9jYWxob3N0OjU0MzUvYXl1cmNvbm5lY3R8bG9jYWxob3N0OjU0MzIvYXl1cmNvbm5lY3R8ZycgIiRmIgogICAgICBlY2hvICJGaXhlZDogJGYiCiAgICBlbHNlCiAgICAgIGVjaG8gIk5vIGNoYW5nZSBuZWVkZWQ6ICRmIChwb3J0IDU0MzUgbm90IGZvdW5kKSIKICAgIGZpCiAgZmkKZG9uZQoKZWNobyAnPT09IEFGVEVSOiBBUEkgRU5WIERBVEFCQVNFX1VSTCA9PT0nCmZvciBmIGluIC9vcHQvYXl1cmNvbm5lY3QvYXBwcy9hcGkvLmVudiAvb3B0L2F5dXJjb25uZWN0L2FwcHMvYXBpLy5lbnYucHJvZHVjdGlvbjsgZG8KICBpZiBbIC1mICIkZiIgXTsgdGhlbgogICAgZWNobyAiLS0tICRmIC0tLSIKICAgIGdyZXAgREFUQUJBU0VfVVJMICIkZiIgfCBzZWQgJ3N8Ly9bXjpdKjpbXkBdKkB8Ly9VU0VSOlBBU1NAfGcnCiAgZmkKZG9uZQoKZWNobyAnPT09IFJFTE9BRElORyBheXVyY29ubmVjdC1hcGkgKGdyYWNlZnVsLCB6ZXJvLWRvd250aW1lLCBzaW5nbGUgYXBwIG9ubHkpID09PScKcG0yIHJlbG9hZCBheXVyY29ubmVjdC1hcGkgLS11cGRhdGUtZW52CmVjaG8gJ0RvbmUuIGF5dXJjb25uZWN0LWFwaSByZWxvYWRlZCB3aXRoIG5ldyBEQVRBQkFTRV9VUkwuJwoKZWNobyAnPT09IFZFUklGWTogbmV3IHByb2Nlc3MgREFUQUJBU0VfVVJMID09PScKc2xlZXAgMwpBUElfUElEPSQocG0yIGpsaXN0IDI+L2Rldi9udWxsIHwgcHl0aG9uMyAtYyAiaW1wb3J0IHN5cyxqc29uOyBwcm9jcz1bcCBmb3IgcCBpbiBqc29uLmxvYWQoc3lzLnN0ZGluKSBpZiBwLmdldCgnbmFtZScpPT0nYXl1cmNvbm5lY3QtYXBpJ107IHByaW50KHByb2NzWzBdWydwaWQnXSBpZiBwcm9jcyBlbHNlICdub3Rmb3VuZCcpIiAyPi9kZXYvbnVsbCB8fCBlY2hvICdub3Rmb3VuZCcpCmVjaG8gIk5ldyBQSUQ6ICRBUElfUElEIgppZiBbICIkQVBJX1BJRCIgIT0gIm5vdGZvdW5kIiBdICYmIFsgLW4gIiRBUElfUElEIiBdICYmIFsgIiRBUElfUElEIiAtZ3QgMCBdIDI+L2Rldi9udWxsOyB0aGVuCiAgdHIgJ1wwJyAnXG4nIDwgL3Byb2MvJEFQSV9QSUQvZW52aXJvbiAyPi9kZXYvbnVsbCB8IGdyZXAgLWkgREFUQUJBU0VfVVJMIHwgc2VkICdzfC8vW146XSo6W15AXSpAfC8vVVNFUjpQQVNTQHxnJyB8fCBlY2hvICdubyBEQVRBQkFTRV9VUkwgaW4gcHJvY2VzcyBlbnYnCmZpCg==
+        run: |
+          ssh vps "
+            echo '${FIX_SCRIPT}' | base64 -d > /tmp/fixdbport.sh
+            bash /tmp/fixdbport.sh
+            rm -f /tmp/fixdbport.sh
+          "
+
       - name: Run action
-        if: inputs.action != 'check-db' && inputs.action != 'check-data'
+        if: inputs.action != 'check-db' && inputs.action != 'check-data' && inputs.action != 'fix-db-port'
         env:
           ACTION: ${{ inputs.action }}
           EMAIL: ${{ inputs.email }}
