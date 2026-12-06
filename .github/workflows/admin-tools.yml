@@ -52,9 +52,9 @@ jobs:
             set -e
             export DATABASE_URL='${DB_URL}'
             cd /opt/ayurconnect/packages/db
-            echo '${SCRIPT_B64}' | base64 -d > ./admin_run.js
-            DB_ACTION='${ACTION}' DB_EMAIL='${EMAIL}' node ./admin_run.js
-            rm -f ./admin_run.js
+            echo '${SCRIPT_B64}' | base64 -d > ./admin_run.cjs
+            DB_ACTION='${ACTION}' DB_EMAIL='${EMAIL}' node ./admin_run.cjs
+            rm -f ./admin_run.cjs
           "
 
       - name: Cleanup
