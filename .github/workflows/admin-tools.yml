@@ -44,7 +44,7 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
           printf 'Host vps\n  HostName %s\n  User root\n  IdentityFile ~/.ssh/deploy_key\n  StrictHostKeyChecking yes\n' \
-            "${{ secrets.SSH_HOTT }}" > ~/.ssh/config
+            "${{ secrets.SSH_HOST }}" > ~/.ssh/config
 
       - name: check-db (read-only diagnosis)
         if: inputs.action == 'check-db'
