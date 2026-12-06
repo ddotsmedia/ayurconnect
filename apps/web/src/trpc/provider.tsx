@@ -7,6 +7,7 @@
 
 import { useState, type ReactNode } from 'react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { SessionProvider } from 'next-auth/react'
 import { trpc, makeTrpcReactClient } from './client'
 
 export function TRPCProvider({ children }: { children: ReactNode }) {
@@ -15,7 +16,7 @@ export function TRPCProvider({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: 30_000,           // 30s — admin dashboards refresh often
+        staleTime: 30_000, // 30s — admin dashboards refresh often
         refetchOnWindowFocus: false, // avoid stampede when switching tabs
         retry: 1,
       },
@@ -24,10 +25,12 @@ export function TRPCProvider({ children }: { children: ReactNode }) {
   const [trpcClient] = useState(() => makeTrpcReactClient())
 
   return (
-    <trpc.Provider client={trpcClient} queryClient={queryClient}>
-      <QueryClientProvider client={queryClient}>
-        {children}
-      </QueryClientProvider>
-    </trpc.Provider>
+    <SessionProvider>
+      <trpc.Provider client={trpcClient} queryClient={queryClient}>
+        <QueryClientProvider client={queryClient}>
+          {children}
+        </QueryClientProvider>
+      </trpc.Provider>
+    </SessionProvider>
   )
 }
