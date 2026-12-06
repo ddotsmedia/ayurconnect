@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next'
 import { Suspense } from 'react'
 import Script from 'next/script'
-import { Navbar, Footer, AyurBotWidget, MobileBottomNav, ServiceWorkerRegister, CookieConsent, TopContactBar, type NavbarSession, type FooterSettings } from '@ayurconnect/ui'
-import { getServerSession } from '../lib/auth'
+import { Footer, AyurBotWidget, MobileBottomNav, ServiceWorkerRegister, CookieConsent, TopContactBar, type FooterSettings } from '@ayurconnect/ui'
 import { StreakCheckIn } from '../components/streak-check-in'
+import { NavbarWithSession } from '../components/navbar-with-session'
 import { InstallPrompt } from '../components/install-prompt'
 import { organizationLd, websiteLd, speakableLd, siteNavigationLd, medicalBusinessLd, ldGraph, SITE_URL } from '../lib/seo'
 import { API_INTERNAL as API } from '../lib/server-fetch'
@@ -242,7 +242,7 @@ Individual pages override via metadata.alternates.languages. */}
 <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ROOT_JSON_LD) }} />
 <TRPCProvider>
 <TopContactBar settings={footerSettings} />
-<Navbar session={navSession} />
+<NavbarWithSession />
 <main id="main-content" className="pb-16 md:pb-0">{children}</main>
 <Footer settings={footerSettings} />
 <AyurBotWidget />
@@ -250,7 +250,7 @@ Individual pages override via metadata.alternates.languages. */}
 <MobileBottomNav />
 <ServiceWorkerRegister />
 <CookieConsent />
-<StreakCheckIn enabled={!!navSession} />
+<StreakCheckIn />
 <InstallPrompt />
 <Suspense fallback={null}><PageViewTracker /></Suspense>
 <Script async src="https://www.googletagmanager.com/gtag/js?id=G-F6WDRDL0N5" strategy="afterInteractive" />
