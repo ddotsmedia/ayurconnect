@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { headers as nextHeaders } from 'next/headers'
@@ -60,11 +61,13 @@ export default async function SavedJobsPage({ searchParams }: { searchParams: Pr
             <Link href="/jobs" className="mt-4 inline-block px-5 py-2 bg-kerala-700 hover:bg-kerala-800 text-white text-sm font-semibold rounded">Browse jobs</Link>
           </div>
         ) : (
-          <SavedJobsClient
-            initial={items}
-            active={{ type: sp.type ?? '', district: sp.district ?? '', specialty: sp.specialty ?? '' }}
-            options={{ types, districts, specialties }}
-          />
+          <Suspense>
+            <SavedJobsClient
+              initial={items}
+              active={{ type: sp.type ?? '', district: sp.district ?? '', specialty: sp.specialty ?? '' }}
+              options={{ types, districts, specialties }}
+            />
+          </Suspense>
         )}
       </div>
     </div>
