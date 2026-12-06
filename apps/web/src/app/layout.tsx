@@ -208,10 +208,7 @@ children,
 }: {
 children: React.ReactNode
 }) {
-const [sess, footerSettings] = await Promise.all([getServerSession(), fetchFooterSettings()])
-const navSession: NavbarSession = sess
-? { user: { id: sess.user.id, email: sess.user.email, name: sess.user.name, role: sess.user.role, image: sess.user.image ?? null } }
-: null
+const footerSettings = await fetchFooterSettings()
 
 return (
 <html lang="en" className={`${cormorant.variable} ${inter.variable}`}>
