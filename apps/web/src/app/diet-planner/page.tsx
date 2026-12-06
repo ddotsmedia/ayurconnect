@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { GradientHero } from '@ayurconnect/ui'
@@ -39,7 +39,7 @@ const SEASONS = [
 
 const COMMON_CONDITIONS = ['stress', 'insomnia', 'acidity', 'constipation', 'weight gain', 'weight loss', 'low energy', 'joint pain', 'diabetes', 'PCOS', 'skin issues', 'thyroid'] as const
 
-export default function DietPlannerPage() {
+function DietPlannerInner() {
   const params = useSearchParams()
   const initialDosha = (DOSHAS.find((d) => d.value === params.get('dosha'))?.value ?? 'vata') as typeof DOSHAS[number]['value']
 
@@ -302,5 +302,13 @@ export default function DietPlannerPage() {
         </>
       )}
     </>
+  )
+}
+
+export default function DietPlannerPage() {
+  return (
+    <Suspense>
+      <DietPlannerInner />
+    </Suspense>
   )
 }
