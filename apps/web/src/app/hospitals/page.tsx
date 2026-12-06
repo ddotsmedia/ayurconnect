@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { GradientHero } from '@ayurconnect/ui'
 import { ShieldCheck, MapPin, Phone, Award } from 'lucide-react'
 import { API_INTERNAL as API } from '../../lib/server-fetch'
@@ -106,14 +107,16 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Pr
           preserveParams={sp as Record<string, string | undefined>}
         />
 
-        <HospitalFilterBar
-          initialCountry={sp.country ?? 'IN'}
-          initialState={sp.state ?? ''}
-          initialDistrict={sp.district ?? ''}
-          initialType={sp.type ?? ''}
-          initialVerified={sp.verified ?? ''}
-          initialQ={sp.q ?? ''}
-        />
+        <Suspense>
+          <HospitalFilterBar
+            initialCountry={sp.country ?? 'IN'}
+            initialState={sp.state ?? ''}
+            initialDistrict={sp.district ?? ''}
+            initialType={sp.type ?? ''}
+            initialVerified={sp.verified ?? ''}
+            initialQ={sp.q ?? ''}
+          />
+        </Suspense>
 
         <p className="text-sm text-muted mb-6">
           <strong className="text-ink">{hospitals.length}</strong> centre{hospitals.length === 1 ? '' : 's'}
