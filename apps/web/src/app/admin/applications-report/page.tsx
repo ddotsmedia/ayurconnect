@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation'
+import { Suspense } from 'react'
 import { headers as nextHeaders } from 'next/headers'
 import { getServerSession } from '../../../lib/auth'
 import { API_INTERNAL } from '../../../lib/server-fetch'
@@ -31,17 +32,19 @@ export default async function ApplicationsReportPage({ searchParams }: { searchP
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       <h1 className="font-serif text-2xl text-ink">Applications report</h1>
       <p className="text-xs text-gray-600 mt-1">{total} total (showing up to 500 most recent).</p>
-      <ApplicationsReportClient
-        initial={items}
-        active={{
-          from:     sp.from     ?? '',
-          to:       sp.to       ?? '',
-          status:   sp.status   ?? '',
-          type:     sp.type     ?? '',
-          district: sp.district ?? '',
-          search:   sp.search   ?? '',
-        }}
-      />
+      <Suspense>
+        <ApplicationsReportClient
+          initial={items}
+          active={{
+            from:     sp.from     ?? '',
+            to:       sp.to       ?? '',
+            status:   sp.status   ?? '',
+            type:     sp.type     ?? '',
+            district: sp.district ?? '',
+            search:   sp.search   ?? '',
+          }}
+        />
+      </Suspense>
     </div>
   )
 }
