@@ -13,6 +13,7 @@ on:
           - list-users
           - create-admin
           - check-db
+          - check-data
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -65,8 +66,22 @@ jobs:
             pm2 env ayurconnect-web 2>/dev/null | grep DATABASE_URL | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g" || echo "no ayurconnect-web"
           '
 
+      - name: check-data (count rows in ayurconnect db)
+        if: inputs.action == 'check-data'
+        run: |
+          ssh vps '
+            echo "=== TABLES AND ROW COUNTS IN ayurconnect DATABASE ==="
+            psql -U postgres -d ayurconnect -c "SELECT schemaname, tablename, n_live_tup as approx_rows FROM pg_stat_user_tables ORDER BY tablename;" 2>/dev/null \
+              || sudo -u postgres psql -d ayurconnect -c "SELECT schemaname, tablename, n_live_tup as approx_rows FROM pg_stat_user_tables ORDER BY tablename;" 2>/dev/null \
+              || echo "cannot query"
+            echo ""
+            echo "=== PM2 DATABASE_URL ==="
+            pm2 env ayurconnect-api 2>/dev/null | grep -i DATABASE_URL | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g" || echo "no DATABASE_URL in ayurconnect-api"
+            pm2 env ayurconnect-web 2>/dev/null | grep -i DATABASE_URL | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g" || echo "no DATABASE_URL in ayurconnect-web"
+          '
+
       - name: Run action
-        if: inputs.action != 'check-db'
+        if: inputs.action != 'check-db' && inputs.action != 'check-data'
         env:
           ACTION: ${{ inputs.action }}
           EMAIL: ${{ inputs.email }}
