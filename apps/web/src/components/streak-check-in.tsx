@@ -1,18 +1,12 @@
 'use client'
-
-// Fires a streak check-in POST once per browser session when the user is
-// authenticated. Uses useSession() directly so the root layout no longer
-// needs to call getServerSession() just to pass the enabled prop.
-
 import { useEffect } from 'react'
-import { useSession } from 'next-auth/react'
+import { useSession } from '../lib/auth-client'
 
 const KEY = 'streak-checkin-done'
 
 export function StreakCheckIn() {
-  const { data: session } = useSession()
-  const enabled = !!session?.user
-
+  const { data } = useSession()
+  const enabled = !!data?.user
   useEffect(() => {
     if (!enabled) return
     try {
@@ -22,6 +16,5 @@ export function StreakCheckIn() {
         .catch(() => {})
     } catch {}
   }, [enabled])
-
   return null
 }
