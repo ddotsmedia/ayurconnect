@@ -46,64 +46,8 @@ jobs:
           ACTION: ${{ inputs.action }}
           EMAIL: ${{ inputs.email }}
           DB_URL: ${{ secrets.DATABASE_URL }}
+          SCRIPT_B64: Y29uc3QgeyBQcmlzbWFDbGllbnQgfSA9IHJlcXVpcmUoJ0BwcmlzbWEvY2xpZW50Jyk7CmNvbnN0IGNyeXB0byA9IHJlcXVpcmUoJ2NyeXB0bycpOwpjb25zdCBwID0gbmV3IFByaXNtYUNsaWVudCgpOwpjb25zdCBhY3Rpb24gPSBwcm9jZXNzLmVudi5EQl9BQ1RJT047CmNvbnN0IGVtYWlsID0gcHJvY2Vzcy5lbnYuREJfRU1BSUw7CmFzeW5jIGZ1bmN0aW9uIHJ1bigpIHsKICBpZiAoYWN0aW9uID09PSAnbGlzdC1hZG1pbnMnKSB7CiAgICBjb25zdCB1c2VycyA9IGF3YWl0IHAudXNlci5maW5kTWFueSh7IHdoZXJlOiB7IHJvbGU6ICdBRE1JTicgfSwgc2VsZWN0OiB7IGlkOiB0cnVlLCBlbWFpbDogdHJ1ZSwgbmFtZTogdHJ1ZSwgY3JlYXRlZEF0OiB0cnVlIH0gfSk7CiAgICBjb25zb2xlLmxvZyhKU09OLnN0cmluZ2lmeSh1c2VycywgbnVsbCwgMikpOwogIH0gZWxzZSBpZiAoYWN0aW9uID09PSAnbGlzdC11c2VycycpIHsKICAgIGNvbnN0IHVzZXJzID0gYXdhaXQgcC51c2VyLmZpbmRNYW55KHsgc2VsZWN0OiB7IGlkOiB0cnVlLCBlbWFpbDogdHJ1ZSwgbmFtZTogdHJ1ZSwgcm9sZTogdHJ1ZSwgY3JlYXRlZEF0OiB0cnVlIH0sIG9yZGVyQnk6IHsgY3JlYXRlZEF0OiAnZGVzYycgfSwgdGFrZTogMjAgfSk7CiAgICBjb25zb2xlLmxvZyhKU09OLnN0cmluZ2lmeSh1c2VycywgbnVsbCwgMikpOwogIH0gZWxzZSBpZiAoYWN0aW9uID09PSAnbWFrZS1hZG1pbicpIHsKICAgIGNvbnN0IHJlc3VsdCA9IGF3YWl0IHAudXNlci51cGRhdGVNYW55KHsgd2hlcmU6IHsgZW1haWw6IGVtYWlsIH0sIGRhdGE6IHsgcm9sZTogJ0FETUlOJyB9IH0pOwogICAgaWYgKHJlc3VsdC5jb3VudCA9PT0gMCkgeyBjb25zb2xlLmVycm9yKCdObyB1c2VyIGZvdW5kOiAnICsgZW1haWwpOyBwcm9jZXNzLmV4aXQoMSk7IH0KICAgIGNvbnNvbGUubG9nKCdVcGRhdGVkICcgKyByZXN1bHQuY291bnQgKyAnIHVzZXIgdG8gQURNSU46ICcgKyBlbWFpbCk7CiAgfSBlbHNlIGlmIChhY3Rpb24gPT09ICdjcmVhdGUtYWRtaW4nKSB7CiAgICBjb25zdCB1aWQgPSBjcnlwdG8ucmFuZG9tVVVJRCgpOwogICAgY29uc3Qgc2FsdCA9IGNyeXB0by5yYW5kb21CeXRlcygxNikudG9TdHJpbmcoJ2hleCcpOwogICAgY29uc3QgaGFzaCA9IGNyeXB0by5zY3J5cHRTeW5jKCdBZG1pbkAyMDI2U2VjdXJlJywgQnVmZmVyLmZyb20oc2FsdCwgJ2hleCcpLCA2NCkudG9TdHJpbmcoJ2hleCcpOwogICAgY29uc3Qgc3RvcmVkID0gc2FsdCArICc6JyArIGhhc2g7CiAgICBjb25zdCB1c2VyID0gYXdhaXQgcC51c2VyLnVwc2VydCh7IHdoZXJlOiB7IGVtYWlsOiBlbWFpbCB9LCB1cGRhdGU6IHsgcm9sZTogJ0FETUlOJywgdXBkYXRlZEF0OiBuZXcgRGF0ZSgpIH0sIGNyZWF0ZTogeyBpZDogdWlkLCBlbWFpbDogZW1haWwsIG5hbWU6ICdBZG1pbicsIHJvbGU6ICdBRE1JTicsIGVtYWlsVmVyaWZpZWQ6IGZhbHNlLCBjcmVhdGVkQXQ6IG5ldyBEYXRlKCksIHVwZGF0ZWRBdDogbmV3IERhdGUoKSB9IH0pOwogICAgYXdhaXQgcC5hY2NvdW50LnVwc2VydCh7IHdoZXJlOiB7IHByb3ZpZGVySWRfYWNjb3VudElkOiB7IHByb3ZpZGVySWQ6ICdjcmVkZW50aWFsJywgYWNjb3VudElkOiBlbWFpbCB9IH0sIHVwZGF0ZTogeyBwYXNzd29yZDogc3RvcmVkLCB1cGRhdGVkQXQ6IG5ldyBEYXRlKCkgfSwgY3JlYXRlOiB7IGlkOiBjcnlwdG8ucmFuZG9tVVVJRCgpLCBhY2NvdW50SWQ6IGVtYWlsLCBwcm92aWRlcklkOiAnY3JlZGVudGlhbCcsIHVzZXJJZDogdXNlci5pZCwgcGFzc3dvcmQ6IHN0b3JlZCwgY3JlYXRlZEF0OiBuZXcgRGF0ZSgpLCB1cGRhdGVkQXQ6IG5ldyBEYXRlKCkgfSB9KTsKICAgIGNvbnNvbGUubG9nKCdBZG1pbiBjcmVhdGVkL3VwZGF0ZWQ6ICcgKyBlbWFpbCk7CiAgICBjb25zb2xlLmxvZygnUGFzc3dvcmQ6IEFkbWluQDIwMjZTZWN1cmUnKTsKICB9CiAgYXdhaXQgcC4kZGlzY29ubmVjdCgpOwp9CnJ1bigpLmNhdGNoKGUgPT4geyBjb25zb2xlLmVycm9yKGUubWVzc2FnZSk7IHByb2Nlc3MuZXhpdCgxKTsgfSk7Cg==
         run: |
-          cat > /tmp/db_script.js << 'JSEOF'
-const { PrismaClient } = require('@prisma/client');
-const crypto = require('crypto');
-const p = new PrismaClient();
-const action = process.env.DB_ACTION;
-const email = process.env.DB_EMAIL;
-
-async function run() {
-  if (action === 'list-admins') {
-    const users = await p.user.findMany({
-      where: { role: 'ADMIN' },
-      select: { id: true, email: true, name: true, createdAt: true }
-    });
-    console.log(JSON.stringify(users, null, 2));
-  } else if (action === 'list-users') {
-    const users = await p.user.findMany({
-      select: { id: true, email: true, name: true, role: true, createdAt: true },
-      orderBy: { createdAt: 'desc' },
-      take: 20
-    });
-    console.log(JSON.stringify(users, null, 2));
-  } else if (action === 'make-admin') {
-    const result = await p.user.updateMany({
-      where: { email: email },
-      data: { role: 'ADMIN' }
-    });
-    if (result.count === 0) {
-      console.error('No user found: ' + email);
-      process.exit(1);
-    }
-    console.log('Updated ' + result.count + ' user to ADMIN: ' + email);
-  } else if (action === 'create-admin') {
-    const uid = crypto.randomUUID();
-    const salt = crypto.randomBytes(16).toString('hex');
-    const hash = crypto.scryptSync('Admin@2026Secure', Buffer.from(salt, 'hex'), 64).toString('hex');
-    const stored = salt + ':' + hash;
-    const user = await p.user.upsert({
-      where: { email: email },
-      update: { role: 'ADMIN', updatedAt: new Date() },
-      create: { id: uid, email: email, name: 'Admin', role: 'ADMIN', emailVerified: false, createdAt: new Date(), updatedAt: new Date() }
-    });
-    await p.account.upsert({
-      where: { providerId_accountId: { providerId: 'credential', accountId: email } },
-      update: { password: stored, updatedAt: new Date() },
-      create: { id: crypto.randomUUID(), accountId: email, providerId: 'credential', userId: user.id, password: stored, createdAt: new Date(), updatedAt: new Date() }
-    });
-    console.log('Admin created/updated: ' + email);
-    console.log('Password: Admin@2026Secure');
-  }
-  await p.$disconnect();
-}
-
-run().catch(e => { console.error(e.message); process.exit(1); });
-          JSEOF
-
-          SCRIPT_B64=$(base64 -w 0 /tmp/db_script.js)
-
           ssh vps "
             set -e
             export DATABASE_URL='${DB_URL}'
