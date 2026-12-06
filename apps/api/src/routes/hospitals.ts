@@ -198,17 +198,23 @@ const hospitals: FastifyPluginAsync = async (fastify) => {
 
   // Admin-only counts widget — pending/needs-info/flagged across both entities.
   fastify.get('/_admin/queue-counts', { preHandler: fastify.requireAdmin }, async () => {
-    const [docPending, docNeeds, docFlagged, hosPending, hosNeeds, hosFlagged] = await Promise.all([
-      fastify.prisma.doctor.count({   where: { moderationStatus: 'pending' } }),
-      fastify.prisma.doctor.count({   where: { moderationStatus: 'needs-info' } }),
-      fastify.prisma.doctor.count({   where: { moderationStatus: 'flagged' } }),
+    const [docPending, docNeeds, docFlagged, hosPending, hosNeeds, hosFlagged,
+           docOldest, hosOldest] = await Promise.all([
+      fastify.prisma.doctor.count({ where: { moderationStatus: 'pending' } }),
+      fastify.prisma.doctor.count({ where: { moderationStatus: 'needs-info' } }),
+      fastify.prisma.doctor.count({ where: { moderationStatus: 'flagged' } }),
       fastify.prisma.hospital.count({ where: { moderationStatus: 'pending' } }),
       fastify.prisma.hospital.count({ where: { moderationStatus: 'needs-info' } }),
       fastify.prisma.hospital.count({ where: { moderationStatus: 'flagged' } }),
+      fastify.prisma.doctor.findFirst({ where: { moderationStatus: { in: ['pending','needs-info','flagged'] } }, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
+      fastify.prisma.hospital.findFirst({ where: { moderationStatus: { in: ['pending','needs-info','flagged'] } }, orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
     ])
+    const msPerDay = 86400_000
+    const docOldestDays = docOldest?.createdAt ? Math.floor((Date.now() - new Date(docOldest.createdAt).getTime()) / msPerDay) : 0
+    const hosOldestDays = hosOldest?.createdAt ? Math.floor((Date.now() - new Date(hosOldest.createdAt).getTime()) / msPerDay) : 0
     return {
-      doctors:   { pending: docPending, needsInfo: docNeeds, flagged: docFlagged, total: docPending + docNeeds + docFlagged },
-      hospitals: { pending: hosPending, needsInfo: hosNeeds, flagged: hosFlagged, total: hosPending + hosNeeds + hosFlagged },
+      doctors:   { pending: docPending, needsInfo: docNeeds, flagged: docFlagged, total: docPending + docNeeds + docFlagged, oldestWaitingDays: docOldestDays },
+      hospitals: { pending: hosPending, needsInfo: hosNeeds, flagged: hosFlagged, total: hosPending + hosNeeds + hosFlagged, oldestWaitingDays: hosOldestDays },
     }
   })
 
