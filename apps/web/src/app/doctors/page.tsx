@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Suspense } from 'react'
 import { headers as nextHeaders } from 'next/headers'
 import { DoctorCard, GradientHero, type DoctorCardData } from '@ayurconnect/ui'
 import { X } from 'lucide-react'
@@ -103,17 +104,19 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
             with country-dependent state options. URL stays in sync — sharing /doctors?country=AE
             survives full page reloads + back button. */}
         <div className="order-2 lg:order-1">
-        <DoctorFilterSidebar
-          country={sp.country ?? 'IN'}
-          state={sp.state ?? ''}
-          district={sp.district ?? ''}
-          specialization={sp.specialization ?? ''}
-          language={sp.language ?? ''}
-          verified={sp.verified ?? ''}
-          online={sp.online ?? ''}
-          sort={sp.sort ?? 'rating'}
-          q={sp.q ?? ''}
-        />
+        <Suspense>
+          <DoctorFilterSidebar
+            country={sp.country ?? 'IN'}
+            state={sp.state ?? ''}
+            district={sp.district ?? ''}
+            specialization={sp.specialization ?? ''}
+            language={sp.language ?? ''}
+            verified={sp.verified ?? ''}
+            online={sp.online ?? ''}
+            sort={sp.sort ?? 'rating'}
+            q={sp.q ?? ''}
+          />
+        </Suspense>
         </div>
 
         {/* RESULTS */}
