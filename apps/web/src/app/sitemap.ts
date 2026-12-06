@@ -4,7 +4,7 @@ import { CONDITION_SLUGS } from './treatments/_data/conditions'
 import { PRODUCT_SLUGS } from './products/_data/products'
 import { CASE_STUDY_SLUGS } from './case-studies/_data/cases'
 import { CONDITIONS as SEO_CONDITIONS } from './conditions/_data/conditions'
-import { CITIES as SEO_CITIES } from './conditionsh/_data/cities'
+import { CITIES as SEO_CITIES } from './conditions/_data/cities'
 import { ANSWERED_QA } from './learn/ask-the-classics/_answered'
 import { EVENT_SLUGS } from '@/lib/data/events-seed'
 import { DISTRICT_SLUGS as HOSPITAL_DISTRICT_SLUGS } from './hospitals/in/[district]/_slugs'
@@ -414,7 +414,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })),
     // /conditions/[slug]/[city] — programmatic long-tail (condition x geo).
     ...SEO_CONDITIONS.flatMap((c) =>
-      SEO_CITIES.map((ci) => ({
+      SEO_CITIES.map((ci: (typeof SEO_CITIES)[number]) => ({
         url: `${BASE}/conditions/${c.slug}/${ci.slug}`,
         lastModified: now,
         changeFrequency: 'monthly' as const,
