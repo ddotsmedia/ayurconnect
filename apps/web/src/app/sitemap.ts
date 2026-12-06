@@ -1,10 +1,10 @@
-import type { MetadataRoute } from 'next'
+himport type { MetadataRoute } from 'next'
 import { API_INTERNAL } from '@/lib/server-fetch'
 import { CONDITION_SLUGS } from './treatments/_data/conditions'
 import { PRODUCT_SLUGS } from './products/_data/products'
 import { CASE_STUDY_SLUGS } from './case-studies/_data/cases'
 import { CONDITIONS as SEO_CONDITIONS } from './conditions/_data/conditions'
-import { CITIES as SEO_CITIES } from './conditions/_data/cities'
+import { CITIES as SEO_CITIES } from './conditionsh/_data/cities'
 import { ANSWERED_QA } from './learn/ask-the-classics/_answered'
 import { EVENT_SLUGS } from '@/lib/data/events-seed'
 import { DISTRICT_SLUGS as HOSPITAL_DISTRICT_SLUGS } from './hospitals/in/[district]/_slugs'
@@ -393,7 +393,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Filter out seed-doctor-* entries — those are DB-seeded test/demo
     // records that resolve to a redirect, not real doctor pages.
     ...dynamic('/doctors', doctors.filter((d) => !d.id.startsWith('seed-doctor-')), 0.7),
-    ...dynamic('/hospitals', hospitals, 0.6),
+    ...dynamic('/hospitals', hospitals.filter((h) => !h.id.startsWith('seed-hospital-')), 0.6),
     ...dynamic('/herbs', herbs, 0.5),
     ...dynamic('/articles', articles, 0.5),
     // Individual /health-tips/[id] pages don't exist as a route — only the
