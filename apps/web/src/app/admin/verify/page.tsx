@@ -14,6 +14,7 @@ import { formatExperience } from '../../../lib/format'
 //   - Sort: oldest pending first by default (FIFO fairness)
 
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { ShieldCheck, ShieldOff, ShieldAlert, ExternalLink, Search, RefreshCw, Clock, MessageSquarePlus, MailQuestion, X, AlertTriangle, RotateCcw, User as UserIcon } from 'lucide-react'
 import { adminApi } from '../../../lib/admin-api'
@@ -92,8 +93,10 @@ export default function VerifyQueuePage() {
   const doReject   = useVerifyStore((s) => s.reject)
 
   // Local UI state
-  const [resource, setResource]   = useState<Resource>('doctor')
-  const [status, setStatus]       = useState<Status>('pending')
+  const params      = useSearchParams()
+  const rawResource  = (params.get('resource') ?? 'doctor').replace(/s$/, '') as Resource
+  const [resource, setResource]   = useState<Resource>(rawResource)
+  const [status, setStatus]       = useState<Status>((params.get('status') as Status) ?? 'pending')
   const [q, setQ]                 = useState('')
   const [busyId, setBusyId]       = useState<string | null>(null)
   const [modal, setModal]         = useState<ModalState>({ kind: 'closed' })
