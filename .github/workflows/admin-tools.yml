@@ -50,35 +50,26 @@ jobs:
             echo "=== ENV FILES IN /opt/ayurconnect ==="
             for f in /opt/ayurconnect/.env.local /opt/ayurconnect/.env.production /opt/ayurconnect/.env /opt/ayurconnect/packages/db/.env; do
               if [ -f "$f" ]; then
-                echo ""
                 echo "--- FILE: $f ---"
                 grep DATABASE_URL "$f" | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g"
               else
                 echo "NOT FOUND: $f"
               fi
             done
-            echo ""
             echo "=== POSTGRESQL DATABASES ==="
             psql -U postgres -l 2>/dev/null || sudo -u postgres psql -l 2>/dev/null || echo "Cannot list via psql"
-            echo ""
-            echo "=== PM2 DATABASE_URL ==="
-            pm2 env ayurconnect-api 2>/dev/null | grep DATABASE_URL | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g" || echo "no ayurconnect-api"
-            pm2 env ayurconnect-web 2>/dev/null | grep DATABASE_URL | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g" || echo "no ayurconnect-web"
           '
 
       - name: check-data (count rows in ayurconnect db)
         if: inputs.action == 'check-data'
+        env:
+          DATA_SCRIPT: IyEvYmluL2Jhc2gKZWNobyAnPT09IFBNMiBMSVNUID09PScKcG0yIGxpc3QgMj4mMSB8IGhlYWQgLTUwCmVjaG8gJz09PSBQU1FMIFRFU1QgPT09Jwpwc3FsIC1VIHBvc3RncmVzIC1kIGF5dXJjb25uZWN0IC1jICJTRUxFQ1QgY3VycmVudF9kYXRhYmFzZSgpLCBjdXJyZW50X3VzZXI7IiAyPiYxCmVjaG8gJz09PSBBTEwgVEFCTEVTID09PScKcHNxbCAtVSBwb3N0Z3JlcyAtZCBheXVyY29ubmVjdCAtYyAiU0VMRUNUIHNjaGVtYW5hbWUsIHRhYmxlbmFtZSBGUk9NIHBnX3RhYmxlcyBXSEVSRSBzY2hlbWFuYW1lID0gJ3B1YmxpYycgT1JERVIgQlkgdGFibGVuYW1lOyIgMj4mMQplY2hvICc9PT0gUk9XIENPVU5UUyA9PT0nCnBzcWwgLVUgcG9zdGdyZXMgLWQgYXl1cmNvbm5lY3QgLWMgIlNFTEVDVCBzY2hlbWFuYW1lLCB0YWJsZW5hbWUsIG5fbGl2ZV90dXAgRlJPTSBwZ19zdGF0X3VzZXJfdGFibGVzIE9SREVSIEJZIHRhYmxlbmFtZTsiIDI+JjEKZWNobyAnPT09IFBNMiBEQVRBQkFTRV9VUkwgPT09JwpwbTIgZW52IGF5dXJjb25uZWN0LWFwaSAyPiYxIHwgZ3JlcCAtaSBEQVRBQkFTRV9VUkwgfCBzZWQgJ3N8Ly9bXjpdKjpbXkBdKkB8Ly9VU0VSOlBBU1NAfGcnIHx8IGVjaG8gJ25vIERBVEFCQVNFX1VSTCBpbiBheXVyY29ubmVjdC1hcGknCnBtMiBlbnYgYXl1cmNvbm5lY3Qtd2ViIDI+JjEgfCBncmVwIC1pIERBVEFCQVNFX1VSTCB8IHNlZCAnc3wvL1teOl0qOlteQF0qQHwvL1VTRVI6UEFTU0B8ZycgfHwgZWNobyAnbm8gREFUQUJBU0VfVVJMIGluIGF5dXJjb25uZWN0LXdlYic=
         run: |
-          ssh vps '
-            echo "=== TABLES AND ROW COUNTS IN ayurconnect DATABASE ==="
-            psql -U postgres -d ayurconnect -c "SELECT schemaname, tablename, n_live_tup as approx_rows FROM pg_stat_user_tables ORDER BY tablename;" 2>/dev/null \
-              || sudo -u postgres psql -d ayurconnect -c "SELECT schemaname, tablename, n_live_tup as approx_rows FROM pg_stat_user_tables ORDER BY tablename;" 2>/dev/null \
-              || echo "cannot query"
-            echo ""
-            echo "=== PM2 DATABASE_URL ==="
-            pm2 env ayurconnect-api 2>/dev/null | grep -i DATABASE_URL | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g" || echo "no DATABASE_URL in ayurconnect-api"
-            pm2 env ayurconnect-web 2>/dev/null | grep -i DATABASE_URL | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g" || echo "no DATABASE_URL in ayurconnect-web"
-          '
+          ssh vps "
+            echo '${DATA_SCRIPT}' | base64 -d > /tmp/checkdata.sh
+            bash /tmp/checkdata.sh
+            rm -f /tmp/checkdata.sh
+          "
 
       - name: Run action
         if: inputs.action != 'check-db' && inputs.action != 'check-data'
