@@ -114,8 +114,8 @@ jobs:
         run: |
           ssh vps "
             set -e
-            DB_URL=\$(grep -E '^DATABASE_URL=' /opt/ayurconnect/apps/api/.env | head -1 | cut -d'=' -f2-)
-            BA_SECRET=\$(grep -E '^BETTER_AUTH_SECRET=' /opt/ayurconnect/apps/api/.env | head -1 | cut -d'=' -f2-)
+            DB_URL=\$(grep -E '^DATABASE_URL=' /opt/ayurconnect/apps/api/.env | head -1 | cut -d'=' -f2- | tr -d '\"')
+            BA_SECRET=\$(grep -E '^BETTER_AUTH_SECRET=' /opt/ayurconnect/apps/api/.env | head -1 | cut -d'=' -f2- | tr -d '\"')
             if [ -z \"\$DB_URL\" ]; then echo 'ERROR: DATABASE_URL not found in .env'; exit 1; fi
             if [ -z \"\$BA_SECRET\" ]; then echo 'ERROR: BETTER_AUTH_SECRET not found in .env'; exit 1; fi
             echo 'DB_URL port check:' \$(echo \"\$DB_URL\" | grep -o ':[0-9]*/ayurconnect')
@@ -145,7 +145,7 @@ jobs:
         run: |
           ssh vps "
             set -e
-            DB_URL=\$(grep -E '^DATABASE_URL=' /opt/ayurconnect/apps/api/.env | head -1 | cut -d'=' -f2-)
+            DB_URL=\$(grep -E '^DATABASE_URL=' /opt/ayurconnect/apps/api/.env | head -1 | cut -d'=' -f2- | tr -d '\"')
             if [ -z \"\$DB_URL\" ]; then echo 'ERROR: DATABASE_URL not found in .env'; exit 1; fi
             echo 'DB_URL port check:' \$(echo \"\$DB_URL\" | grep -o ':[0-9]*/ayurconnect')
             export DATABASE_URL=\"\$DB_URL\"
