@@ -7,8 +7,8 @@ type StatsResponse = {
 }
 
 type QueueCounts = {
-  doctors: { pending: number; needsInfo: number; flagged: number; total: number }
-  hospitals: { pending: number; needsInfo: number; flagged: number; total: number }
+  doctors: { pending: number; needsInfo: number; flagged: number; total: number; oldestWaitingDays?: number }
+  hospitals: { pending: number; needsInfo: number; flagged: number; total: number; oldestWaitingDays?: number }
 }
 
 type PendingCounts = { jobs: number; events: number; news: number; total: number }
@@ -53,6 +53,10 @@ export default async function AdminDashboard() {
     ? queueCounts.doctors.total + queueCounts.hospitals.total
     : 0
 
+  const oldestWaitDays = queueCounts
+    ? Math.max(queueCounts.doctors.oldestWaitingDays ?? 0, queueCounts.hospitals.oldestWaitingDays ?? 0)
+    : 0
+
   return (
     <div className="space-y-6">
       <header>
@@ -64,47 +68,63 @@ export default async function AdminDashboard() {
 
       {/* Approval queue spotlight shows only when there is something to action */}
       {queueCounts && totalNeedsAction > 0 && (
-        <Link href="/admin/verify" className="block">
-          <section className="p-5 rounded-lg border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-white hover:shadow-lg transition-shadow">
-            <div className="flex items-start justify-between gap-4 flex-wrap">
-              <div>
+                <section className="p-5 rounded-lg border-2 border-amber-300 bg-gradient-to-br from-amber-50 to-white">
+          <div className="flex items-start justify-between gap-4 flex-wrap">
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-3 flex-wrap">
                 <h2 className="text-xl font-bold text-amber-900">
                   {totalNeedsAction} record{totalNeedsAction === 1 ? '' : 's'} need your review
                 </h2>
-                <p className="text-sm text-amber-800 mt-1">
-                  Approve, request more info, flag, or decline. Owner users get notified automatically.
-                </p>
-                <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                  {queueCounts.doctors.pending > 0 && (
-                    <span className="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-full font-semibold">
-                      {queueCounts.doctors.pending} doctor{queueCounts.doctors.pending === 1 ? '' : 's'} pending
-                    </span>
-                  )}
-                  {queueCounts.doctors.needsInfo > 0 && (
-                    <span className="px-2.5 py-1 bg-blue-100 text-blue-900 rounded-full font-semibold">
-                      {queueCounts.doctors.needsInfo} doctor{queueCounts.doctors.needsInfo === 1 ? '' : 's'} needs info
-                    </span>
-                  )}
-                  {queueCounts.doctors.flagged > 0 && (
-                    <span className="px-2.5 py-1 bg-red-100 text-red-900 rounded-full font-semibold">
-                      {queueCounts.doctors.flagged} doctor{queueCounts.doctors.flagged === 1 ? '' : 's'} flagged
-                    </span>
-                  )}
-                  {queueCounts.hospitals.pending > 0 && (
-                    <span className="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-full font-semibold">
-                      {queueCounts.hospitals.pending} hospital{queueCounts.hospitals.pending === 1 ? '' : 's'} pending
-                    </span>
-                  )}
-                  {queueCounts.hospitals.needsInfo > 0 && (
-                    <span className="px-2.5 py-1 bg-blue-100 text-blue-900 rounded-full font-semibold">
-                      {queueCounts.hospitals.needsInfo} hospital{queueCounts.hospitals.needsInfo === 1 ? '' : 's'} needs info
-                    </span>
-                  )}
-                </div>
+                {oldestWaitDays >= 7 && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-red-100 text-red-700">
+                    ⏰ Oldest: {oldestWaitDays}d waiting
+                  </span>
+                )}
+              </div>
+              <p className="text-sm text-amber-800 mt-1">
+                Approve, request more info, flag, or decline. Owner users get notified automatically.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                {queueCounts.doctors.pending > 0 && (
+                  <Link href="/admin/verify?resource=doctors&status=pending" className="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-full font-semibold hover:bg-amber-200 transition-colors">
+                    {queueCounts.doctors.pending} doctor{queueCounts.doctors.pending === 1 ? '' : 's'} pending
+                  </Link>
+                )}
+                {queueCounts.doctors.needsInfo > 0 && (
+                  <Link href="/admin/verify?resource=doctors&status=needs-info" className="px-2.5 py-1 bg-blue-100 text-blue-900 rounded-full font-semibold hover:bg-blue-200 transition-colors">
+                    {queueCounts.doctors.needsInfo} doctor{queueCounts.doctors.needsInfo === 1 ? '' : 's'} needs info
+                  </Link>
+                )}
+                {queueCounts.doctors.flagged > 0 && (
+                  <Link href="/admin/verify?resource=doctors&status=flagged" className="px-2.5 py-1 bg-red-100 text-red-900 rounded-full font-semibold hover:bg-red-200 transition-colors">
+                    {queueCounts.doctors.flagged} doctor{queueCounts.doctors.flagged === 1 ? '' : 's'} flagged
+                  </Link>
+                )}
+                {queueCounts.hospitals.pending > 0 && (
+                  <Link href="/admin/verify?resource=hospitals&status=pending" className="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-full font-semibold hover:bg-amber-200 transition-colors">
+                    {queueCounts.hospitals.pending} hospital{queueCounts.hospitals.pending === 1 ? '' : 's'} pending
+                  </Link>
+                )}
+                {queueCounts.hospitals.needsInfo > 0 && (
+                  <Link href="/admin/verify?resource=hospitals&status=needs-info" className="px-2.5 py-1 bg-blue-100 text-blue-900 rounded-full font-semibold hover:bg-blue-200 transition-colors">
+                    {queueCounts.hospitals.needsInfo} hospital{queueCounts.hospitals.needsInfo === 1 ? '' : 's'} needs info
+                  </Link>
+                )}
+                {queueCounts.hospitals.flagged > 0 && (
+                  <Link href="/admin/verify?resource=hospitals&status=flagged" className="px-2.5 py-1 bg-red-100 text-red-900 rounded-full font-semibold hover:bg-red-200 transition-colors">
+                    {queueCounts.hospitals.flagged} hospital{queueCounts.hospitals.flagged === 1 ? '' : 's'} flagged
+                  </Link>
+                )}
               </div>
             </div>
-          </section>
-        </Link>
+            <Link
+              href="/admin/verify"
+              className="shrink-0 px-4 py-2 bg-amber-700 text-white rounded-lg text-sm font-semibold hover:bg-amber-800 transition-colors whitespace-nowrap"
+            >
+              Review all →
+            </Link>
+          </div>
+        </section>
       )}
 
       {pendingCounts.total > 0 && (
