@@ -12,6 +12,7 @@ on:
           - list-admins
           - list-users
           - create-admin
+          - check-db
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -41,7 +42,31 @@ jobs:
           printf 'Host vps\n  HostName %s\n  User root\n  IdentityFile ~/.ssh/deploy_key\n  StrictHostKeyChecking yes\n' \
             "${{ secrets.SSH_HOST }}" > ~/.ssh/config
 
+      - name: check-db (read-only diagnosis)
+        if: inputs.action == 'check-db'
+        run: |
+          ssh vps '
+            echo "=== ENV FILES IN /opt/ayurconnect ==="
+            for f in /opt/ayurconnect/.env.local /opt/ayurconnect/.env.production /opt/ayurconnect/.env /opt/ayurconnect/packages/db/.env; do
+              if [ -f "$f" ]; then
+                echo ""
+                echo "--- FILE: $f ---"
+                grep DATABASE_URL "$f" | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g"
+              else
+                echo "NOT FOUND: $f"
+              fi
+            done
+            echo ""
+            echo "=== POSTGRESQL DATABASES ==="
+            psql -U postgres -l 2>/dev/null || sudo -u postgres psql -l 2>/dev/null || echo "Cannot list via psql"
+            echo ""
+            echo "=== PM2 DATABASE_URL ==="
+            pm2 env ayurconnect-api 2>/dev/null | grep DATABASE_URL | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g" || echo "no ayurconnect-api"
+            pm2 env ayurconnect-web 2>/dev/null | grep DATABASE_URL | sed "s|//[^:]*:[^@]*@|//USER:PASS@|g" || echo "no ayurconnect-web"
+          '
+
       - name: Run action
+        if: inputs.action != 'check-db'
         env:
           ACTION: ${{ inputs.action }}
           EMAIL: ${{ inputs.email }}
