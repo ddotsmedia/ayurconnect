@@ -122,9 +122,10 @@ jobs:
             cd /opt/ayurconnect
             pnpm install --frozen-lockfile 2>&1 | tail -5 || echo 'pnpm install warning'
             pnpm --filter @ayurconnect/db exec prisma generate 2>&1 | tail -5 || echo 'prisma generate warning'
+            cd /opt/ayurconnect/packages/db
             ADMIN_EMAIL='${EMAIL}' ADMIN_PASSWORD='Admin@12345' ADMIN_NAME='Admin User' \
               DATABASE_URL=\"\$DB_URL\" BETTER_AUTH_SECRET=\"\$BA_SECRET\" \
-              pnpm tsx scripts/create-admin.ts
+              pnpm exec tsx ../../scripts/create-admin.ts
             echo ''
             echo '=== IMPORTANT: Admin password is Admin@12345 -- change after first login! ==='
           "
