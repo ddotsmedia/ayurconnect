@@ -23,10 +23,10 @@ const TILES: Array<{ key: string; label: string; href?: string }> = [
   { key: 'jobs',         label: 'Jobs',                 href: '/admin/jobs' },
   { key: 'articles',     label: 'Knowledge articles',   href: '/admin/articles' },
   { key: 'posts',        label: 'Forum posts',          href: '/admin/forum' },
-  { key: 'comments',     label: 'Forum comments' },
+  { key: 'comments',     label: 'Forum comments',   href: '/admin/forum' },
   { key: 'reviews',      label: 'Reviews',              href: '/admin/reviews' },
-  { key: 'appointments', label: 'Appointments' },
-  { key: 'sessions',     label: 'Active sessions' },
+  { key: 'appointments', label: 'Appointments',          href: '/admin/appointments' },
+  { key: 'sessions',     label: 'Active sessions',       href: '/admin/sessions' },
 ]
 
 export default async function AdminDashboard() {
@@ -157,13 +157,13 @@ export default async function AdminDashboard() {
         {TILES.map((tile) => {
           const value = counts[tile.key] ?? 0
           const Card = (
-            <div className="p-5 bg-white rounded-lg border hover:shadow-md transition-shadow h-full">
+            <div className="p-5 bg-white rounded-lg border hover:shadow-md hover:ring-2 hover:ring-green-200 transition-all h-full">
               <div className="text-3xl font-bold text-green-800">{value.toLocaleString()}</div>
               <div className="text-sm text-gray-600 mt-1">{tile.label}</div>
             </div>
           )
           return tile.href ? (
-            <a key={tile.key} href={tile.href} className="block">{Card}</a>
+            <Link key={tile.key} href={tile.href} className="block cursor-pointer">{Card}</Link>
           ) : (
             <div key={tile.key}>{Card}</div>
           )
