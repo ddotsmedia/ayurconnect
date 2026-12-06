@@ -1,4 +1,4 @@
-himport type { MetadataRoute } from 'next'
+import type { MetadataRoute } from 'next'
 import { API_INTERNAL } from '@/lib/server-fetch'
 import { CONDITION_SLUGS } from './treatments/_data/conditions'
 import { PRODUCT_SLUGS } from './products/_data/products'
