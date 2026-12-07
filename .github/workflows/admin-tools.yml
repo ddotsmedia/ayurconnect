@@ -248,13 +248,16 @@ jobs:
             sed -i 's|^BETTER_AUTH_URL=http://localhost:4100|BETTER_AUTH_URL=https://ayurconnect.com|' /opt/ayurconnect/apps/api/.env && echo BETTER_AUTH_URL-fix-applied || echo BETTER_AUTH_URL-fix-failed
             echo '=== AFTER FIX ==='
             grep -E 'NODE_ENV|BETTER_AUTH' /opt/ayurconnect/apps/api/.env 2>/dev/null || echo no-env-file
-            echo '=== PM2 RELOAD ==='
-            pm2 reload ayurconnect-api && echo RELOAD-OK || echo reload-failed
-            sleep 3
-            echo '=== PM2 STATUS AFTER RELOAD ==='
+            echo '=== FRESH PM2 START (re-reads .env) ==='
+            pm2 delete ayurconnect-api 2>/dev/null || echo already-deleted
+            pm2 start /opt/ayurconnect/ecosystem.config.js --only ayurconnect-api && echo START-OK || echo start-failed
+            sleep 15
+            echo '=== PM2 STATUS AFTER START ==='
             pm2 show ayurconnect-api 2>/dev/null | grep -E 'status|uptime|restarts' || echo no-status
             echo '=== PORT CHECK ==='
             ss -tlnp 2>/dev/null | grep 4100 || echo port-4100-not-in-use
+            echo '=== ERROR LOG (last 20) ==='
+            tail -20 ~/.pm2/logs/ayurconnect-api-error.log 2>/dev/null | grep -v postgres | head -20 || echo no-error-log
           "
       - name: check-db-url (show DATABASE_URL prefix to diagnose format issue)
         if: inputs.action == 'check-db-url'
