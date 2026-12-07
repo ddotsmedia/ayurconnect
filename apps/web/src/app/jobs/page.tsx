@@ -48,6 +48,17 @@ function relativeDate(iso: string): string {
   return `${Math.floor(days / 30)}mo ago`
 }
 
+type SiteStats = { doctors?: { total?: number }; hospitals?: number }
+
+// Live site-wide counts (doctors, hospitals) from the database via /stats.
+async function fetchSiteStats(): Promise<SiteStats> {
+  try {
+    const res = await fetch(`${API}/stats`, { cache: 'no-store' })
+    if (!res.ok) return {}
+    return (await res.json()) as SiteStats
+  } catch { return {} }
+}
+
 async function fetchJobs(): Promise<Job[]> {
   try {
     const res = await fetch(`${API}/jobs?limit=50`, { cache: 'no-store' })
@@ -94,7 +105,7 @@ export const metadata = {
 }
 
 export default async function JobsPage() {
-  const [jobs, savedIds, appliedInfo] = await Promise.all([fetchJobs(), fetchSavedIds(), fetchAppliedIds()])
+  const [jobs, savedIds, appliedInfo, siteStats] = await Promise.all([fetchJobs(), fetchSavedIds(), fetchAppliedIds(), fetchSiteStats()])
 
   // Derive stats from live job data
   const govtJobs = jobs.filter(j => j.type === 'government').length
@@ -102,6 +113,17 @@ export default async function JobsPage() {
     const days = Math.floor((Date.now() - new Date(j.createdAt).getTime()) / 86400000)
     return days < 7
   }).length
+
+  const intlJobs = jobs.filter(j => !!(j.district && ['uae', 'dubai', 'qatar', 'saudi', 'uk', 'usa'].some(loc => j.district!.toLowerCase().includes(loc)))).length
+  // Stat tiles show real numbers only; a tile whose value is 0 is hidden.
+  const statTiles = [
+    { label: 'Active Jobs', value: jobs.length },
+    { label: 'New This Week', value: recentJobs },
+    { label: 'International', value: intlJobs },
+    { label: 'Govt / AYUSH', value: govtJobs },
+    { label: 'Hospitals Listed', value: siteStats.hospitals ?? 0 },
+    { label: 'Doctors Registered', value: siteStats.doctors?.total ?? 0 },
+  ].filter(t => t.value > 0)
 
   // One JobPosting node per job â Google Jobs reads these and may surface
   // them in the Google Jobs box at the top of SERPs.
@@ -190,36 +212,20 @@ export default async function JobsPage() {
       </GradientHero>
 
       {/* ââ Stats Strip ââ */}
-      <div className="bg-white border-b border-gray-100">
-        <div className="container mx-auto px-4">
-          <div className="flex flex-wrap">
-            <div className="flex-1 min-w-[120px] py-3 px-4 border-r border-gray-100 text-center">
-              <p className="text-2xl font-bold text-kerala-700 font-mono">{jobs.length}</p>
-              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">Active Jobs</p>
-            </div>
-            <div className="flex-1 min-w-[120px] py-3 px-4 border-r border-gray-100 text-center">
-              <p className="text-2xl font-bold text-kerala-700 font-mono">{recentJobs}</p>
-              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">New This Week</p>
-            </div>
-            <div className="flex-1 min-w-[120px] py-3 px-4 border-r border-gray-100 text-center">
-              <p className="text-2xl font-bold text-kerala-700 font-mono">340+</p>
-              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">International</p>
-            </div>
-            <div className="flex-1 min-w-[120px] py-3 px-4 border-r border-gray-100 text-center">
-              <p className="text-2xl font-bold text-kerala-700 font-mono">{govtJobs}</p>
-              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">Govt / AYUSH</p>
-            </div>
-            <div className="flex-1 min-w-[120px] py-3 px-4 border-r border-gray-100 text-center">
-              <p className="text-2xl font-bold text-kerala-700 font-mono">520+</p>
-              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">Hiring Clinics</p>
-            </div>
-            <div className="flex-1 min-w-[120px] py-3 px-4 text-center">
-              <p className="text-2xl font-bold text-kerala-700 font-mono">18K+</p>
-              <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">Doctors Registered</p>
+      {statTiles.length > 0 && (
+        <div className="bg-white border-b border-gray-100">
+          <div className="container mx-auto px-4">
+            <div className="flex flex-wrap">
+              {statTiles.map((t) => (
+                <div key={t.label} className="flex-1 min-w-[120px] py-3 px-4 border-r border-gray-100 last:border-r-0 text-center">
+                  <p className="text-2xl font-bold text-kerala-700 font-mono">{t.value.toLocaleString('en-IN')}</p>
+                  <p className="text-[10px] uppercase tracking-wider text-gray-500 mt-0.5">{t.label}</p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* ââ 3-Column Layout ââ */}
       <div className="container mx-auto px-4 py-6">
@@ -363,10 +369,20 @@ export default async function JobsPage() {
 
             {/* Job Cards */}
             {jobs.length === 0 ? (
-              <div className="text-center py-12 text-gray-400">
-                <Briefcase className="w-10 h-10 mx-auto mb-3 opacity-30" />
-                <p className="font-medium">No jobs found right now.</p>
-                <p className="text-sm mt-1">Be the first to <Link href="/jobs/post" className="text-kerala-700 underline">post a job</Link></p>
+              <div className="text-center py-12 px-4 bg-white border border-gray-100 rounded-card">
+                <Briefcase className="w-10 h-10 mx-auto mb-3 text-kerala-700 opacity-40" />
+                <p className="font-semibold text-ink">No open positions right now</p>
+                <p className="text-sm text-gray-600 mt-1 max-w-md mx-auto">
+                  New Ayurveda openings are added as hospitals and clinics post them. Hiring? Post a job free, or get a WhatsApp alert the moment a matching job is listed.
+                </p>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+                  <Link href="/jobs/post" className="inline-flex items-center gap-1.5 px-4 py-2 bg-kerala-700 text-white hover:bg-kerala-800 rounded-md text-sm font-semibold">
+                    + Post a Job
+                  </Link>
+                  <a href="#job-alerts" className="inline-flex items-center gap-1.5 px-4 py-2 border border-green-600 text-green-700 hover:bg-green-50 rounded-md text-sm font-semibold">
+                    <MessageCircle className="w-4 h-4" /> Get WhatsApp job alerts
+                  </a>
+                </div>
               </div>
             ) : (
               <div className="space-y-3">
@@ -551,7 +567,7 @@ export default async function JobsPage() {
             </div>
 
             {/* WhatsApp / Email Alerts */}
-            <div className="bg-white border border-gray-100 rounded-card p-4 shadow-card">
+            <div id="job-alerts" className="bg-white border border-gray-100 rounded-card p-4 shadow-card scroll-mt-24">
               <h3 className="font-semibold text-sm text-ink mb-1 flex items-center gap-2">
                 <MessageCircle className="w-4 h-4 text-green-600" /> Job Alerts
               </h3>
