@@ -28,6 +28,7 @@ on:
           - startOrReload-api
           - doctor-diagnose
           - backup-inspect
+          - find-other-db
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -105,6 +106,17 @@ jobs:
           echo '${BK_SCRIPT}' | base64 -d > /tmp/bkinspect.sh
           bash /tmp/bkinspect.sh
           rm -f /tmp/bkinspect.sh
+          "
+
+      - name: find-other-db (read-only search for other Postgres clusters and backups)
+        if: inputs.action == 'find-other-db'
+        env:
+          FIND_SCRIPT: ZWNobyAnPT09IFBHIENMVVNURVJTID09PScKcGdfbHNjbHVzdGVycyAyPiYxCmVjaG8gJz09PSBMSVNURU5JTkcgUE9SVFMgNTR4eCA9PT0nCnNzIC10bG5IIDI+L2Rldi9udWxsIHwgZ3JlcCAtRSAnOjU0WzAtOV1bMC05XSAnIAplY2hvICc9PT0gRE9DS0VSIFBPU1RHUkVTIENPTlRBSU5FUlMgPT09Jwpkb2NrZXIgcHMgLWEgLS1mb3JtYXQgJ3t7Lk5hbWVzfX0ge3suSW1hZ2V9fSB7ey5Qb3J0c319JyAyPiYxIHwgZ3JlcCAtaUUgJ3Bvc3RncmVzfGF5dXInIHwgaGVhZApmb3IgcCBpbiAkKHNzIC10bG5IIDI+L2Rldi9udWxsIHwgZ3JlcCAtb0UgJzo1NFswLTldWzAtOV0gJyB8IHRyIC1kICc6ICcgfCBzb3J0IC11KTsgZG8KICBlY2hvICI9PT0gUE9SVCAkcCBkYXRhYmFzZXMgPT09IgogIHN1ZG8gLXUgcG9zdGdyZXMgcHNxbCAtcCAkcCAtQXQgLWMgInNlbGVjdCBkYXRuYW1lIGZyb20gcGdfZGF0YWJhc2Ugd2hlcmUgbm90IGRhdGlzdGVtcGxhdGUiIDI+JjEgfCBoZWFkIC0yMAogIGZvciBkYiBpbiAkKHN1ZG8gLXUgcG9zdGdyZXMgcHNxbCAtcCAkcCAtQXQgLWMgInNlbGVjdCBkYXRuYW1lIGZyb20gcGdfZGF0YWJhc2Ugd2hlcmUgbm90IGRhdGlzdGVtcGxhdGUiIDI+L2Rldi9udWxsKTsgZG8KICAgIHN1ZG8gLXUgcG9zdGdyZXMgcHNxbCAtcCAkcCAtZCAkZGIgLUF0IC1jICJzZWxlY3QgJyRkYicsIFwibW9kZXJhdGlvblN0YXR1c1wiLCBjb3VudCgqKSBmcm9tIFwiRG9jdG9yXCIgZ3JvdXAgYnkgMiIgMj4vZGV2L251bGwKICBkb25lCmRvbmUKZWNobyAnPT09IE9USEVSIEJBQ0tVUCBGSUxFUyAobGFzdCAxMjBkLCA+MTAwaykgPT09JwpmaW5kIC8gLXhkZXYgLW1heGRlcHRoIDYgXCggLW5hbWUgJyouc3FsLmd6JyAtbyAtbmFtZSAnKi5kdW1wJyAtbyAtbmFtZSAnKi5zcWwnIC1vIC1uYW1lICcqLmJhY2t1cCcgLW8gLW5hbWUgJyouZHVtcC5neicgXCkgLXNpemUgKzEwMGsgLW10aW1lIC0xMjAgMj4vZGV2L251bGwgfCBncmVwIC12RSAnbm9kZV9tb2R1bGVzfF4vcHJvY3xeL3VzcicgfCBoZWFkIC0zMAplY2hvICc9PT0gS0hQIEJBQ0tVUCBMT0cgdGFpbCA9PT0nCnRhaWwgLTUgL3Zhci9sb2cva2hwLWJhY2t1cC5sb2cgMj4mMQo=
+        run: |
+          ssh vps "
+          echo '${FIND_SCRIPT}' | base64 -d > /tmp/findotherdb.sh
+          bash /tmp/findotherdb.sh
+          rm -f /tmp/findotherdb.sh
           "
 
       - name: fix-db-port (change port 5435 to 5432 in api env files)
