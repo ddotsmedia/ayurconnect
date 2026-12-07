@@ -313,14 +313,18 @@ jobs:
         if: inputs.action == 'startOrReload-api'
         run: |
           ssh vps "
+            echo '=== DB URL PREFIX ==='
+            grep DATABASE_URL /opt/ayurconnect/apps/api/.env 2>/dev/null | head -1 | cut -c1-40 || echo no-env-file
             echo '=== PM2 BEFORE ==='
             pm2 show ayurconnect-api 2>/dev/null | grep -E 'status|restarts|uptime' || echo no-process
             echo '=== DELETE-AND-RESTART ==='
             pm2 delete ayurconnect-api 2>/dev/null || echo already-deleted
             pm2 start /opt/ayurconnect/ecosystem.config.js --only ayurconnect-api && echo START-OK || echo start-failed
-            sleep 5
+            sleep 15
             echo '=== PM2 AFTER ==='
             pm2 show ayurconnect-api 2>/dev/null | grep -E 'status|restarts|uptime' || echo no-process
             echo '=== PORT CHECK ==='
             ss -tlnp 2>/dev/null | grep 4100 || echo port-4100-not-in-use
+            echo '=== ERROR LOG (last 20) ==='
+            tail -20 ~/.pm2/logs/ayurconnect-api-error.log 2>/dev/null | grep -v postgres | head -20 || echo no-error-log
           "
