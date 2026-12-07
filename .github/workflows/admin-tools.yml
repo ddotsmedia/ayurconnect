@@ -150,6 +150,7 @@ jobs:
           inputs.action != 'fix-api' &&
             inputs.action != 'get-pm2-logs' &&
             inputs.action != 'fix-env'
+        continue-on-error: true
         env:
           ACTION: ${{ inputs.action }}
           EMAIL: ${{ inputs.email }}
