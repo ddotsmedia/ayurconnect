@@ -30,6 +30,7 @@ on:
           - backup-inspect
           - find-other-db
           - check-docker-db
+          - inspect-opt-backups
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -129,6 +130,17 @@ jobs:
           echo '${DOCKDB_SCRIPT}' | base64 -d > /tmp/dockdb.sh
           bash /tmp/dockdb.sh
           rm -f /tmp/dockdb.sh
+          "
+
+      - name: inspect-opt-backups (read-only doctor counts inside /opt/backups dumps)
+        if: inputs.action == 'inspect-opt-backups'
+        env:
+          OPTBK_SCRIPT: Zm9yIGYgaW4gL29wdC9iYWNrdXBzL2F5dXJjb25uZWN0LWRiLWJhY2t1cC0yMDI2MDgzMS0xOTA3MzMuc3FsIC9vcHQvYmFja3Vwcy9heXVyY29ubmVjdC1mdWxsLWJhY2t1cC0yMDI2MDgzMS0yMjAwMzUuc3FsIC9vcHQvYmFja3Vwcy9heXVyY29ubmVjdC1wcmUtYmFtcy0yMDI2MDgzMS0yMjIzMDkuc3FsIC9vcHQvYmFja3Vwcy9raHAtMjAyNjExMzAuc3FsIC9vcHQvYmFja3Vwcy9raHAtMjAyNjEyMDcuc3FsOyBkbwogIGVjaG8gIj09PSAkZiAoJChscyAtbGFoICIkZiIgMj4vZGV2L251bGwgfCBhd2sgJ3twcmludCAkNSwgJDYsICQ3fScpKSA9PT0iCiAgYXdrICcKICAvXkNPUFkgcHVibGljXC4oIj9bRGRdb2N0b3JzPyI/KSBcKC8geyBoZHI9JDA7IHN1YigvXkNPUFkgW14oXSpcKC8sIiIsaGRyKTsgc3ViKC9cKS4qLywiIixoZHIpOyBuPXNwbGl0KGhkcixjLCIsICIpOyBtaT0wOyBmb3IoaT0xO2k8PW47aSsrKXtnPWNbaV07IGdzdWIoLyIvLCIiLGcpOyBpZihnPT0ibW9kZXJhdGlvblN0YXR1cyJ8fGc9PSJtb2RlcmF0aW9uX3N0YXR1cyIpIG1pPWk7IGVsc2UgaWYoIW1pICYmIChnPT0ic3RhdHVzInx8Zz09InZlcmlmaWNhdGlvblN0YXR1cyJ8fGc9PSJ2ZXJpZmljYXRpb25fc3RhdHVzIikpIG1pPWl9OyB0Ymw9JDI7IGluYj0xOyB0b3Q9MDsgbmV4dCB9CiAgaW5iICYmIC9eXFxcLi8geyBpbmI9MDsgcHJpbnQgIiAgdGFibGUgIiB0YmwgIiB0b3RhbDoiIHRvdCAiIHN0YXR1c2NvbDoiIG1pOyBmb3IoayBpbiBzKSBwcmludCAiICAgICAiIGsgIjogIiBzW2tdOyBkZWxldGUgczsgbmV4dCB9CiAgaW5iIHsgc3BsaXQoJDAsYSwiXHQiKTsgdG90Kys7IGlmKG1pKSBzW2FbbWldXSsrIH0KICAnICIkZiIKZG9uZQo=
+        run: |
+          ssh vps "
+          echo '${OPTBK_SCRIPT}' | base64 -d > /tmp/optbk.sh
+          bash /tmp/optbk.sh
+          rm -f /tmp/optbk.sh
           "
 
       - name: fix-db-port (change port 5435 to 5432 in api env files)
