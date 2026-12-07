@@ -35,6 +35,7 @@ on:
           - diagnose-db-target
           - repoint-db-5432
           - diagnose-web-assets
+          - backup-db-now
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -189,6 +190,17 @@ jobs:
           echo '${WEBA_SCRIPT}' | base64 -d > /tmp/webassets.sh
           bash /tmp/webassets.sh
           rm -f /tmp/webassets.sh
+          "
+
+      - name: backup-db-now (read-only pg_dump of live ayurconnect database to /root/backups/ayurconnect)
+        if: inputs.action == 'backup-db-now'
+        env:
+          BACKUP_SCRIPT: c2V0IC11CkRJUj0vcm9vdC9iYWNrdXBzL2F5dXJjb25uZWN0Cm1rZGlyIC1wICIkRElSIiAmJiBjaG1vZCA3MDAgIiRESVIiClRTPSQoZGF0ZSArJVklbSVkXyVIJU0lUykKQkFTRT0iJERJUi9heXVyY29ubmVjdF9kYl9tYW51YWxfJFRTIgplY2hvICI9PT0gc291cmNlOiBob3N0IHBvc3RncmVzIDU0MzIgZGIgYXl1cmNvbm5lY3QgPT09IgpMSVZFX0RPQz0kKHN1ZG8gLXUgcG9zdGdyZXMgcHNxbCAtcCA1NDMyIC1kIGF5dXJjb25uZWN0IC1BdCAtYyAnc2VsZWN0IGNvdW50KCopIGZyb20gIkRvY3RvciInKQpMSVZFX1VTUj0kKHN1ZG8gLXUgcG9zdGdyZXMgcHNxbCAtcCA1NDMyIC1kIGF5dXJjb25uZWN0IC1BdCAtYyAnc2VsZWN0IGNvdW50KCopIGZyb20gIlVzZXIiJykKZWNobyAibGl2ZSBkb2N0b3JzOiAkTElWRV9ET0MgIHVzZXJzOiAkTElWRV9VU1IiCmVjaG8gIj09PSBwZ19kdW1wIGN1c3RvbSBmb3JtYXQgPT09IgpzdWRvIC11IHBvc3RncmVzIHBnX2R1bXAgLXAgNTQzMiAtZCBheXVyY29ubmVjdCAtRmMgPiAiJEJBU0UuZHVtcCIgJiYgZWNobyBEVU1QLU9LIHx8IGVjaG8gRFVNUC1GQUlMRUQKZWNobyAiPT09IHBnX2R1bXAgcGxhaW4gc3FsIGd6ID09PSIKc3VkbyAtdSBwb3N0Z3JlcyBwZ19kdW1wIC1wIDU0MzIgLWQgYXl1cmNvbm5lY3QgLS1uby1vd25lciB8IGd6aXAgLTkgPiAiJEJBU0Uuc3FsLmd6IiAmJiBlY2hvIFNRTEdaLU9LIHx8IGVjaG8gU1FMR1otRkFJTEVECmVjaG8gIj09PSBnbG9iYWxzIChyb2xlcykgPT09IgpzdWRvIC11IHBvc3RncmVzIHBnX2R1bXBhbGwgLXAgNTQzMiAtLWdsb2JhbHMtb25seSA+ICIkQkFTRS5nbG9iYWxzLnNxbCIgMj4vZGV2L251bGwgJiYgZWNobyBHTE9CQUxTLU9LIHx8IGVjaG8gR0xPQkFMUy1TS0lQUEVECmNobW9kIDYwMCAiJEJBU0UiLioKZWNobyAiPT09IHZlcmlmeSA9PT0iCmd6aXAgLXQgIiRCQVNFLnNxbC5neiIgJiYgZWNobyAiZ3ppcCBpbnRlZ3JpdHkgT0siCmVjaG8gImR1bXAgVE9DIGVudHJpZXM6ICQoc3VkbyAtdSBwb3N0Z3JlcyBwZ19yZXN0b3JlIC1sICIkQkFTRS5kdW1wIiAyPi9kZXYvbnVsbCB8IGdyZXAgLWMgLikiClNRTF9ET0M9JCh6Y2F0ICIkQkFTRS5zcWwuZ3oiIHwgYXdrICcvXkNPUFkgcHVibGljXC4iRG9jdG9yIiAve2k9MTtuZXh0fSBpJiYvXlxcXC4ve2k9MH0gaXtuKyt9IEVORHtwcmludCBuKzB9JykKU1FMX1VTUj0kKHpjYXQgIiRCQVNFLnNxbC5neiIgfCBhd2sgJy9eQ09QWSBwdWJsaWNcLiJVc2VyIiAve2k9MTtuZXh0fSBpJiYvXlxcXC4ve2k9MH0gaXtuKyt9IEVORHtwcmludCBuKzB9JykKZWNobyAiZG9jdG9ycyBpbnNpZGUgYmFja3VwOiAkU1FMX0RPQyAobGl2ZSAkTElWRV9ET0MpICAgdXNlcnMgaW5zaWRlIGJhY2t1cDogJFNRTF9VU1IgKGxpdmUgJExJVkVfVVNSKSIKc2hhMjU2c3VtICIkQkFTRS5kdW1wIiAiJEJBU0Uuc3FsLmd6IiA+ICIkQkFTRS5TSEEyNTZTVU1TIgpscyAtbGFoICIkQkFTRSIuKgppZiBbICIkU1FMX0RPQyIgPSAiJExJVkVfRE9DIiBdICYmIFsgIiRTUUxfVVNSIiA9ICIkTElWRV9VU1IiIF07IHRoZW4gZWNobyAnQkFDS1VQLVZFUklGSUVEJzsgZWxzZSBlY2hvICdCQUNLVVAtQ09VTlQtTUlTTUFUQ0ggKGxpdmUgZGF0YSBtYXkgaGF2ZSBjaGFuZ2VkIGR1cmluZyBkdW1wIC0gcmUtcnVuKSc7IGZpCmVjaG8gJz09PSBhbGwgYmFja3VwcyBub3cgaW4gZm9sZGVyID09PScKbHMgLWxhdCAiJERJUiIgfCBoZWFkIC0xMgplY2hvICcjI0VORCcK
+        run: |
+          ssh vps "
+          echo '${BACKUP_SCRIPT}' | base64 -d > /tmp/backupnow.sh
+          bash /tmp/backupnow.sh
+          rm -f /tmp/backupnow.sh
           "
 
       - name: fix-db-port (change port 5435 to 5432 in api env files)
