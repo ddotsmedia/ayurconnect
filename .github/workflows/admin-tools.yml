@@ -22,6 +22,8 @@ on:
           - fix-api
           - get-pm2-logs
           - fix-env
+          - check-db-url
+          - fix-db-url
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -243,6 +245,46 @@ jobs:
             sed -i 's|^BETTER_AUTH_URL=http://localhost:4100|BETTER_AUTH_URL=https://ayurconnect.com|' /opt/ayurconnect/apps/api/.env && echo BETTER_AUTH_URL-fix-applied || echo BETTER_AUTH_URL-fix-failed
             echo '=== AFTER FIX ==='
             grep -E 'NODE_ENV|BETTER_AUTH' /opt/ayurconnect/apps/api/.env 2>/dev/null || echo no-env-file
+            echo '=== PM2 RELOAD ==='
+            pm2 reload ayurconnect-api && echo RELOAD-OK || echo reload-failed
+            sleep 3
+            echo '=== PM2 STATUS AFTER RELOAD ==='
+            pm2 show ayurconnect-api 2>/dev/null | grep -E 'status|uptime|restarts' || echo no-status
+            echo '=== PORT CHECK ==='
+            ss -tlnp 2>/dev/null | grep 4100 || echo port-4100-not-in-use
+          "
+      - name: check-db-url (show DATABASE_URL prefix to diagnose format issue)
+        if: inputs.action == 'check-db-url'
+        run: |
+          ssh vps "
+            echo '=== ENV FILE CHECK ==='
+            test -f /opt/ayurconnect/apps/api/.env && echo env-file-exists || echo env-file-missing
+            echo '=== DATABASE_URL PREFIX (first 30 chars) ==='
+            DB_URL=\$(grep '^DATABASE_URL=' /opt/ayurconnect/apps/api/.env 2>/dev/null | cut -d= -f2- | head -c 30)
+            echo "DB_URL_START: [\$DB_URL]"
+            echo '=== DATABASE_URL LENGTH ==='
+            DB_LEN=\$(grep '^DATABASE_URL=' /opt/ayurconnect/apps/api/.env 2>/dev/null | cut -d= -f2- | wc -c)
+            echo "DB_URL_LENGTH: \$DB_LEN chars"
+            echo '=== ALL ENV KEYS (no values) ==='
+            grep -v '^#' /opt/ayurconnect/apps/api/.env 2>/dev/null | cut -d= -f1 | sort || echo no-env-file
+          "
+
+      - name: fix-db-url (prepend postgresql:// if DATABASE_URL is missing protocol)
+        if: inputs.action == 'fix-db-url'
+        run: |
+          ssh vps "
+            echo '=== BEFORE FIX (first 30 chars) ==='
+            grep '^DATABASE_URL=' /opt/ayurconnect/apps/api/.env 2>/dev/null | cut -d= -f2- | head -c 30 || echo no-database-url
+            echo '=== CHECKING FORMAT ==='
+            DB_URL=\$(grep '^DATABASE_URL=' /opt/ayurconnect/apps/api/.env 2>/dev/null | cut -d= -f2-)
+            if echo "\$DB_URL" | grep -qE '^postgresql://|^postgres://'; then
+              echo already-has-correct-protocol
+            else
+              echo needs-protocol-prefix
+              sed -i 's|^DATABASE_URL=|DATABASE_URL=postgresql://|' /opt/ayurconnect/apps/api/.env && echo prepend-applied || echo prepend-failed
+            fi
+            echo '=== AFTER FIX (first 30 chars) ==='
+            grep '^DATABASE_URL=' /opt/ayurconnect/apps/api/.env 2>/dev/null | cut -d= -f2- | head -c 30 || echo no-database-url
             echo '=== PM2 RELOAD ==='
             pm2 reload ayurconnect-api && echo RELOAD-OK || echo reload-failed
             sleep 3
