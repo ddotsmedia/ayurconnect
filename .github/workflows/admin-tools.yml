@@ -20,6 +20,8 @@ on:
           - check-api
           - debug-api
           - fix-api
+          - get-pm2-logs
+          - fix-env
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -143,7 +145,9 @@ jobs:
           inputs.action != 'create-admin' &&
           inputs.action != 'check-api' &&
           inputs.action != 'debug-api' &&
-          inputs.action != 'fix-api'
+          inputs.action != 'fix-api' &&
+            inputs.action != 'get-pm2-logs' &&
+            inputs.action != 'fix-env'
         env:
           ACTION: ${{ inputs.action }}
           EMAIL: ${{ inputs.email }}
@@ -211,6 +215,42 @@ jobs:
             pm2 reload ayurconnect-api && echo RELOAD-OK || echo reload-failed
             pm2 list | grep ayurconnect || true
           "
+
+        - name: get-pm2-logs (read PM2 error and output logs for ayurconnect-api)
+          if: inputs.action == 'get-pm2-logs'
+          run: |
+            ssh vps "
+              echo '=== PM2 STATUS ==='
+              pm2 show ayurconnect-api 2>/dev/null || echo process-not-found
+              echo '=== ERROR LOG (last 100 lines) ==='
+              cat ~/.pm2/logs/ayurconnect-api-error.log 2>/dev/null | tail -100 || echo no-error-log-file
+              echo '=== OUT LOG (last 100 lines) ==='
+              cat ~/.pm2/logs/ayurconnect-api-out.log 2>/dev/null | tail -100 || echo no-out-log-file
+              echo '=== ALL PM2 LOG FILES ==='
+              ls -la ~/.pm2/logs/ 2>/dev/null | grep ayurconnect || echo no-log-files
+              echo '=== PORT CHECK ==='
+              ss -tlnp 2>/dev/null | grep 4100 || echo port-4100-not-in-use
+            "
+
+        - name: fix-env (fix NODE_ENV and BETTER_AUTH_URL in .env, reload api)
+          if: inputs.action == 'fix-env'
+          run: |
+            ssh vps "
+              echo '=== BEFORE FIX ==='
+              grep -E 'NODE_ENV|BETTER_AUTH' /opt/ayurconnect/apps/api/.env 2>/dev/null || echo no-env-file
+              echo '=== APPLYING FIXES ==='
+              sed -i 's/^NODE_ENV=development/NODE_ENV=production/' /opt/ayurconnect/apps/api/.env && echo NODE_ENV-fix-applied || echo NODE_ENV-fix-failed
+              sed -i 's|^BETTER_AUTH_URL=http://localhost:4100|BETTER_AUTH_URL=https://ayurconnect.com|' /opt/ayurconnect/apps/api/.env && echo BETTER_AUTH_URL-fix-applied || echo BETTER_AUTH_URL-fix-failed
+              echo '=== AFTER FIX ==='
+              grep -E 'NODE_ENV|BETTER_AUTH' /opt/ayurconnect/apps/api/.env 2>/dev/null || echo no-env-file
+              echo '=== PM2 RELOAD ==='
+              pm2 reload ayurconnect-api && echo RELOAD-OK || echo reload-failed
+              sleep 3
+              echo '=== PM2 STATUS AFTER RELOAD ==='
+              pm2 show ayurconnect-api 2>/dev/null | grep -E 'status|uptime|restarts' || echo no-status
+              echo '=== PORT CHECK ==='
+              ss -tlnp 2>/dev/null | grep 4100 || echo port-4100-not-in-use
+            "
       - name: Cleanup
         if: always()
         run: rm -f ~/.ssh/deploy_key
