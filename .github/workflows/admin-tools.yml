@@ -29,6 +29,7 @@ on:
           - doctor-diagnose
           - backup-inspect
           - find-other-db
+          - check-docker-db
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -117,6 +118,17 @@ jobs:
           echo '${FIND_SCRIPT}' | base64 -d > /tmp/findotherdb.sh
           bash /tmp/findotherdb.sh
           rm -f /tmp/findotherdb.sh
+          "
+
+      - name: check-docker-db (read-only doctor counts inside ayurconnect-postgres container)
+        if: inputs.action == 'check-docker-db'
+        env:
+          DOCKDB_SCRIPT: ZWNobyAnPT09IENPTlRBSU5FUiBTVEFUVVMgPT09Jwpkb2NrZXIgcHMgLWEgLS1maWx0ZXIgbmFtZT1heXVyY29ubmVjdC1wb3N0Z3JlcyAtLWZvcm1hdCAne3suTmFtZXN9fSB8IHt7LlN0YXR1c319IHwgY3JlYXRlZCB7ey5DcmVhdGVkQXR9fScKZWNobyAnPT09IERBVEFCQVNFUyArIERPQ1RPUiBTVEFUVVMgSU5TSURFIGF5dXJjb25uZWN0LXBvc3RncmVzID09PScKZG9ja2VyIGV4ZWMgLWkgYXl1cmNvbm5lY3QtcG9zdGdyZXMgc2ggLXMgPDwnSU5ORVInCmZvciBkYiBpbiAkKHBzcWwgLVUgIiRQT1NUR1JFU19VU0VSIiAtZCBwb3N0Z3JlcyAtQXQgLWMgInNlbGVjdCBkYXRuYW1lIGZyb20gcGdfZGF0YWJhc2Ugd2hlcmUgbm90IGRhdGlzdGVtcGxhdGUiIDI+JjEpOyBkbwogIGVjaG8gIi0tIGRiOiAkZGIgc2l6ZTogJChwc3FsIC1VICIkUE9TVEdSRVNfVVNFUiIgLWQgIiRkYiIgLUF0IC1jICJzZWxlY3QgcGdfc2l6ZV9wcmV0dHkocGdfZGF0YWJhc2Vfc2l6ZShjdXJyZW50X2RhdGFiYXNlKCkpKSIgMj4mMSkiCiAgcHNxbCAtVSAiJFBPU1RHUkVTX1VTRVIiIC1kICIkZGIiIC1BdCAtYyAnc2VsZWN0ICJtb2RlcmF0aW9uU3RhdHVzIiwgY291bnQoKikgZnJvbSAiRG9jdG9yIiBncm91cCBieSAxIG9yZGVyIGJ5IDIgZGVzYycgMj4mMSB8IGhlYWQgLTgKICBlY2hvICIgICB1c2VyczogJChwc3FsIC1VICIkUE9TVEdSRVNfVVNFUiIgLWQgIiRkYiIgLUF0IC1jICdzZWxlY3QgY291bnQoKikgZnJvbSAiVXNlciInIDI+JjEgfCBoZWFkIC0xKSIKZG9uZQpJTk5FUgplY2hvICc9PT0gQ09OVEFJTkVSIERBVEEgVk9MVU1FID09PScKZG9ja2VyIGluc3BlY3QgYXl1cmNvbm5lY3QtcG9zdGdyZXMgLS1mb3JtYXQgJ3t7cmFuZ2UgLk1vdW50c319e3suVHlwZX19IHt7Lk5hbWV9fSB7ey5Tb3VyY2V9fXt7IlxuIn19e3tlbmR9fScgMj4mMSB8IGhlYWQgLTUK
+        run: |
+          ssh vps "
+          echo '${DOCKDB_SCRIPT}' | base64 -d > /tmp/dockdb.sh
+          bash /tmp/dockdb.sh
+          rm -f /tmp/dockdb.sh
           "
 
       - name: fix-db-port (change port 5435 to 5432 in api env files)
