@@ -32,6 +32,7 @@ on:
           - check-docker-db
           - inspect-opt-backups
           - scan-all-db
+          - diagnose-db-target
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -153,6 +154,17 @@ jobs:
           echo '${SCAN_SCRIPT}' | base64 -d > /tmp/scanall.sh
           bash /tmp/scanall.sh
           rm -f /tmp/scanall.sh
+          "
+
+      - name: diagnose-db-target (read-only which database the ayurconnect processes really use)
+        if: inputs.action == 'diagnose-db-target'
+        env:
+          TARGET_SCRIPT: ZWNobyAnPT09IFBNMiBheXVyY29ubmVjdCBwcm9jZXNzZXMgKHBhc3N3b3JkIG1hc2tlZCkgPT09JwpwbTIgamxpc3QgMj4vZGV2L251bGwgfCBweXRob24zIC1jICIKaW1wb3J0IHN5cyxqc29uLHJlCmZvciBwIGluIGpzb24ubG9hZChzeXMuc3RkaW4pOgogICAgaWYgJ2F5dXInIGluIHBbJ25hbWUnXToKICAgICAgICBlPXBbJ3BtMl9lbnYnXTsgdT1lLmdldCgnREFUQUJBU0VfVVJMJywnKG5vbmUpJykKICAgICAgICBwcmludChwWyduYW1lJ10sICdwaWQnLCBwWydwaWQnXSwgJ3N0YXR1cycsIGUuZ2V0KCdzdGF0dXMnKSwgJ2N3ZCcsIGUuZ2V0KCdwbV9jd2QnKSwgJ0RCJywgcmUuc3ViKHInLy9bXkBdKkAnLCcvLyoqKkAnLHUpKQoiCmVjaG8gJz09PSBBQ1RVQUwgRVNUQUJMSVNIRUQgREIgQ09OTkVDVElPTlMgcGVyIGF5dXJjb25uZWN0IHBpZCA9PT0nCmZvciBwaWQgaW4gJChwbTIgamxpc3QgMj4vZGV2L251bGwgfCBweXRob24zIC1jICJpbXBvcnQgc3lzLGpzb247cHJpbnQoJyAnLmpvaW4oc3RyKHBbJ3BpZCddKSBmb3IgcCBpbiBqc29uLmxvYWQoc3lzLnN0ZGluKSBpZiAnYXl1cicgaW4gcFsnbmFtZSddKSkiKTsgZG8gZWNobyAicGlkICRwaWQ6Ijsgc3MgLXRucCAyPi9kZXYvbnVsbCB8IGdyZXAgInBpZD0kcGlkLCIgfCBncmVwIC1FICc6KDU0MzJ8NTQzNSknIHwgYXdrICd7cHJpbnQgIiAgIC0+IiwgJDV9JyB8IHNvcnQgfCB1bmlxIC1jOyBkb25lCmVjaG8gJz09PSAuZW52IGZpbGVzIERBVEFCQVNFX1VSTCAobWFza2VkKSA9PT0nCmZvciBmIGluIC9vcHQvYXl1cmNvbm5lY3QvYXBwcy9hcGkvLmVudiAvb3B0L2F5dXJjb25uZWN0L2FwcHMvd2ViLy5lbnYgL29wdC9heXVyY29ubmVjdC9hcHBzL3dlYi8uZW52LmxvY2FsIC9vcHQvYXl1cmNvbm5lY3QvYXBwcy93ZWIvLmVudi5wcm9kdWN0aW9uIC9vcHQvYXl1cmNvbm5lY3QvcGFja2FnZXMvZGIvLmVudjsgZG8gaWYgWyAtZiAiJGYiIF07IHRoZW4gZWNobyAiJGY6ICQoZ3JlcCAtRSAnXihEQVRBQkFTRV9VUkx8RElSRUNUX1VSTCknICIkZiIgfCBzZWQgLUUgJ3MjLy9bXkBdKkAjLy8qKipAIycgfCB0ciAnXG4nICcgJykiOyBmaTsgZG9uZQplY2hvICc9PT0gZWNvc3lzdGVtLmNvbmZpZy5qcyBEQiBsaW5lcyAobWFza2VkKSA9PT0nCmdyZXAgLW5FICdEQVRBQkFTRXw1NDMyfDU0MzUnIC9vcHQvYXl1cmNvbm5lY3QvZWNvc3lzdGVtLmNvbmZpZy5qcyB8IHNlZCAtRSAncyMvL1teQF0qQCMvLyoqKkAjJwplY2hvICcjI0VORCcK
+        run: |
+          ssh vps "
+          echo '${TARGET_SCRIPT}' | base64 -d > /tmp/dbtarget.sh
+          bash /tmp/dbtarget.sh
+          rm -f /tmp/dbtarget.sh
           "
 
       - name: fix-db-port (change port 5435 to 5432 in api env files)
