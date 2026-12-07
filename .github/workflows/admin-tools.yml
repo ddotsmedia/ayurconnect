@@ -17,6 +17,7 @@ on:
           - fix-db-port
           - fix-pm2-env
           - fix-dotenv-override
+          - check-api
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -137,7 +138,8 @@ jobs:
           inputs.action != 'fix-db-port' &&
           inputs.action != 'fix-pm2-env' &&
           inputs.action != 'fix-dotenv-override' &&
-          inputs.action != 'create-admin'
+          inputs.action != 'create-admin' &&
+          inputs.action != 'check-api'
         env:
           ACTION: ${{ inputs.action }}
           EMAIL: ${{ inputs.email }}
@@ -155,6 +157,22 @@ jobs:
             rm -f ./admin_run.cjs
           "
 
+      - name: check-api (pm2 status + logs for ayurconnect-api)
+        if: inputs.action == 'check-api'
+        run: |
+          ssh vps "
+            echo '=== PM2 STATUS ==='
+            pm2 show ayurconnect-api || echo 'pm2 show failed'
+            echo ''
+            echo '=== PM2 LOGS (last 50 lines) ==='
+            pm2 logs ayurconnect-api --lines 50 --nostream 2>&1 || echo 'pm2 logs failed'
+            echo ''
+            echo '=== DIST SERVER.JS EXISTS ==='
+            ls -la /opt/ayurconnect/apps/api/dist/server.js 2>/dev/null || echo 'dist/server.js NOT FOUND'
+            echo ''
+            echo '=== API ENV PREVIEW (safe fields) ==='
+            grep -E '^(DATABASE_URL|NODE_ENV|PORT|BETTER_AUTH_URL)=' /opt/ayurconnect/apps/api/.env 2>/dev/null | sed 's|//[^:]*:[^@]*@|//USER:PASS@|g' || echo '.env not found'
+          "
       - name: Cleanup
         if: always()
         run: rm -f ~/.ssh/deploy_key
