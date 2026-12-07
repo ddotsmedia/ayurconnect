@@ -19,6 +19,7 @@ on:
           - fix-dotenv-override
           - check-api
           - debug-api
+          - fix-api
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -141,7 +142,8 @@ jobs:
           inputs.action != 'fix-dotenv-override' &&
           inputs.action != 'create-admin' &&
           inputs.action != 'check-api' &&
-          inputs.action != 'debug-api'
+          inputs.action != 'debug-api' &&
+          inputs.action != 'fix-api'
         env:
           ACTION: ${{ inputs.action }}
           EMAIL: ${{ inputs.email }}
@@ -193,6 +195,22 @@ jobs:
             cd /opt/ayurconnect/apps/api && timeout 10 node dist/server.js 2>&1 | head -40 || echo 'node failed'
           "
 
+      - name: fix-api (check pm2 config + reload ayurconnect-api)
+        if: inputs.action == 'fix-api'
+        run: |
+          ssh vps "
+            echo '=== PM2 SHOW ==='
+            pm2 show ayurconnect-api 2>/dev/null || echo process-not-found
+            echo '=== ECOSYSTEM CONFIG ==='
+            cat /opt/ayurconnect/ecosystem.config.js 2>/dev/null || cat /opt/ayurconnect/ecosystem.config.cjs 2>/dev/null || echo no-ecosystem-config
+            echo '=== ENV FILE (no secrets) ==='
+            cat /opt/ayurconnect/apps/api/.env 2>/dev/null | grep -v -E SECRET | grep -v -E KEY | grep -v PASSWORD | grep -v TOKEN || echo no-env-file
+            echo '=== PORT CHECK ==='
+            ss -tlnp 2>/dev/null | grep 4100 || echo port-4100-not-in-use
+            echo '=== PM2 RELOAD ==='
+            pm2 reload ayurconnect-api && echo RELOAD-OK || echo reload-failed
+            pm2 list | grep ayurconnect || true
+          "
       - name: Cleanup
         if: always()
         run: rm -f ~/.ssh/deploy_key
