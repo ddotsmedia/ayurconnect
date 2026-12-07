@@ -18,6 +18,7 @@ on:
           - fix-pm2-env
           - fix-dotenv-override
           - check-api
+          - debug-api
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -139,7 +140,8 @@ jobs:
           inputs.action != 'fix-pm2-env' &&
           inputs.action != 'fix-dotenv-override' &&
           inputs.action != 'create-admin' &&
-          inputs.action != 'check-api'
+          inputs.action != 'check-api' &&
+          inputs.action != 'debug-api'
         env:
           ACTION: ${{ inputs.action }}
           EMAIL: ${{ inputs.email }}
@@ -173,6 +175,24 @@ jobs:
             echo '=== API ENV PREVIEW (safe fields) ==='
             grep -E '^(DATABASE_URL|NODE_ENV|PORT|BETTER_AUTH_URL)=' /opt/ayurconnect/apps/api/.env 2>/dev/null | sed 's|//[^:]*:[^@]*@|//USER:PASS@|g' || echo '.env not found'
           "
+      - name: debug-api (run node directly + check modules)
+        if: inputs.action == 'debug-api'
+        run: |
+          ssh vps "
+            echo '=== SERVER.JS CONTENT ==='
+            cat /opt/ayurconnect/apps/api/dist/server.js
+            echo ''
+            echo '=== DIST DIRECTORY ==='
+            ls -la /opt/ayurconnect/apps/api/dist/ 2>/dev/null || echo 'dist NOT FOUND'
+            echo ''
+            echo '=== NODE MODULES CHECK ==='
+            ls /opt/ayurconnect/node_modules 2>/dev/null | head -5 || echo 'root node_modules NOT FOUND'
+            ls /opt/ayurconnect/apps/api/node_modules 2>/dev/null | head -5 || echo 'api node_modules NOT FOUND'
+            echo ''
+            echo '=== RUN NODE DIRECTLY ==='
+            cd /opt/ayurconnect/apps/api && timeout 10 node dist/server.js 2>&1 | head -40 || echo 'node failed'
+          "
+
       - name: Cleanup
         if: always()
         run: rm -f ~/.ssh/deploy_key
