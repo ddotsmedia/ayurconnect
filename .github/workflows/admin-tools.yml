@@ -315,8 +315,9 @@ jobs:
           ssh vps "
             echo '=== PM2 BEFORE ==='
             pm2 show ayurconnect-api 2>/dev/null | grep -E 'status|restarts|uptime' || echo no-process
-            echo '=== STARTORRELOAD ==='
-            pm2 startOrReload /opt/ayurconnect/ecosystem.config.js --only ayurconnect-api && echo STARTORRELOAD-OK || echo startOrReload-failed
+            echo '=== DELETE-AND-RESTART ==='
+            pm2 delete ayurconnect-api 2>/dev/null || echo already-deleted
+            pm2 start /opt/ayurconnect/ecosystem.config.js --only ayurconnect-api && echo START-OK || echo start-failed
             sleep 5
             echo '=== PM2 AFTER ==='
             pm2 show ayurconnect-api 2>/dev/null | grep -E 'status|restarts|uptime' || echo no-process
