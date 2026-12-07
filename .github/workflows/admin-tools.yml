@@ -24,6 +24,7 @@ on:
           - fix-env
           - check-db-url
           - fix-db-url
+          - tail-errors
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -288,4 +289,21 @@ jobs:
             pm2 show ayurconnect-api 2>/dev/null | grep -E 'status|uptime|restarts' || echo no-status
             echo '=== PORT CHECK ==='
             ss -tlnp 2>/dev/null | grep 4100 || echo port-4100-not-in-use
+          "
+
+
+      - name: tail-errors (show unique crash errors from PM2 error log)
+        if: inputs.action == 'tail-errors'
+        run: |
+          ssh vps "
+            echo '=== DIRECT NODE RUN (errors only) ==='
+            cd /opt/ayurconnect/apps/api && timeout 8 node dist/server.js 2>&1 | grep -v postgres | head -20 || echo node-failed
+            echo '=== UNIQUE ERROR PATTERNS ==='
+            grep -hE 'Error:|Cannot find|MODULE_NOT_FOUND|ENOENT|listen |failed' ~/.pm2/logs/ayurconnect-api-error.log 2>/dev/null | grep -v postg | sort -u | head -20 || echo no-errors-found
+            echo '=== DIST DIR CHECK ==='
+            ls -la /opt/ayurconnect/apps/api/dist/ 2>/dev/null | head -10 || echo dist-not-found
+            echo '=== ECOSYSTEM CONFIG ==='
+            cat /opt/ayurconnect/ecosystem.config.js 2>/dev/null || cat /opt/ayurconnect/ecosystem.config.cjs 2>/dev/null || echo no-ecosystem-config
+            echo '=== PM2 LIST ==='
+            pm2 list 2>/dev/null | grep ayurconnect || echo no-processes
           "
