@@ -34,6 +34,7 @@ on:
           - scan-all-db
           - diagnose-db-target
           - repoint-db-5432
+          - diagnose-web-assets
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -177,6 +178,17 @@ jobs:
           echo '${REPOINT_SCRIPT}' | base64 -d > /tmp/repoint.sh
           bash /tmp/repoint.sh
           rm -f /tmp/repoint.sh
+          "
+
+      - name: diagnose-web-assets (read-only why _next static chunks 404)
+        if: inputs.action == 'diagnose-web-assets'
+        env:
+          WEBA_SCRIPT: Vz0vb3B0L2F5dXJjb25uZWN0L2FwcHMvd2ViCmVjaG8gJz09PSB3ZWIgcG0yIGluZm8gPT09JwpwbTIgamxpc3QgMj4vZGV2L251bGwgfCBweXRob24zIC1jICIKaW1wb3J0IHN5cyxqc29uCmZvciBwIGluIGpzb24ubG9hZChzeXMuc3RkaW4pOgogICAgaWYgcFsnbmFtZSddPT0nYXl1cmNvbm5lY3Qtd2ViJzoKICAgICAgICBlPXBbJ3BtMl9lbnYnXTsgcHJpbnQoJ2N3ZCcsZS5nZXQoJ3BtX2N3ZCcpLCdzY3JpcHQnLGUuZ2V0KCdwbV9leGVjX3BhdGgnKSwnYXJncycsZS5nZXQoJ2FyZ3MnKSwncG9ydCcsZS5nZXQoJ1BPUlQnKSwndXB0aW1lX21zJyxlLmdldCgncG1fdXB0aW1lJykpIgplY2hvICc9PT0gLm5leHQgZGlyID09PScKbHMgLWxhIC0tdGltZS1zdHlsZT1sb25nLWlzbyAkVy8ubmV4dCAyPiYxIHwgaGVhZCAtMjAKZWNobyAiQlVJTERfSUQ6ICQoY2F0ICRXLy5uZXh0L0JVSUxEX0lEIDI+JjEpIgplY2hvICc9PT0gbWFpbi1hcHAgY2h1bmtzIG9uIGRpc2sgPT09JwpscyAtbGEgLS10aW1lLXN0eWxlPWxvbmctaXNvICRXLy5uZXh0L3N0YXRpYy9jaHVua3MvIDI+L2Rldi9udWxsIHwgZ3JlcCAtRSAnbWFpbi1hcHB8NTQ5MC0nIAplY2hvICJjaHVuayBjb3VudCBvbiBkaXNrOiAkKGxzICRXLy5uZXh0L3N0YXRpYy9jaHVua3MgMj4vZGV2L251bGwgfCB3YyAtbCkiCmVjaG8gJz09PSB3aGF0IHRoZSBydW5uaW5nIHNlcnZlciByZXR1cm5zID09PScKZm9yIHAgaW4gMzAwMCAzMTAwIDMyMDAgNDAwMCA0MjAwIDMwMTA7IGRvIGM9JChjdXJsIC1zIC1vIC9kZXYvbnVsbCAtbSAzIC13ICcle2h0dHBfY29kZX0nIGh0dHA6Ly8xMjcuMC4wLjE6JHAvc2lnbi1pbik7IGVjaG8gInBvcnQgJHAgc2lnbi1pbjogJGMiOyBkb25lCmVjaG8gJz09PSBsaXN0ZW5pbmcgbm9kZSBwb3J0cyA9PT0nCnNzIC10bG5wSCAyPi9kZXYvbnVsbCB8IGdyZXAgbm9kZSB8IGF3ayAne3ByaW50ICQ0LCAkNn0nIHwgaGVhZAplY2hvICc9PT0gbmdpbnggYXl1cmNvbm5lY3Qgdmhvc3QgX25leHQgKyBwcm94eSA9PT0nCmdyZXAgLXJsRSAnYXl1cmNvbm5lY3RcLmNvbScgL2V0Yy9uZ2lueC9zaXRlcy1lbmFibGVkIC9ldGMvbmdpbngvY29uZi5kIDI+L2Rldi9udWxsIHwgaGVhZCAtMwpmb3IgZiBpbiAkKGdyZXAgLXJsRSAnc2VydmVyX25hbWVbXjtdKmF5dXJjb25uZWN0XC5jb20nIC9ldGMvbmdpbngvc2l0ZXMtZW5hYmxlZCAvZXRjL25naW54L2NvbmYuZCAyPi9kZXYvbnVsbCB8IGhlYWQgLTIpOyBkbyBlY2hvICItLSAkZiI7IGdyZXAgLW5FICdzZXJ2ZXJfbmFtZXxsb2NhdGlvbnxwcm94eV9wYXNzfGFsaWFzfHJvb3R8cHJveHlfY2FjaGV8ZXhwaXJlcycgJGYgfCBoZWFkIC00MDsgZG9uZQplY2hvICcjI0VORCcK
+        run: |
+          ssh vps "
+          echo '${WEBA_SCRIPT}' | base64 -d > /tmp/webassets.sh
+          bash /tmp/webassets.sh
+          rm -f /tmp/webassets.sh
           "
 
       - name: fix-db-port (change port 5435 to 5432 in api env files)
