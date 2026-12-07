@@ -25,6 +25,7 @@ on:
           - check-db-url
           - fix-db-url
           - tail-errors
+          - startOrReload-api
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -306,4 +307,19 @@ jobs:
             cat /opt/ayurconnect/ecosystem.config.js 2>/dev/null || cat /opt/ayurconnect/ecosystem.config.cjs 2>/dev/null || echo no-ecosystem-config
             echo '=== PM2 LIST ==='
             pm2 list 2>/dev/null | grep ayurconnect || echo no-processes
+          "
+
+      - name: startOrReload-api (fresh PM2 start for ayurconnect-api)
+        if: inputs.action == 'startOrReload-api'
+        run: |
+          ssh vps "
+            echo '=== PM2 BEFORE ==='
+            pm2 show ayurconnect-api 2>/dev/null | grep -E 'status|restarts|uptime' || echo no-process
+            echo '=== STARTORRELOAD ==='
+            pm2 startOrReload /opt/ayurconnect/ecosystem.config.js --only ayurconnect-api && echo STARTORRELOAD-OK || echo startOrReload-failed
+            sleep 5
+            echo '=== PM2 AFTER ==='
+            pm2 show ayurconnect-api 2>/dev/null | grep -E 'status|restarts|uptime' || echo no-process
+            echo '=== PORT CHECK ==='
+            ss -tlnp 2>/dev/null | grep 4100 || echo port-4100-not-in-use
           "
