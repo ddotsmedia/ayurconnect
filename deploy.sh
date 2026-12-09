@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # AyurConnect Production Deployment Script
-# Run this script on your VPS at 194.164.151.202
+# Run this script on your VPS at YOUR_VPS_IP
 
 set -e
 
@@ -15,7 +15,7 @@ NC='\033[0m' # No Color
 
 # Configuration
 DOMAIN="ayurconnect.com"
-VPS_IP="194.164.151.202"
+VPS_IP="YOUR_VPS_IP"
 PROJECT_DIR="/var/www/ayurconnect"
 BACKUP_DIR="/var/backups/ayurconnect"
 

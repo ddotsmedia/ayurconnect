@@ -1,14 +1,14 @@
 # AyurConnect Deployment Plan
 
 ## Overview
-Deploy the full-stack AyurConnect platform to VPS at 194.164.151.202 with domain ayurconnect.com
+Deploy the full-stack AyurConnect platform to VPS at YOUR_VPS_IP with domain ayurconnect.com
 
 ## Architecture
 - **Frontend**: Next.js 14 App Router (Static Export)
 - **Backend**: Fastify API Server with Node.js
 - **Database**: PostgreSQL (production) / SQLite (dev)
 - **Domain**: ayurconnect.com
-- **VPS**: 194.164.151.202
+- **VPS**: YOUR_VPS_IP
 
 ## Deployment Steps
 

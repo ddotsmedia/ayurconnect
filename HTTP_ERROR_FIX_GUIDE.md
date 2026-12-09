@@ -126,7 +126,7 @@ curl -I https://localhost:3100/new-url-1
 - Likely backend API or database slowness
 - Check:
   ```bash
-  ssh root@194.164.151.202
+  ssh root@YOUR_VPS_IP
   pm2 logs ayurconnect-api  # API logs
   pm2 logs ayurconnect-web  # Web logs
   
@@ -212,7 +212,7 @@ git checkout main
 git merge fix/http-error-pages-34-urls
 
 # Deploy to VPS
-ssh root@194.164.151.202
+ssh root@YOUR_VPS_IP
 cd /opt/ayurconnect
 git pull origin main
 pnpm build

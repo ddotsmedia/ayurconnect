@@ -123,7 +123,7 @@ git push origin main
 # ============================================================================
 
 # SSH to VPS
-ssh deploy@194.164.151.202
+ssh deploy@YOUR_VPS_IP
 
 # Verify files deployed
 ls -la /opt/ayurconnect/apps/web/src/components/Job*.tsx

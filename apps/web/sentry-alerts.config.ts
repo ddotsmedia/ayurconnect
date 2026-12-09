@@ -54,7 +54,7 @@ export const HTTP_ERROR_ALERTS = {
       'Check backend API health (port 4100)',
       'Check database connection pool (PostgreSQL 5435)',
       'Review slow query logs',
-      'Check memory/CPU on VPS (194.164.151.202)',
+      'Check memory/CPU on VPS (YOUR_VPS_IP)',
       'Restart PM2 if needed: pm2 restart ayurconnect',
     ],
   },

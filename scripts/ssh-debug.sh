@@ -25,15 +25,15 @@ echo "=== ssh keys in C:/Users/home/.ssh (Windows path) ==="
 ls -la "C:/Users/home/.ssh/" 2>&1 | head -15
 
 echo
-echo "=== ssh -vv probe to root@194.164.151.202 (last 40 lines) ==="
-ssh -vv -o BatchMode=yes -o ConnectTimeout=10 root@194.164.151.202 "whoami" 2>&1 | tail -40
+echo "=== ssh -vv probe to root@YOUR_VPS_IP (last 40 lines) ==="
+ssh -vv -o BatchMode=yes -o ConnectTimeout=10 root@YOUR_VPS_IP "whoami" 2>&1 | tail -40
 
 echo
 echo "=== explicit key probe ==="
 KEY="C:/Users/home/.ssh/synergy-deploy"
 if [ -f "$KEY" ]; then
   echo "key exists at $KEY"
-  ssh -o BatchMode=yes -o ConnectTimeout=10 -o IdentitiesOnly=yes -i "$KEY" root@194.164.151.202 "echo explicit-key-works" 2>&1
+  ssh -o BatchMode=yes -o ConnectTimeout=10 -o IdentitiesOnly=yes -i "$KEY" root@YOUR_VPS_IP "echo explicit-key-works" 2>&1
 else
   echo "no key at $KEY — listing parent:"
   ls -la "C:/Users/home/.ssh/" 2>&1 | head

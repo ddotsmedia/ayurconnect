@@ -18,7 +18,7 @@ MinIO + Meilisearch as Coolify-managed services, and auto-deploy on
 ## Phase 0 · Prep + Inventory (do this first, on OLD VPS)
 
 Never migrate anything you haven't inventoried. On the OLD VPS
-(`194.164.151.202`):
+(`YOUR_VPS_IP`):
 
 ```bash
 # 0.1 — Env var names (NOT values — screenshot the file to a password manager)
@@ -325,7 +325,7 @@ docker exec -t <PG_CONTAINER> pg_dump -U ayur -d ayurconnect \
 ls -lh /tmp/ayurconnect-*.dump
 
 # Copy to your laptop
-scp root@194.164.151.202:/tmp/ayurconnect-*.dump ~/backups/
+scp root@YOUR_VPS_IP:/tmp/ayurconnect-*.dump ~/backups/
 
 # Copy to NEW VPS
 scp ~/backups/ayurconnect-*.dump root@NEW_VPS:/tmp/

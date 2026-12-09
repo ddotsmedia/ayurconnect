@@ -49,11 +49,11 @@ git check-ignore -v .env.local
 
 ### STEP 2: Database Backup (VPS)
 
-**Location:** SSH to VPS (194.164.151.202)
+**Location:** SSH to VPS (YOUR_VPS_IP)
 
 ```bash
 # 2.1 SSH to VPS
-ssh user@194.164.151.202
+ssh user@YOUR_VPS_IP
 # Expected: You're now on the VPS
 
 # 2.2 Navigate to ayurconnect directory
@@ -353,7 +353,7 @@ Witness: ________________________
 **Action:** Verify you have push permissions. Check remote: `git remote -v`
 
 **Issue:** Can't access VPS  
-**Action:** Verify SSH key, verify VPS IP 194.164.151.202 is correct, check network connectivity
+**Action:** Verify SSH key, verify VPS IP YOUR_VPS_IP is correct, check network connectivity
 
 **Issue:** Any other blocker**  
 **Action:** STOP. Do not proceed to Phase 1. Document the issue and ask for help.

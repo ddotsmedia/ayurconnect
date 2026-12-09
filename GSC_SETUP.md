@@ -112,7 +112,7 @@ Locations on the VPS (`/opt/ayurconnect/`):
 Quick edit:
 
 ```bash
-ssh root@194.164.151.202
+ssh root@YOUR_VPS_IP
 cd /opt/ayurconnect/apps/web
 nano .env.production
 # add:

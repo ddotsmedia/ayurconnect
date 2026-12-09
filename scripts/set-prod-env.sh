@@ -10,7 +10,7 @@
 #   bash scripts/set-prod-env.sh RAZORPAY_KEY_ID=rzp_test_... RAZORPAY_KEY_SECRET=...
 #
 # What it does:
-#   1. SSH to ${DEPLOY_VPS:-root@194.164.151.202}
+#   1. SSH to ${DEPLOY_VPS:-root@YOUR_VPS_IP}
 #   2. For each KEY=VALUE: rewrite that line in /opt/ayurconnect/apps/api/.env
 #      (or append it if absent). Existing lines are replaced atomically.
 #   3. pm2 restart ayurconnect-api
@@ -21,7 +21,7 @@
 
 set -euo pipefail
 
-VPS=${DEPLOY_VPS:-root@194.164.151.202}
+VPS=${DEPLOY_VPS:-root@YOUR_VPS_IP}
 ENV_FILE=${ENV_FILE:-/opt/ayurconnect/apps/api/.env}
 SERVICE=${PM2_SERVICE:-ayurconnect-api}
 DOMAIN=${DEPLOY_DOMAIN:-ayurconnect.com}

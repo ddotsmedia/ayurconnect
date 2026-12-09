@@ -24,7 +24,7 @@
 set -euo pipefail
 
 REPO=${REPO:-/c/Users/home/.claude/ayurvedakerala}
-VPS=${DEPLOY_VPS:-root@194.164.151.202}
+VPS=${DEPLOY_VPS:-root@YOUR_VPS_IP}
 DOMAIN=${DEPLOY_DOMAIN:-ayurconnect.com}
 ENV_FILE=${ENV_FILE:-/opt/ayurconnect/apps/api/.env}
 

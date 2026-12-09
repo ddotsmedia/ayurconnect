@@ -118,7 +118,7 @@ The workflow will automatically:
 ### Step 5: Verify on Live VPS
 ```bash
 # SSH to VPS
-ssh deploy@194.164.151.202
+ssh deploy@YOUR_VPS_IP
 
 # Verify the files are deployed
 ls -la /opt/ayurconnect/apps/web/src/components/Job*

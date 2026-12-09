@@ -250,7 +250,7 @@ git merge fix/title-tags-location-listings
 
 # Build and deploy
 pnpm build
-ssh root@194.164.151.202
+ssh root@YOUR_VPS_IP
 cd /opt/ayurconnect
 git pull
 pnpm build

@@ -187,7 +187,7 @@ git commit -m "fix: optimize location listing titles"
 ### Phase 5: Deploy (30 min)
 ```bash
 # Merge all branches to main
-# Deploy to VPS (194.164.151.202)
+# Deploy to VPS (YOUR_VPS_IP)
 git push → PR → Merge → Deploy
 
 # Post-deploy verification

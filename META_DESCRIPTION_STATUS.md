@@ -233,7 +233,7 @@ git merge fix/description-directories
 
 # Build and deploy
 pnpm build
-git push → Create PR → Review → Merge → Deploy to VPS (194.164.151.202)
+git push → Create PR → Review → Merge → Deploy to VPS (YOUR_VPS_IP)
 
 # Post-deploy verification
 # Spot-check 15+ URLs in production

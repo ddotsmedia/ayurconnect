@@ -29,7 +29,7 @@ On the new repo, go to **Settings → Secrets and variables → Actions → New 
 
 | Name | Value | How to get it |
 |---|---|---|
-| `SSH_HOST` | `194.164.151.202` | (literal — paste this) |
+| `SSH_HOST` | `YOUR_VPS_IP` | (literal — paste this) |
 | `SSH_USER` | `root` | (literal — paste this) |
 | `SSH_PRIVATE_KEY` | _entire contents of_ `scripts/.deploy-key` | open the file in any editor and copy everything from `-----BEGIN OPENSSH PRIVATE KEY-----` through `-----END OPENSSH PRIVATE KEY-----` (inclusive of both lines), then paste |
 
@@ -110,7 +110,7 @@ Same `scripts/deploy.sh` runs in both `ship` (local-direct) and the GitHub Actio
 ## Troubleshooting
 
 - **Workflow says "Permission denied (publickey)"** — the `SSH_PRIVATE_KEY` secret is wrong (extra/missing newlines, wrong key, etc.). Re-paste with the BEGIN/END lines included.
-- **Workflow says "Host key verification failed"** — the `ssh-keyscan` step failed. Check `SSH_HOST` is `194.164.151.202` (no `https://`, no port, no scheme).
+- **Workflow says "Host key verification failed"** — the `ssh-keyscan` step failed. Check `SSH_HOST` is `YOUR_VPS_IP` (no `https://`, no port, no scheme).
 - **Smoke test fails** — same as a manual deploy: SSH in and run `pm2 logs ayurconnect-web --lines 50 --err` to see what crashed. The previous deploy is already overwritten, so either fix forward or `git revert` and push again.
 - **You want to disable auto-deploy temporarily** — disable the workflow at **Actions → deploy → ⋯ → Disable workflow**. Re-enable when ready.
 - **You're collaborating and want PR-based review** — change the workflow's `on.push.branches` to `on.pull_request.branches` and require reviews via branch protection. Or run a "preview deploy" job that builds without restarting prod, and a separate "prod deploy" job on merge.
@@ -119,6 +119,6 @@ Same `scripts/deploy.sh` runs in both `ship` (local-direct) and the GitHub Actio
 
 ## Security notes
 
-- The deploy key is **only authorized for the VPS** (it's not a GitHub user key) and **only added to `/root/.ssh/authorized_keys` on `194.164.151.202`**. If you ever rotate it, regenerate via `ssh-keygen -t ed25519 -f scripts/.deploy-key -N ""`, replace the line in the VPS's authorized_keys, and update the `SSH_PRIVATE_KEY` secret.
+- The deploy key is **only authorized for the VPS** (it's not a GitHub user key) and **only added to `/root/.ssh/authorized_keys` on `YOUR_VPS_IP`**. If you ever rotate it, regenerate via `ssh-keygen -t ed25519 -f scripts/.deploy-key -N ""`, replace the line in the VPS's authorized_keys, and update the `SSH_PRIVATE_KEY` secret.
 - GitHub Secrets are encrypted at rest and only injected into the workflow's runtime env. They're not visible in workflow logs.
 - The workflow runs on Microsoft-hosted runners (`ubuntu-latest`). Code briefly lives there during the run; nothing is persisted.

@@ -11,7 +11,7 @@ set-prod-env ANTHROPIC_API_KEY=sk-ant-api03-...
 ```
 
 That single command (Windows shim → `scripts/set-prod-env.sh`) will:
-1. SSH to `root@194.164.151.202`
+1. SSH to `root@YOUR_VPS_IP`
 2. Replace (or append) the line in `/opt/ayurconnect/apps/api/.env`
 3. `pm2 restart ayurconnect-api`
 4. Curl the matching public endpoint (e.g. `/api/ayurbot/status`) and print the result
@@ -70,7 +70,7 @@ Where to get: https://resend.com (sign up, free tier = 3000/mo, 100/day) → API
 If you don't yet have a verified sender domain in Resend, leave `RESEND_FROM` as `AyurConnect <onboarding@resend.dev>` — Resend's shared dev domain works without setup. To send from your own domain, verify `ayurconnect.com` in Resend (DNS records) and change `RESEND_FROM` to `AyurConnect <hello@ayurconnect.com>`.
 
 ```bash
-ssh root@194.164.151.202
+ssh root@YOUR_VPS_IP
 nano /opt/ayurconnect/apps/api/.env
 # RESEND_API_KEY=re_...
 # (optionally) RESEND_FROM=AyurConnect <onboarding@resend.dev>
@@ -87,7 +87,7 @@ Verify: sign up a new test user at https://ayurconnect.com/sign-in — you shoul
 Where to get: https://dashboard.razorpay.com → Settings → API Keys → "Generate Test Key". Copy both `key_id` (starts with `rzp_test_`) and `key_secret`.
 
 ```bash
-ssh root@194.164.151.202
+ssh root@YOUR_VPS_IP
 nano /opt/ayurconnect/apps/api/.env
 # RAZORPAY_KEY_ID=rzp_test_...
 # RAZORPAY_KEY_SECRET=...
@@ -106,7 +106,7 @@ When you're ready for live payments, generate live keys in Razorpay (after KYC) 
 Where to get: https://console.twilio.com → "Account info" → SID + Auth Token. Buy a sender number under "Phone Numbers".
 
 ```bash
-ssh root@194.164.151.202
+ssh root@YOUR_VPS_IP
 nano /opt/ayurconnect/apps/api/.env
 # TWILIO_ACCOUNT_SID=AC...
 # TWILIO_AUTH_TOKEN=...
@@ -124,7 +124,7 @@ You also need to install the SDK once: `cd /opt/ayurconnect && pnpm --filter api
 Where to get: https://app.posthog.com → Project Settings → Project API Key. Public key, safe to expose.
 
 ```bash
-ssh root@194.164.151.202
+ssh root@YOUR_VPS_IP
 nano /opt/ayurconnect/apps/web/.env.local
 # NEXT_PUBLIC_POSTHOG_KEY=phc_...
 # NEXT_PUBLIC_POSTHOG_HOST=https://app.posthog.com
@@ -151,7 +151,7 @@ To check what env values are currently active without leaking them:
 
 ```bash
 pm2 info ayurconnect-api | grep -E 'pid|uptime|restarts'
-ssh root@194.164.151.202 'cd /opt/ayurconnect/apps/api && grep -c "^[A-Z_]*=" .env'   # how many env vars set
+ssh root@YOUR_VPS_IP 'cd /opt/ayurconnect/apps/api && grep -c "^[A-Z_]*=" .env'   # how many env vars set
 ```
 
 To see which integration features are currently live:
