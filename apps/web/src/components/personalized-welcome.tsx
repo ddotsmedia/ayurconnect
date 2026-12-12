@@ -7,7 +7,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Sparkles, ArrowRight, Stethoscope, Activity, BookHeart, Briefcase, UserRound, Eye } from 'lucide-react'
+import { Sparkles, ArrowRight, Stethoscope, Activity, BookHeart, Briefcase, UserRound, Eye, Building2 } from 'lucide-react'
 
 type Me = {
   user: { id: string; name: string | null; prakriti: string | null; role?: string | null } | null
@@ -72,6 +72,7 @@ export function PersonalizedWelcome() {
   // (profile / post availability / visibility); everyone else keeps the
   // patient-oriented dashboard / triage / journal set.
   const isDoctor = u.role === 'DOCTOR' || u.role === 'DOCTOR_PENDING'
+  const isAdmin = u.role === 'ADMIN'
 
   return (
     <section className="bg-gradient-to-r from-kerala-50 via-cream to-gold-50 border-b border-kerala-100">
@@ -137,14 +138,25 @@ export function PersonalizedWelcome() {
                 <span className="text-[11px] md:text-xs text-kerala-700 font-semibold mt-1 md:mt-2 inline-flex items-center gap-1">Open <ArrowRight className="w-3 h-3" /></span>
               </Link>
 
-              <Link href="/triage" className={`${CARD_BASE} hover:border-kerala-300 hover:shadow-cardLg`}>
-                <div className="flex items-center gap-2">
-                  <Stethoscope className="w-4 h-4 text-kerala-700 flex-shrink-0" />
-                  <h3 className="text-sm font-semibold text-ink truncate">Symptom check</h3>
-                </div>
-                <p className="hidden md:block text-xs text-gray-600 mt-2">Get a 2-min triage + doctor suggestion.</p>
-                <span className="text-[11px] md:text-xs text-kerala-700 font-semibold mt-1 md:mt-2 inline-flex items-center gap-1">Start <ArrowRight className="w-3 h-3" /></span>
-              </Link>
+              {isAdmin ? (
+                <Link href="/admin/clinic-from-url" className={`${CARD_BASE} hover:border-kerala-300 hover:shadow-cardLg`}>
+                  <div className="flex items-center gap-2">
+                    <Building2 className="w-4 h-4 text-kerala-700 flex-shrink-0" />
+                    <h3 className="text-sm font-semibold text-ink truncate">Add clinic</h3>
+                  </div>
+                  <p className="hidden md:block text-xs text-gray-600 mt-2">Add a clinic from its website or social links.</p>
+                  <span className="text-[11px] md:text-xs text-kerala-700 font-semibold mt-1 md:mt-2 inline-flex items-center gap-1">Add <ArrowRight className="w-3 h-3" /></span>
+                </Link>
+              ) : (
+                <Link href="/triage" className={`${CARD_BASE} hover:border-kerala-300 hover:shadow-cardLg`}>
+                  <div className="flex items-center gap-2">
+                    <Stethoscope className="w-4 h-4 text-kerala-700 flex-shrink-0" />
+                    <h3 className="text-sm font-semibold text-ink truncate">Symptom check</h3>
+                  </div>
+                  <p className="hidden md:block text-xs text-gray-600 mt-2">Get a 2-min triage + doctor suggestion.</p>
+                  <span className="text-[11px] md:text-xs text-kerala-700 font-semibold mt-1 md:mt-2 inline-flex items-center gap-1">Start <ArrowRight className="w-3 h-3" /></span>
+                </Link>
+              )}
 
               <Link href="/dashboard/journal" className={`${CARD_BASE} hover:border-kerala-300 hover:shadow-cardLg`}>
                 <div className="flex items-center gap-2">
