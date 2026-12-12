@@ -188,7 +188,7 @@ const adminClinicFromUrl: FastifyPluginAsync = async (fastify) => {
     let draft: Record<string, unknown> | null = null
     let aiNote: string | null = null
     if (result.ok) draft = parseJson(result.text)
-    else aiNote = result.reason
+    else aiNote = (result as { reason: string }).reason
     if (!draft && result.ok) aiNote = 'AI response could not be parsed; fill the fields manually'
 
     // Merge deterministic facts (these beat AI guesses): links, phones, emails, image.
