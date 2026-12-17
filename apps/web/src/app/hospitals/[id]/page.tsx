@@ -11,6 +11,7 @@ import { ReviewForm } from '../../../components/review-form'
 import { WhatsAppMessagePicker } from '../../../components/whatsapp-message-picker'
 import { VerificationBadges } from '../../../components/seo/VerificationBadges'
 import { SocialLinksDisplay } from '../../../components/social-links'
+import { CONDITIONS } from '../../treatments/_data/conditions'
 import { HospitalGallery } from '../../../components/hospital/HospitalGallery'
 import { HospitalInquiryForm } from '../../../components/hospital/HospitalInquiryForm'
 import { HospitalViewBeacon } from '../../../components/hospital/HospitalViewBeacon'
@@ -290,7 +291,7 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
               <h2 className="text-2xl text-kerala-700 mb-4">Treatments offered</h2>
               <div className="flex flex-wrap gap-2">
                 {h.treatments.map((t) => (
-                  <Link key={t} href={`/treatments/${t.toLowerCase().replace(/\s+/g, '-')}`} className="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-full text-sm hover:bg-emerald-100">{t}</Link>
+                  CONDITIONS[t.toLowerCase().replace(/\s+/g, '-')] ? (<Link key={t} href={`/treatments/${t.toLowerCase().replace(/\s+/g, '-')}`} className="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-full text-sm hover:bg-emerald-100">{t}</Link>) : (<span key={t} className="px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-full text-sm">{t}</span>)
                 ))}
               </div>
             </section>
