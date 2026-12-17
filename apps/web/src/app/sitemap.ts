@@ -211,7 +211,6 @@ const STATIC: Array<{ path: string; priority: number; changeFrequency: MetadataR
   })),
   // Daily-return tools (Section A/B/C build).
   { path: '/quick-reference',         priority: 0.85, changeFrequency: 'weekly'  },
-  { path: '/learn/daily-challenge',   priority: 0.9,  changeFrequency: 'daily'   },
   { path: '/learn/exam-countdown',    priority: 0.85, changeFrequency: 'weekly'  },
   { path: '/hospitals/compare',       priority: 0.8,  changeFrequency: 'monthly' },
   // Audience SEO landing pages.
