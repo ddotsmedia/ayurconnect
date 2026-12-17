@@ -34,6 +34,8 @@ pnpm install --frozen-lockfile
 echo '==> 3/8 typecheck (before the live build is touched)'
 pnpm --filter @ayurconnect/db exec prisma generate
 pnpm --filter api exec tsc --noEmit
+# Drop stale generated route types (e.g. a removed page) before typechecking; next build regenerates them.
+rm -rf "$WEB_NEXT/types"
 pnpm --filter @ayurconnect/web exec tsc --noEmit --incremental false
 
 echo '==> 4/8 back up current build'
