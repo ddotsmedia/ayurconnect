@@ -90,7 +90,6 @@ export function Navbar({ session = null }: { session?: NavbarSession } = {}) {
             { href: '/learn/notes',           label: 'BAMS Notes',       desc: '20+ notes across all years',         icon: BookOpen },
             { href: '/learn/mcq',             label: 'AIAPGET MCQ',      desc: '100+ practice questions',            icon: ScrollText },
             { href: '/learn/case-studies',    label: 'Case studies',     desc: '10 clinical cases',                   icon: Leaf },
-            { href: '/learn/daily-challenge', label: 'Daily Challenge',  desc: '5 fresh MCQs every day · streak',     icon: ScrollText },
             { href: '/learn/exam-countdown',  label: 'Exam Countdown',   desc: 'AIAPGET, PSC, PG — days remaining',   icon: BookOpen },
             { href: '/learn/community',       label: 'Community',        desc: 'Ask doubts, discuss subjects, free',  icon: MessagesSquare },
             { href: '/leaderboard',           label: 'Leaderboard',      desc: 'Top contributors by points & streak', icon: ScrollText },

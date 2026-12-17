@@ -58,7 +58,6 @@ export default async function WelcomePage() {
               <li>• 20 BAMS notes — all years</li>
               <li>• 100 AIAPGET MCQs + mock test</li>
               <li>• Solved question papers</li>
-              <li>• Daily challenge with leaderboard</li>
             </ul>
             <Link href="/learn" className="mt-4 inline-flex items-center justify-center gap-1 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold rounded">Start Learning <ArrowRight className="w-4 h-4" /></Link>
           </article>
