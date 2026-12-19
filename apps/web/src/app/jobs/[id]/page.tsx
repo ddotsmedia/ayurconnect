@@ -88,6 +88,9 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
       { name: job.title, url: `/jobs/${job.id}` },
     ]),
   )
+  const postedMs = new Date(job.postedAt || job.createdAt || 0).getTime()
+  const expired = job.status === 'closed' || (job.deadline ? new Date(job.deadline).getTime() < Date.now() : false)
+  const stale = !!postedMs && Date.now() - postedMs > 30 * 86400000
   const similar  = await fetchSimilar(job)
   const shareUrl  = `https://ayurconnect.com/jobs/${job.id}`
   const shareText = `Check out this Ayurveda job: ${job.title}${job.clinic ? ` at ${job.clinic}` : ''}${location ? ` in ${location}` : ''}. Apply: ${shareUrl}`
@@ -120,7 +123,7 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
               {job.deadline && <span className="inline-flex items-center gap-1"><Calendar className="w-3 h-3" /> Apply by {new Date(job.deadline).toLocaleDateString()}</span>}
               {job.specialty && <span>· {job.specialty}</span>}
             </div>
-            {salary && <p className="mt-3 text-lg font-semibold text-kerala-700">{salary}</p>}
+            {salary ? <p className="mt-3 text-lg font-semibold text-kerala-700">{salary}</p> : <p className="mt-3 text-sm text-gray-500">Salary not disclosed · <Link href="/jobs/salary-calculator" className="underline text-kerala-700">see typical pay</Link></p>}
           </div>
         </div>
 
@@ -150,7 +153,13 @@ export default async function JobDetailPage({ params }: { params: Promise<{ id: 
         )}
 
         <div className="mt-8 pt-6 border-t border-gray-100">
-          <ApplyTrigger jobId={job.id} jobTitle={job.title} clinic={job.clinic ?? ''} />
+          {expired ? (
+            <p className="text-sm text-gray-600 bg-gray-50 border border-gray-200 rounded p-3">This job is closed or past its deadline. <Link href="/jobs" className="underline text-kerala-700">Browse open jobs</Link></p>
+          ) : (
+            <ApplyTrigger jobId={job.id} jobTitle={job.title} clinic={job.clinic ?? ''} />
+          )}
+          {!expired && stale && <p className="mt-3 text-xs text-amber-700">Posted over 30 days ago — it may no longer be hiring.</p>}
+          <p className="mt-3 text-xs text-gray-500">Stay safe: genuine employers never ask for money, deposits or fees to apply. If something looks wrong, use Report below.</p>
         </div>
 
         <div className="mt-6 pt-6 border-t border-gray-100">
