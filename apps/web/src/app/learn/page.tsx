@@ -59,7 +59,7 @@ export default function LearnHubPage() {
       </section>
 
       <section className="container mx-auto px-4 pt-8 max-w-6xl">
-        <Link href="/learn/daily-challenge" className="flex items-center gap gap-4 p-3 bg-white border border-gray-100 rounded-card hover:border-kerala-300 transition-colors">
+        <Link href="/learn/exam-countdown" className="flex items-center gap gap-4 p-3 bg-white border border-gray-100 rounded-card hover:border-kerala-300 transition-colors">
           <span className="text-2xl">📅</span>
           <div className="flex-1">
             <p className="font-semibold text-ink">Exam Countdown</p>
