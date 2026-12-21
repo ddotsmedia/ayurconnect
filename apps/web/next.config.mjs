@@ -1,6 +1,9 @@
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
-import { withSentryConfig } from '@sentry/nextjs'
+import * as SentryNS from '@sentry/nextjs'
+// @sentry/nextjs is CommonJS: a named import fails under Node ESM (next.config.mjs),
+// so read it from the namespace or its default export.
+const withSentryConfig = SentryNS.withSentryConfig ?? SentryNS.default.withSentryConfig
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
