@@ -8,6 +8,12 @@ RUN_SEED="${1:-false}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+# DATABASE_URL: the server's own apps/api/.env (host Postgres) is the source of truth.
+# deploy.sh exports the CI secret, which pointed PM2 and prisma at a different
+# database after every deploy. Prefer .env; keep the exported value only if .env has none.
+ENV_DB="$(grep -m1 '^DATABASE_URL=' apps/api/.env 2>/dev/null | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//" || true)"
+if [ -n "$ENV_DB" ]; then export DATABASE_URL="$ENV_DB"; fi
+
 WEB_NEXT=apps/web/.next
 WEB_PREV=apps/web/.next.prev
 API_DIST=apps/api/dist
