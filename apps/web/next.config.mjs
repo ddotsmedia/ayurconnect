@@ -1,9 +1,10 @@
 import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
-import * as SentryNS from '@sentry/nextjs'
-// @sentry/nextjs is CommonJS: a named import fails under Node ESM (next.config.mjs),
-// so read it from the namespace or its default export.
-const withSentryConfig = SentryNS.withSentryConfig ?? SentryNS.default.withSentryConfig
+// @sentry/nextjs v11 moved withSentryConfig to '@sentry/nextjs/config'; v10 and older
+// export it from the package root. Try the new path first and fall back so the
+// build works with either major version.
+const sentryBuild = await import('@sentry/nextjs/config').catch(() => import('@sentry/nextjs'))
+const withSentryConfig = sentryBuild.withSentryConfig ?? sentryBuild.default?.withSentryConfig
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 
