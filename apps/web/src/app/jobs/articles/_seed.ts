@@ -118,7 +118,7 @@ Telemedicine consults, postnatal Sutika packages for Indian expat mothers, class
     related: [
       { label: 'DHA Licensing Process', href: '/jobs/licensing/dha-dubai' },
       { label: 'All Dubai Ayurveda Jobs', href: '/jobs/ayurveda-jobs/uae' },
-      { label: 'Panchakarma jobs in Dubai', href: '/jobs/panchakarma-jobs/dubai' },
+      { label: 'Panchakarma jobs in Dubai', href: '/jobs/specialization/panchakarma/dubai' },
     ],
   },
   {
@@ -262,7 +262,7 @@ In order of importance: CCIM + KSMC active registration, fluency in Malayalam (e
 The top 5 have decades of brand equity; salaries are slightly lower but reputation compounds. Hospitals 6–10 pay slightly more upfront but require you to build your own patient base. Choose based on whether you want institutional brand or faster individual reputation.`,
     related: [
       { label: 'Search Kerala Ayurveda jobs', href: '/jobs/ayurveda-jobs/india' },
-      { label: 'Panchakarma jobs Kerala', href: '/jobs/panchakarma-jobs/kerala' },
+      { label: 'Panchakarma jobs Kerala', href: '/jobs/specialization/panchakarma/kerala' },
       { label: 'Register on AyurConnect', href: '/jobs/profile' },
     ],
   },
@@ -416,8 +416,8 @@ Year 7+: Therapy manager / chief therapist. Department-level responsibility. Som
 
 International demand is growing, especially in Switzerland, Germany, and the UAE. Resort centres are increasingly hiring trained Kerala therapists at AED 4,000+ packages with 3-year contracts. Therapist supply hasn't kept up — this is a genuinely under-supplied market right now.`,
     related: [
-      { label: 'Panchakarma jobs in Kerala', href: '/jobs/panchakarma-jobs/kerala' },
-      { label: 'Panchakarma jobs in Dubai', href: '/jobs/panchakarma-jobs/dubai' },
+      { label: 'Panchakarma jobs in Kerala', href: '/jobs/specialization/panchakarma/kerala' },
+      { label: 'Panchakarma jobs in Dubai', href: '/jobs/specialization/panchakarma/dubai' },
       { label: 'Panchakarma salary in Dubai', href: '/jobs/salary/panchakarma/dubai' },
     ],
   },

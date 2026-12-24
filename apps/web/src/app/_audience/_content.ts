@@ -322,7 +322,7 @@ export const AUDIENCE_PAGES: Record<string, AudiencePage> = {
     "ctas": [
       {
         "label": "Write an Article",
-        "href": "/dr/articles/new"
+        "href": "/write-for-us"
       },
       {
         "label": "Go to Dashboard",

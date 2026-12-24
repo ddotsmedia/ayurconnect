@@ -130,8 +130,8 @@ export default async function MalayaleeCommunity({ params }: { params: Promise<{
           <MessageCircle className="w-10 h-10 text-[#25d366] mx-auto mb-2" />
           <h2 className="font-serif text-xl text-ink">Join the WhatsApp community</h2>
           <p className="text-sm text-gray-700 mt-2">Profession-specific WhatsApp groups — nurses, engineers, IT, drivers, professionals. Verified Kerala Ayurveda content, no spam.</p>
-          <Link href="/whatsapp-groups" className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-[#25d366] hover:opacity-90 text-white rounded text-sm font-semibold">
-            Join your group <ChevronRight className="w-4 h-4" />
+          <Link href="/contact" className="mt-4 inline-flex items-center gap-2 px-5 py-2.5 bg-[#25d366] hover:opacity-90 text-white rounded text-sm font-semibold">
+            Request an invite <ChevronRight className="w-4 h-4" />
           </Link>
         </article>
 
