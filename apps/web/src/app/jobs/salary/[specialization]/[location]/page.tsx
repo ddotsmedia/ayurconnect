@@ -62,7 +62,7 @@ export default async function SalaryPage({ params }: { params: Promise<{ special
         <article className="bg-gradient-to-br from-kerala-50 via-white to-amber-50 border border-kerala-100 rounded-card p-5 shadow-card text-center">
           <Briefcase className="w-7 h-7 text-kerala-700 mx-auto" />
           <h2 className="font-serif text-xl text-ink mt-2">See live {s.label} openings in {l.label}</h2>
-          <Link href={`/jobs/${s.slug}-jobs/${l.slug}`} className="mt-3 inline-flex items-center gap-1 px-4 py-2 bg-kerala-700 text-white rounded text-sm font-semibold">View jobs <ArrowRight className="w-3.5 h-3.5" /></Link>
+          <Link href={`/jobs/specialization/${s.slug}/${l.slug}`} className="mt-3 inline-flex items-center gap-1 px-4 py-2 bg-kerala-700 text-white rounded text-sm font-semibold">View jobs <ArrowRight className="w-3.5 h-3.5" /></Link>
         </article>
       </section>
     </>
