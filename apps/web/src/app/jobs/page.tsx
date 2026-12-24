@@ -248,7 +248,7 @@ export default async function JobsPage() {
                     { label: 'Therapist', href: '/jobs/therapist', emoji: 'ð' },
                     { label: 'Pharmacist', href: '/jobs', emoji: 'ð' },
                     { label: 'Government', href: '/jobs/government-ayurveda-jobs', emoji: 'ðï¸' },
-                    { label: 'Teaching', href: '/jobs', emoji: 'ð' },
+                    { label: 'Teaching', href: '/jobs/teaching', emoji: 'ð' },
                     { label: 'Research', href: '/jobs', emoji: 'ð¬' },
                     { label: 'Locum / Contract', href: '/jobs/locum', emoji: 'â±ï¸' },
                   ].map(item => (
