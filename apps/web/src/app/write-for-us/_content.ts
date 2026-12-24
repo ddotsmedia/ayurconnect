@@ -49,7 +49,7 @@ export const WRITE_FOR_US: AudiencePage = {
   "ctas": [
     {
       "label": "Start writing",
-      "href": "/doctors/dashboard/articles/new"
+      "href": "/contact"
     },
     {
       "label": "Register as doctor",
