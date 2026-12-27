@@ -14,11 +14,11 @@ export default fp(async (fastify) => {
   })
 
   // Probe (warn-only); real index creation happens lazily in Phase 5 search wiring.
-  try {
-    await meili.health()
-  } catch (err) {
+  // Not awaited: a Meilisearch that accepts the connection but never answers
+  // must not stop the API from opening its port.
+  void meili.health().catch((err: unknown) => {
     fastify.log.warn({ err }, 'meilisearch unreachable at boot')
-  }
+  })
 
   fastify.decorate('meili', meili)
 }, { name: 'meili' })
