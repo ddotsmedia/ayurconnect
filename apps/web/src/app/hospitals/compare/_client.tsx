@@ -19,9 +19,9 @@ type Hospital = {
   contact?: string | null
 }
 
-export function CompareClient({ hospitals }: { hospitals: Hospital[] }) {
+export function CompareClient({ hospitals, initialIds = [] }: { hospitals: Hospital[]; initialIds?: string[] }) {
   const [q, setQ] = useState('')
-  const [picked, setPicked] = useState<Hospital[]>([])
+  const [picked, setPicked] = useState<Hospital[]>(() => hospitals.filter((h) => initialIds.includes(h.id)).slice(0, 3))
 
   const choices = useMemo(() => {
     const t = q.trim().toLowerCase()

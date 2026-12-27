@@ -34,7 +34,8 @@ async function fetchHospitals(): Promise<Hospital[]> {
   } catch (err) { logServerFetchError('compare:fetchHospitals', err); return [] }
 }
 
-export default async function CompareHospitalsPage() {
+export default async function CompareHospitalsPage({ searchParams }: { searchParams: Promise<{ ids?: string }> }) {
+  const ids = ((await searchParams).ids ?? '').split(',').filter(Boolean)
   const hospitals = await fetchHospitals()
   const ld = ldGraph(breadcrumbLd([
     { name: 'Home',      url: 'https://ayurconnect.com' },
@@ -47,7 +48,7 @@ export default async function CompareHospitalsPage() {
       <div className="container mx-auto px-4 py-8 max-w-5xl">
         <h1 className="font-serif text-3xl text-kerala-800">Compare Ayurveda Hospitals</h1>
         <p className="text-sm text-gray-600 mt-1">Pick 2 or 3 hospitals to view side-by-side accreditations, treatments, doctors, and contact.</p>
-        <CompareClient hospitals={hospitals} />
+        <CompareClient hospitals={hospitals} initialIds={ids} />
       </div>
     </>
   )
