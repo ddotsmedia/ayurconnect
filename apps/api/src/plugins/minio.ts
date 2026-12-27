@@ -35,17 +35,21 @@ export default fp(async (fastify) => {
     secretKey,
   })
 
-  for (const bucket of REQUIRED_BUCKETS) {
-    try {
-      const exists = await s3.bucketExists(bucket)
-      if (!exists) {
-        await s3.makeBucket(bucket)
-        fastify.log.info({ bucket }, 'created MinIO bucket')
+  // Not awaited: an unresponsive MinIO must not stop the API from opening its
+  // port. Uploads fail on their own until storage is back.
+  void (async () => {
+    for (const bucket of REQUIRED_BUCKETS) {
+      try {
+        const exists = await s3.bucketExists(bucket)
+        if (!exists) {
+          await s3.makeBucket(bucket)
+          fastify.log.info({ bucket }, 'created MinIO bucket')
+        }
+      } catch (err) {
+        fastify.log.warn({ err, bucket }, 'minio bucket check failed (skipping)')
       }
-    } catch (err) {
-      fastify.log.warn({ err, bucket }, 'minio bucket check failed (skipping)')
     }
-  }
+  })()
 
   fastify.decorate('s3', s3)
 }, { name: 'minio' })
