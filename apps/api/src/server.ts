@@ -9,7 +9,8 @@ import { forwardToBetterAuth } from './plugins/auth.js'
 // their raw payload — superjson serializes the Uint8Array as base64 which
 // inflates ~33%, so 10MB binary needs ~14MB of JSON body headroom.
 // Per-procedure size validation lives in apps/api/src/trpc/routers/files.ts.
-const server = Fastify({ logger: true, bodyLimit: 15 * 1024 * 1024 })
+// pluginTimeout: the VPS is shared and can be slow; the 10s default made startup fail in a restart loop.
+const server = Fastify({ logger: true, bodyLimit: 15 * 1024 * 1024, pluginTimeout: 180_000 })
 
 // Register the /auth/* hook BEFORE registering app (must be before ready/listen).
 // server.auth is resolved lazily inside the hook, after register(app) sets the decorator.
