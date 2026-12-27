@@ -81,7 +81,7 @@ pm2 startOrReload ecosystem.config.js --update-env
 
 echo '==> 8/8 health check'
 healthy=0
-for _try in $(seq 1 12); do
+for _try in $(seq 1 60); do
   healthy=1
   for _route in $HEALTH_ROUTES; do
     if ! curl -fsS -o /dev/null --max-time 15 "$WEB_URL$_route"; then healthy=0; break; fi
