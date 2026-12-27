@@ -15,6 +15,12 @@ const TYPES = [
   { value: 'pharmacy',    label: 'Pharmacy' },
 ]
 
+const FEATURE_CHIPS = [
+  { value: 'panchakarma',    label: 'Panchakarma' },
+  { value: 'nabh',           label: 'NABH' },
+  { value: 'ayushCertified', label: 'AYUSH' },
+]
+
 type Props = {
   initialCountry:  string
   initialState:    string
@@ -32,12 +38,14 @@ export function HospitalFilterBar(props: Props) {
 
   // Read current values directly from URL params so this widget is always in
   // sync with the address bar (e.g. when user hits back).
-  const country  = params.get('country')  ?? props.initialCountry  ?? 'IN'
+  const country  = params.get('country')  ?? props.initialCountry  ?? ''
   const state    = params.get('state')    ?? props.initialState    ?? ''
   const district = params.get('district') ?? props.initialDistrict ?? ''
   const type     = params.get('type')     ?? props.initialType     ?? ''
   const verified = params.get('verified') ?? props.initialVerified ?? ''
   const q        = params.get('q')        ?? props.initialQ        ?? ''
+  const features = (params.get('feature') ?? '').split(',').filter(Boolean)
+  const sort     = params.get('sort') ?? ''
 
   const update = useCallback((patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params.toString())
@@ -50,14 +58,14 @@ export function HospitalFilterBar(props: Props) {
     })
   }, [params, pathname, router])
 
-  const hasAny = Boolean(country !== 'IN' || state || district || type || verified || q)
+  const hasAny = Boolean(country || state || district || type || verified || q || features.length || sort)
 
   return (
     <div className="bg-white border border-gray-100 rounded-card p-4 mb-6 shadow-card">
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <div>
           <label className="block text-[11px] uppercase tracking-wider text-gray-500 font-semibold mb-1">Country</label>
-          <CountrySelect value={country} onChange={(c) => update({ country: c, state: null, district: null })} />
+          <CountrySelect placeholder="All countries" value={country} onChange={(c) => update({ country: c, state: null, district: null })} />
         </div>
 
         <div>
@@ -110,11 +118,27 @@ export function HospitalFilterBar(props: Props) {
             />
             verified only
           </label>
+          {FEATURE_CHIPS.map((c) => {
+            const on = features.includes(c.value)
+            return (
+              <button key={c.value} type="button" aria-pressed={on}
+                onClick={() => update({ feature: (on ? features.filter((x) => x !== c.value) : [...features, c.value]).join(',') })}
+                className={`px-3 py-1 rounded-full text-xs border ${on ? 'bg-kerala-700 text-white border-kerala-700' : 'bg-white text-gray-700 border-gray-200 hover:border-kerala-400'}`}>
+                {c.label}
+              </button>
+            )
+          })}
+          <select value={sort} onChange={(e) => update({ sort: e.target.value || null })} aria-label="Sort by"
+            className="border border-gray-200 rounded-md px-2 py-1 text-xs bg-white">
+            <option value="">Newest first</option>
+            <option value="rating">Top rated</option>
+            <option value="name">Name A–Z</option>
+          </select>
           {isPending && <span className="text-xs text-muted italic">Updating…</span>}
         </div>
         {hasAny && (
           <button
-            onClick={() => update({ country: 'IN', state: null, district: null, type: null, verified: null, q: null })}
+            onClick={() => update({ country: null, state: null, district: null, type: null, verified: null, q: null, feature: null, sort: null })}
             className="inline-flex items-center gap-1 text-xs text-gray-600 hover:text-kerala-700"
           >
             <X className="w-3 h-3" /> Clear filters
