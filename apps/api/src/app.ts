@@ -28,14 +28,17 @@ const app = fp(async (fastify, opts: AppOptions) => {
   // ─── Bootstrap Meilisearch indexes + embed missing herb vectors ──────────
   // Both run on boot. Failure non-fatal: search/semantic just return empty.
   fastify.addHook('onReady', async () => {
-    try {
-      const { ensureIndexes, reindexAll } = await import('./lib/search-sync.js')
-      await ensureIndexes(fastify)
-      const counts = await reindexAll(fastify)
-      fastify.log.info({ counts }, 'meilisearch: indexes bootstrapped')
-    } catch (err) {
-      fastify.log.warn({ err }, 'meilisearch: bootstrap failed (search will return empty)')
-    }
+    // DETACHED (not awaited): see the embedding note below, same reason.
+    void (async () => {
+      try {
+        const { ensureIndexes, reindexAll } = await import('./lib/search-sync.js')
+        await ensureIndexes(fastify)
+        const counts = await reindexAll(fastify)
+        fastify.log.info({ counts }, 'meilisearch: indexes bootstrapped')
+      } catch (err) {
+        fastify.log.warn({ err }, 'meilisearch: bootstrap failed (search will return empty)')
+      }
+    })()
 
     // ─── Start hourly Ayurveda job importer cron ────────────────────────
     // Runs once 10s after boot, then on the configured schedule (default
