@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '../../components/quiet-link'
 import { GradientHero } from '@ayurconnect/ui'
 import { Briefcase, MapPin, Calendar, FileText, ShieldCheck, MessageCircle, Bot, GraduationCap, Globe2, Plane, ArrowRight, TrendingUp, Building2, Users, AlertCircle, Stethoscope, Filter } from 'lucide-react'
 import { API_INTERNAL as API } from '../../lib/server-fetch'
