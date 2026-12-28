@@ -11,6 +11,11 @@ const STRING_FIELDS = [
 ] as const
 const SOCIAL_URL_FIELDS = ['websiteUrl', 'linkedinUrl', 'facebookUrl', 'instagramUrl', 'twitterUrl', 'youtubeUrl'] as const
 
+function photoList(v: unknown): string[] {
+  if (!Array.isArray(v)) return []
+  return v.filter((x): x is string => typeof x === 'string' && /^(https?:\/\/|\/api\/uploads\/)/.test(x)).slice(0, 10)
+}
+
 function normalizeUrl(v: unknown): string | null {
   if (typeof v !== 'string') return null
   const s = v.trim()
@@ -93,6 +98,7 @@ const hospitals: FastifyPluginAsync = async (fastify) => {
         ccimVerified: Boolean(body.ccimVerified),
         ayushCertified: Boolean(body.ayushCertified),
         panchakarma: Boolean(body.panchakarma),
+        photos: photoList(body.photos),
         nabh: Boolean(body.nabh),
         profile: (body.profile as string) || null,
         contact: (body.contact as string) || null,
@@ -136,6 +142,7 @@ const hospitals: FastifyPluginAsync = async (fastify) => {
     }
     if (body.latitude !== undefined) data.latitude = body.latitude === '' || body.latitude === null ? null : Number(body.latitude)
     if (body.longitude !== undefined) data.longitude = body.longitude === '' || body.longitude === null ? null : Number(body.longitude)
+    if (Array.isArray(body.photos)) data.photos = photoList(body.photos)
     return fastify.prisma.hospital.update({ where: { id }, data })
   })
 
