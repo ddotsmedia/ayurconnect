@@ -61,6 +61,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
   if (sp.district)        activeFilters.push({ key: 'district',        label: 'District',         value: sp.district })
   if (sp.specialization)  activeFilters.push({ key: 'specialization',  label: 'Specialization',   value: sp.specialization })
   if (sp.language)        activeFilters.push({ key: 'language',        label: 'Language',         value: sp.language })
+  if (sp.practiceMode)    activeFilters.push({ key: 'practiceMode',    label: 'Consultation',     value: sp.practiceMode === 'in_person' ? 'In person' : 'Teleconsult' })
   if (sp.q)               activeFilters.push({ key: 'q',               label: 'Search',           value: sp.q })
   if (sp.verified === 'true') activeFilters.push({ key: 'verified',    label: 'verified',    value: 'yes' })
   if (sp.online === 'true')   activeFilters.push({ key: 'online',      label: 'Online available', value: 'yes' })
@@ -111,6 +112,7 @@ export default async function DoctorsPage({ searchParams }: { searchParams: Prom
             language={sp.language ?? ''}
             verified={sp.verified ?? ''}
             online={sp.online ?? ''}
+            practiceMode={sp.practiceMode ?? ''}
             sort={sp.sort ?? 'rating'}
             q={sp.q ?? ''}
           />

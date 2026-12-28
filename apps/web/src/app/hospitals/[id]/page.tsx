@@ -14,6 +14,7 @@ import { SocialLinksDisplay } from '../../../components/social-links'
 import { CONDITIONS } from '../../treatments/_data/conditions'
 import { HospitalGallery } from '../../../components/hospital/HospitalGallery'
 import { HospitalInquiryForm } from '../../../components/hospital/HospitalInquiryForm'
+import { ReportListing } from '../../../components/report-listing'
 import { HospitalViewBeacon } from '../../../components/hospital/HospitalViewBeacon'
 
 type Hospital = {
@@ -422,6 +423,9 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
             <a href={directionsUrl} target="_blank" rel="noreferrer" className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 border-2 border-kerala-600 text-kerala-700 hover:bg-kerala-50 font-semibold rounded-md text-sm">
               <MapPin className="w-4 h-4" /> Directions
             </a>
+            <a href={`https://wa.me/?text=${encodeURIComponent(`${h.name}: https://ayurconnect.com/hospitals/${h.id}`)}`} target="_blank" rel="noreferrer" className="mt-3 block text-center text-sm text-kerala-700 hover:underline">
+              Share this centre on WhatsApp
+            </a>
             {h.email && (
               <a href={`mailto:${h.email}`} className="mt-2 block text-center text-xs text-kerala-700 hover:underline">{h.email}</a>
             )}
@@ -452,6 +456,10 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
                 <span className="text-gray-700">{h.type}</span>
               </div>
             </dl>
+          </div>
+
+          <div className="bg-white rounded-card border border-gray-100 p-5">
+            <ReportListing name={h.name} path={`/hospitals/${h.id}`} />
           </div>
 
           {/* Social links — only shown if hospital filled any; WhatsApp auto-derived from contact phone */}
