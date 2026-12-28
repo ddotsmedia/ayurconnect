@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '../../components/quiet-link'
 import { Suspense } from 'react'
 import { DoctorCard, GradientHero, type DoctorCardData } from '@ayurconnect/ui'
 import { X } from 'lucide-react'

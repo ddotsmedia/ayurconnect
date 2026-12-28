@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import Link from 'next/link'
+import Link from './quiet-link'
 import { usePathname } from 'next/navigation'
 import { Home, Stethoscope, Leaf, MessagesSquare, MoreHorizontal, X, BookOpen, ScrollText, GraduationCap, MapPin, Briefcase, User, Sparkles, Search } from 'lucide-react'
 import { cn } from './lib/utils'

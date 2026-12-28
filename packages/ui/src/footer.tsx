@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from './quiet-link'
 import { Facebook, Instagram, Youtube, Linkedin, ShieldCheck, MessageCircle, Send, Mail, Phone, MapPin, ArrowUpRight } from 'lucide-react'
 import { LogoCircular } from './logo'
 

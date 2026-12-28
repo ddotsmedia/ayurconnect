@@ -6,7 +6,7 @@
 // via ISR every 5-60 min.
 export const dynamic = 'force-static'
 
-import Link from 'next/link'
+import Link from '../components/quiet-link'
 import { DoctorCard, LeafPattern, LogoMark, t, type DoctorCardData } from '@ayurconnect/ui'
 import {
   Search, Stethoscope, Building2, Bot, MessageSquare, Leaf,
