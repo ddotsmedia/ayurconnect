@@ -110,7 +110,9 @@ const doctors: FastifyPluginAsync = async (fastify) => {
     // 2026-06-08 Kerala-origin + diaspora filters.
     if (collegeSlug)   where.collegeSlug   = collegeSlug
     if (homeDistrict)  where.homeDistrict  = homeDistrict
-    if (practiceMode)  where.practiceMode  = practiceMode
+    // Doctors who offer both belong under either choice.
+    if (practiceMode === 'in_person' || practiceMode === 'teleconsult') where.practiceMode = { in: [practiceMode, 'both'] }
+    else if (practiceMode) where.practiceMode = practiceMode
     if (keralaOrigin === 'true')  where.homeDistrict = { not: null }
     if (q) where.OR = [
       { name:           { contains: q, mode: 'insensitive' } },
