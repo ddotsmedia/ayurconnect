@@ -3,12 +3,13 @@ import Image from 'next/image'
 import { notFound, redirect } from 'next/navigation'
 import { LEGACY_DOCTOR_SLUGS, LEGACY_SLUG_TO_SEED_ID } from './_legacy-slugs'
 import { BookingCard } from '../../../components/doctor/BookingCard'
+import { ReportListing } from '../../../components/report-listing'
 import { DoctorCard, type DoctorCardData } from '@ayurconnect/ui'
 import { SocialLinksDisplay } from '../../../components/social-links'
 import { FeaturedArticlesDisplay, FeaturedPostsDisplay, type FeaturedArticle, type FeaturedPost } from '../../../components/featured-content'
 import {
   ShieldCheck, MapPin, Star, Languages, Calendar, Award, Stethoscope,
-  Users, Mail, Phone, Share2, Flag, ArrowRight,
+  Users, Mail, Phone, Share2, ArrowRight,
 } from 'lucide-react'
 import { API_INTERNAL as API } from '../../../lib/server-fetch'
 import { physicianLd, breadcrumbLd, ldGraph, SITE_URL, DEFAULT_OG_IMAGE, abs, clip } from '../../../lib/seo'
@@ -532,9 +533,7 @@ export default async function DoctorProfilePage({ params }: { params: Promise<{ 
             <Link href={`/doctors/${doctor.id}/card`} className="flex items-center gap-2 text-gray-700 hover:text-kerala-700">
               <Share2 className="w-4 h-4" /> Digital visiting card
             </Link>
-            <a href="#" className="flex items-center gap-2 text-gray-500 hover:text-red-600">
-              <Flag className="w-4 h-4" /> Report this doctor
-            </a>
+            <ReportListing name={doctor.name} path={`/doctors/${doctor.id}`} />
             <a href={`mailto:hello@ayurconnect.com?subject=Question about ${encodeURIComponent(doctor.name)}`} className="flex items-center gap-2 text-gray-700 hover:text-kerala-700">
               <Mail className="w-4 h-4" /> Contact us
             </a>
