@@ -18,6 +18,7 @@ type Props = {
   language:       string
   verified:       string
   online:         string
+  practiceMode:   string
   sort:           string
   q:              string
 }
@@ -36,6 +37,7 @@ export function DoctorFilterSidebar(props: Props) {
   const language = params.get('language') ?? props.language ?? ''
   const verified = params.get('verified') ?? props.verified ?? ''
   const online = params.get('online') ?? props.online ?? ''
+  const practiceMode = params.get('practiceMode') ?? props.practiceMode ?? ''
   const sort = params.get('sort') ?? props.sort ?? 'rating'
   const q = params.get('q') ?? props.q ?? ''
 
@@ -54,7 +56,7 @@ export function DoctorFilterSidebar(props: Props) {
 
   const hasAny = Boolean(
     (country && country !== 'IN') || state || district || specialization ||
-    language || verified === 'true' || online === 'true' || q,
+    language || verified === 'true' || online === 'true' || practiceMode || q,
   )
 
   return (
@@ -120,6 +122,19 @@ export function DoctorFilterSidebar(props: Props) {
         >
           <option value="">Any</option>
           {LANGUAGES.map((l) => <option key={l} value={l}>{l}</option>)}
+        </select>
+      </div>
+
+      <div>
+        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Consultation type</label>
+        <select
+          value={practiceMode}
+          onChange={(e) => update({ practiceMode: e.target.value || null })}
+          className="w-full px-3 py-2 text-sm border border-gray-200 rounded-md bg-white focus:outline-none focus:ring-1 focus:ring-kerala-600"
+        >
+          <option value="">Any</option>
+          <option value="in_person">In person</option>
+          <option value="teleconsult">Teleconsult</option>
         </select>
       </div>
 
