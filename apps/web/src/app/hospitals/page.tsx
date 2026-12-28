@@ -9,7 +9,7 @@ import { AYURVEDA_KEYWORDS } from '../../lib/seo'
 
 async function fetchHospitals(params: URLSearchParams): Promise<Hospital[]> {
   try {
-    const res = await fetch(`${API}/hospitals?${params.toString()}`, { cache: 'no-store' })
+    const res = await fetch(`${API}/hospitals?${params.toString()}`, { next: { revalidate: 60 } })
     if (!res.ok) return []
     return (await res.json()) as Hospital[]
   } catch { return [] }
@@ -17,7 +17,7 @@ async function fetchHospitals(params: URLSearchParams): Promise<Hospital[]> {
 
 async function fetchHospitalCountries(): Promise<CountryCount[]> {
   try {
-    const res = await fetch(`${API}/hospitals/countries`, { cache: 'no-store' })
+    const res = await fetch(`${API}/hospitals/countries`, { next: { revalidate: 60 } })
     if (!res.ok) return []
     return (await res.json()) as CountryCount[]
   } catch { return [] }

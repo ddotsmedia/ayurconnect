@@ -12,6 +12,7 @@ import { WhatsAppButton } from '../components/WhatsAppButton'
 import { TRPCProvider } from '../trpc/provider'
 import { Cormorant_Garamond, Inter } from 'next/font/google'
 import './globals.css'
+import { NavProgress } from '../components/nav-progress'
 
 const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
@@ -235,6 +236,7 @@ Individual pages override via metadata.alternates.languages. */}
 <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
 </head>
 <body className="min-h-screen bg-cream font-sans text-ink">
+        <NavProgress />
 <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:bg-white focus:px-4 focus:py-2 focus:text-kerala-700 focus:shadow-lg focus:rounded">Skip to content</a>
 <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ROOT_JSON_LD) }} />
 <TRPCProvider>

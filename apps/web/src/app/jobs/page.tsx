@@ -53,7 +53,7 @@ type SiteStats = { doctors?: { total?: number }; hospitals?: number }
 // Live site-wide counts (doctors, hospitals) from the database via /stats.
 async function fetchSiteStats(): Promise<SiteStats> {
   try {
-    const res = await fetch(`${API}/stats`, { cache: 'no-store' })
+    const res = await fetch(`${API}/stats`, { next: { revalidate: 60 } })
     if (!res.ok) return {}
     return (await res.json()) as SiteStats
   } catch { return {} }
@@ -61,7 +61,7 @@ async function fetchSiteStats(): Promise<SiteStats> {
 
 async function fetchJobs(): Promise<Job[]> {
   try {
-    const res = await fetch(`${API}/jobs?limit=50`, { cache: 'no-store' })
+    const res = await fetch(`${API}/jobs?limit=50`, { next: { revalidate: 60 } })
     if (!res.ok) return []
     const data = (await res.json()) as { jobs: Job[] }
     return data.jobs ?? []

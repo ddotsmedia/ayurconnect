@@ -40,7 +40,7 @@ function relTime(iso: string): string {
 
 export async function fetchFilteredJobs(qs: string): Promise<FilteredJob[]> {
   try {
-    const r = await fetch(`${API}/jobs?${qs}&limit=60`, { cache: 'no-store' })
+    const r = await fetch(`${API}/jobs?${qs}&limit=60`, { next: { revalidate: 60 } })
     if (!r.ok) { logServerFetchError('filtered-jobs', `HTTP ${r.status}`); return [] }
     const d = await r.json() as { jobs?: FilteredJob[] }
     return d.jobs ?? []
