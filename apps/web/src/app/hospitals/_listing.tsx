@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import Link from 'next/link'
+import Link from '../../components/quiet-link'
 import { ShieldCheck, MapPin, Phone, Star, MessageCircle, Navigation, Heart, LayoutGrid, Map as MapIcon, Check, ArrowRight } from 'lucide-react'
 import { HospitalMap } from './_map'
 
