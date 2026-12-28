@@ -1,11 +1,12 @@
 'use client'
 
 import { useState } from 'react'
-import { Save, Plus, X, Copy, MessageCircle, Eye } from 'lucide-react'
+import { Save, Copy, MessageCircle, Eye } from 'lucide-react'
 import {
   HOSPITAL_TYPES, TREATMENTS, FACILITIES, SPECIALIZATIONS,
   PAYMENT_METHODS, LANGUAGES, TOURISM_CLASS,
 } from '../../../hospitals/register/_data'
+import { PhotoGalleryUpload } from '../../../../components/photo-gallery-upload'
 
 type H = {
   id: string; name: string; nameMl: string | null; type: string; district: string; state: string | null; country: string; pincode: string | null
@@ -26,7 +27,6 @@ export function ProfileEditor({ initial, completeness }: { initial: H; completen
   })
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)
-  const [newPhoto, setNewPhoto] = useState('')
   const [copied, setCopied] = useState(false)
 
   function set<K extends keyof H>(k: K, v: H[K]) { setF((x) => ({ ...x, [k]: v })) }
@@ -123,22 +123,8 @@ export function ProfileEditor({ initial, completeness }: { initial: H; completen
       </Section>
 
       <Section title="Photo gallery">
-        <div className="flex gap-2">
-          <input className="input flex-1" placeholder="https://…/photo.jpg" value={newPhoto} onChange={(e) => setNewPhoto(e.target.value)} />
-          <button type="button" disabled={!newPhoto.trim() || f.photos.length >= 10} onClick={() => { set('photos', [...f.photos, newPhoto.trim()]); setNewPhoto('') }} className="inline-flex items-center gap-1 px-3 py-2 bg-kerala-700 text-white rounded text-sm disabled:opacity-50"><Plus className="w-4 h-4" /> Add</button>
-        </div>
-        <div className="mt-2 grid grid-cols-2 md:grid-cols-3 gap-2">
-          {f.photos.map((p, i) => (
-            <div key={i} className="relative border border-gray-100 rounded overflow-hidden bg-gray-50">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p} alt="" className="w-full h-32 object-cover" />
-              <div className="absolute top-1 right-1 flex gap-1">
-                <button onClick={() => { if (i > 0) { const c = [...f.photos]; [c[i-1], c[i]] = [c[i], c[i-1]]; set('photos', c) } }} className="bg-white/90 px-1.5 py-0.5 rounded text-[10px]">↑</button>
-                <button onClick={() => set('photos', f.photos.filter((_, j) => j !== i))} className="bg-red-600 text-white px-1.5 py-0.5 rounded"><X className="w-3 h-3" /></button>
-              </div>
-            </div>
-          ))}
-        </div>
+        <PhotoGalleryUpload photos={f.photos} onChange={(p) => set('photos', p)} />
+        <p className="text-xs text-gray-500">Press “Save changes” after uploading.</p>
       </Section>
 
       <Section title="About">
