@@ -15,6 +15,7 @@ const NAV: Array<{ href: string; label: string; group?: string }> = [
 { href: '/admin/import', label: 'Bulk import', group: 'directory' },
 { href: '/admin/hospitals', label: 'Hospitals', group: 'directory' },
 { href: '/admin/clinic-from-url', label: 'Add clinic from links', group: 'directory' },
+{ href: '/admin/clinic-from-url/bulk', label: 'Add many clinics', group: 'directory' },
 { href: '/admin/herbs', label: 'Herbs', group: 'directory' },
 { href: '/admin/formulations', label: 'Formulations', group: 'directory' },
 { href: '/admin/colleges', label: 'Colleges', group: 'directory' },
