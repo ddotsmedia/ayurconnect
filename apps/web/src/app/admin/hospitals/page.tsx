@@ -5,6 +5,7 @@ import { adminApi } from '../../../lib/admin-api'
 import { EntityFormShell, Field, inputClass } from '../../../components/admin/entity-form-shell'
 import { CountrySelect } from '../../../components/country-select'
 import { StateSelect } from '../../../components/state-select'
+import { PhotoGalleryUpload } from '../../../components/photo-gallery-upload'
 import { SocialLinksField, type SocialLinks } from '../../../components/social-links'
 
 const TYPES = ['hospital', 'clinic', 'panchakarma', 'pharmacy', 'wellness']
@@ -31,6 +32,7 @@ type Hospital = {
   instagramUrl: string | null
   twitterUrl: string | null
   youtubeUrl: string | null
+  photos?: string[]
 }
 
 const empty = {
@@ -38,6 +40,7 @@ const empty = {
   ccimVerified: false, ayushCertified: false, panchakarma: false, nabh: false,
   profile: '', contact: '', address: '', latitude: '', longitude: '',
   websiteUrl: '', linkedinUrl: '', facebookUrl: '', instagramUrl: '', twitterUrl: '', youtubeUrl: '',
+  photos: [] as string[],
 }
 
 export default function HospitalsAdminPage() {
@@ -74,6 +77,7 @@ export default function HospitalsAdminPage() {
       instagramUrl: h.instagramUrl ?? '',
       twitterUrl:   h.twitterUrl   ?? '',
       youtubeUrl:   h.youtubeUrl   ?? '',
+      photos: h.photos ?? [],
     })
     setShowForm(true)
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -173,6 +177,11 @@ export default function HospitalsAdminPage() {
           <Field label="Profile / description">
             <textarea rows={3} className={inputClass} value={form.profile} onChange={(e) => setForm({ ...form, profile: e.target.value })} />
           </Field>
+
+          <div className="pt-2 border-t">
+            <h3 className="text-sm font-semibold text-gray-700 mb-2">Photos</h3>
+            <PhotoGalleryUpload photos={form.photos} onChange={(photos) => setForm((prev) => ({ ...prev, photos }))} />
+          </div>
 
           <div className="pt-2 border-t">
             <h3 className="text-sm font-semibold text-gray-700 mb-2">Social links <span className="font-normal text-gray-400 text-xs">— all optional</span></h3>
