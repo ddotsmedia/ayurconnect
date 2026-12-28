@@ -1,7 +1,6 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { notFound, redirect } from 'next/navigation'
-import { headers as nextHeaders } from 'next/headers'
 import { LEGACY_DOCTOR_SLUGS, LEGACY_SLUG_TO_SEED_ID } from './_legacy-slugs'
 import { BookingCard } from '../../../components/doctor/BookingCard'
 import { DoctorCard, type DoctorCardData } from '@ayurconnect/ui'
@@ -56,9 +55,8 @@ type DoctorDetail = DoctorCardData & {
 }
 
 async function fetchDoctor(id: string): Promise<DoctorDetail | null> {
-  const cookie = (await nextHeaders()).get('cookie') ?? ''
   try {
-    const res = await fetch(`${API}/doctors/${id}`, { headers: { cookie }, cache: 'no-store' })
+    const res = await fetch(`${API}/doctors/${id}`, { next: { revalidate: 60 } })
     if (!res.ok) return null
     return (await res.json()) as DoctorDetail
   } catch {
@@ -68,7 +66,7 @@ async function fetchDoctor(id: string): Promise<DoctorDetail | null> {
 
 async function fetchRelated(district: string, currentId: string): Promise<DoctorCardData[]> {
   try {
-    const res = await fetch(`${API}/doctors?district=${encodeURIComponent(district)}&limit=4`, { cache: 'no-store' })
+    const res = await fetch(`${API}/doctors?district=${encodeURIComponent(district)}&limit=4`, { next: { revalidate: 60 } })
     if (!res.ok) return []
     const data = (await res.json()) as { doctors: DoctorCardData[] }
     return (data.doctors ?? []).filter((d) => d.id !== currentId).slice(0, 3)
