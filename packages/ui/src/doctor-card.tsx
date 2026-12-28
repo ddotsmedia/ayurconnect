@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ShieldCheck, MapPin, Star, Languages, Clock } from 'lucide-react'
+import { ShieldCheck, MapPin, Star, Languages, Clock, Calendar, Video } from 'lucide-react'
 import { cn } from './lib/utils'
 
 const AVATAR_PALETTE = [
@@ -94,6 +94,12 @@ export function DoctorCard({ doctor, className }: { doctor: DoctorCardData; clas
             Responds in ~{doctor.respondsWithin}
           </span>
         ) : null}
+        {doctor.availableForOnline && (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] bg-blue-50 text-blue-700 rounded-full border border-blue-200">
+            <Video className="w-3 h-3" aria-hidden />
+            Online
+          </span>
+        )}
         {showSpecs.map((s) => (
           <span key={s} className="px-2 py-0.5 text-[11px] bg-kerala-50 text-kerala-700 rounded-full border border-kerala-100">{s}</span>
         ))}
@@ -121,6 +127,12 @@ export function DoctorCard({ doctor, className }: { doctor: DoctorCardData; clas
           <div className="flex items-center gap-1.5 truncate col-span-2">
             <Languages className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
             <span className="truncate">{langs.join(', ')}{moreLangs > 0 ? ` +${moreLangs}` : ''}</span>
+          </div>
+        )}
+        {(doctor.availableDays?.length ?? 0) > 0 && (
+          <div className="flex items-center gap-1.5 col-span-2 min-w-0">
+            <Calendar className="w-3.5 h-3.5 text-gray-400 flex-shrink-0" />
+            <span className="truncate">{doctor.availableDays!.join(', ')}</span>
           </div>
         )}
       </div>
