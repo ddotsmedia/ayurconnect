@@ -24,10 +24,16 @@ function normalizeUrl(v: unknown): string | null {
   return s.slice(0, 500)
 }
 
+// Listings imported from links stay hidden until an admin approves them. Older
+// listings are unaffected, whatever their moderation status.
+const PUBLIC_ONLY = {
+  OR: [{ source: null }, { source: { not: 'admin-from-url' } }, { moderationStatus: 'approved' }],
+}
+
 const hospitals: FastifyPluginAsync = async (fastify) => {
   fastify.get('/', async (request) => {
     const { country, state, district, type, q, verified, limit } = request.query as Record<string, string>
-    const where: Record<string, unknown> = {}
+    const where: Record<string, unknown> = { AND: [PUBLIC_ONLY] }
     if (country && /^[A-Z]{2}$/.test(country)) where.country = country
     if (state)    where.state    = { contains: state, mode: 'insensitive' }
     if (district) where.district = { contains: district, mode: 'insensitive' }
@@ -61,6 +67,7 @@ const hospitals: FastifyPluginAsync = async (fastify) => {
   fastify.get('/countries', async () => {
     const groups = await fastify.prisma.hospital.groupBy({
       by: ['country'],
+      where: PUBLIC_ONLY,
       _count: { _all: true },
       orderBy: { _count: { country: 'desc' } },
     })
@@ -80,7 +87,9 @@ const hospitals: FastifyPluginAsync = async (fastify) => {
         },
       },
     })
-    if (!hospital) return reply.code(404).send({ error: 'Hospital not found' })
+    if (!hospital || (hospital.source === 'admin-from-url' && hospital.moderationStatus !== 'approved')) {
+      return reply.code(404).send({ error: 'Hospital not found' })
+    }
     return hospital
   })
 

@@ -82,6 +82,10 @@ export default async function HospitalsPage({ searchParams }: { searchParams: Pr
       </GradientHero>
 
       <div className="container mx-auto px-4 py-12">
+        <div className="grid sm:grid-cols-2 gap-3 mb-6">
+          <Link href="/hospitals/kerala" className="rounded-card bg-gradient-to-br from-kerala-700 to-emerald-900 text-white p-4 font-semibold">Kerala: browse by district →</Link>
+          <Link href="/hospitals/uae" className="rounded-card bg-gradient-to-br from-amber-600 to-kerala-800 text-white p-4 font-semibold">UAE: browse by emirate →</Link>
+        </div>
         {/* Country pills — always-visible distribution so users don't have to
             open the country dropdown to see which countries we cover. */}
         <CountryPills

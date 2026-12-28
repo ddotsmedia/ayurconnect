@@ -213,6 +213,8 @@ const STATIC: Array<{ path: string; priority: number; changeFrequency: MetadataR
   { path: '/quick-reference',         priority: 0.85, changeFrequency: 'weekly'  },
   { path: '/learn/exam-countdown',    priority: 0.85, changeFrequency: 'weekly'  },
   { path: '/hospitals/compare',       priority: 0.8,  changeFrequency: 'monthly' },
+  { path: '/hospitals/kerala',        priority: 0.85, changeFrequency: 'weekly'  },
+  { path: '/hospitals/uae',           priority: 0.85, changeFrequency: 'weekly'  },
   // Audience SEO landing pages.
   { path: '/for-doctors',                       priority: 0.9,  changeFrequency: 'monthly' },
   { path: '/for-doctors/bams-freshers',         priority: 0.85, changeFrequency: 'monthly' },
