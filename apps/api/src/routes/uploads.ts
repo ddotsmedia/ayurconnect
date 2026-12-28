@@ -91,11 +91,11 @@ const uploads: FastifyPluginAsync = async (fastify) => {
       const pipeline = sharp(buf, { failOn: 'truncated' }).rotate()
       optimised = await pipeline.clone()
         .resize({ width: 1600, withoutEnlargement: true })
-        .toFormat(sniffed === 'image/png' ? 'png' : 'jpeg', { quality: 85, mozjpeg: true })
+        .toFormat(sniffed === 'image/png' ? 'png' : 'jpeg', { quality: 90, mozjpeg: true })
         .toBuffer()
       webp = await pipeline.clone()
         .resize({ width: 1600, withoutEnlargement: true })
-        .webp({ quality: 82, effort: 5 })
+        .webp({ quality: 88, effort: 5 })
         .toBuffer()
     } catch (err) {
       fastify.log.warn({ err }, 'sharp re-encode failed — rejecting upload')

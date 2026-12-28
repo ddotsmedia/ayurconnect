@@ -2,7 +2,7 @@
 
 import { useRef, useState } from 'react'
 import { Upload, Loader2, Trash2 } from 'lucide-react'
-import { compressImage } from '../lib/image-compress'
+import { uploadImage } from '../lib/image-compress'
 
 type Props = {
   value: string | null
@@ -23,20 +23,8 @@ export function ImageUpload({ value, onChange, bucket = 'profile', shape = 'squa
     setErr(null)
     setBusy(true)
     try {
-      // Resize + compress in the browser so large phone photos fit the 5 MB API cap.
       // Avatars (square) need far fewer pixels than landscape/hero images.
-      const ready = await compressImage(file, { maxSide: shape === 'square' ? 1024 : 2048, quality: 0.9 })
-      const fd = new FormData()
-      fd.append('file', ready)
-      const res = await fetch(`/api/uploads?bucket=${bucket}`, {
-        method: 'POST',
-        credentials: 'include',
-        body: fd,
-      })
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) throw new Error(json.error ?? `HTTP ${res.status}`)
-      if (!json.url) throw new Error('upload returned no url')
-      onChange(json.url as string)
+      onChange(await uploadImage(file, shape === 'square' ? 1024 : 2048, bucket))
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
     } finally {

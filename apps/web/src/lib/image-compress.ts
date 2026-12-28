@@ -73,3 +73,17 @@ export async function uploadAvatar(file: File): Promise<string> {
   if (!res.ok || !j.url) throw new Error(j.error ?? `Photo upload failed (HTTP ${res.status})`)
   return j.url as string
 }
+
+/** Resize in the browser, upload, and return the optimised WebP URL. */
+export async function uploadImage(file: File, maxSide: number, bucket = 'profile'): Promise<string> {
+  const ready = await compressImage(file, { maxSide, quality: 0.92 })
+  const fd = new FormData()
+  fd.append('file', ready)
+  const res = await fetch(`/api/uploads?bucket=${bucket}`, { method: 'POST', credentials: 'include', body: fd })
+  const j = await res.json().catch(() => ({}))
+  if (!res.ok) throw new Error(j.error ?? `Upload failed (HTTP ${res.status})`)
+  // WebP is the smaller file at the same visual quality and keeps transparency.
+  const url = (bucket === 'prescriptions' ? j.url : j.webpUrl ?? j.url) as string | undefined
+  if (!url) throw new Error('upload returned no url')
+  return url
+}
