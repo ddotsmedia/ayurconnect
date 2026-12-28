@@ -29,7 +29,8 @@ export function HospitalMap({ hospitals }: { hospitals: Hospital[] }) {
     return () => window.removeEventListener('resize', measure)
   }, [])
 
-  const points = hospitals.filter((h) => h.latitude != null && h.longitude != null)
+  // Skip missing or impossible coordinates: one bad value would zoom the map out to the whole world.
+  const points = hospitals.filter((h) => h.latitude != null && h.longitude != null && Math.abs(h.latitude) <= 85 && Math.abs(h.longitude) <= 180)
   const sel = points.find((h) => h.id === picked)
 
   if (points.length === 0) {
