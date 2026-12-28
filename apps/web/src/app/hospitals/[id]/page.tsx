@@ -61,7 +61,7 @@ type ResponseRow = { id: string; reviewId: string; body: string; updatedAt: stri
 
 async function fetchHospital(id: string): Promise<Hospital | null> {
   try {
-    const res = await fetch(`${API}/hospitals/${id}`, { cache: 'no-store' })
+    const res = await fetch(`${API}/hospitals/${id}`, { next: { revalidate: 60 } })
     if (!res.ok) return null
     return (await res.json()) as Hospital
   } catch { return null }
@@ -69,7 +69,7 @@ async function fetchHospital(id: string): Promise<Hospital | null> {
 
 async function fetchRelated(district: string, currentId: string): Promise<Hospital[]> {
   try {
-    const res = await fetch(`${API}/hospitals?district=${encodeURIComponent(district)}&limit=4`, { cache: 'no-store' })
+    const res = await fetch(`${API}/hospitals?district=${encodeURIComponent(district)}&limit=4`, { next: { revalidate: 60 } })
     if (!res.ok) return []
     const data = (await res.json()) as Hospital[]
     return (Array.isArray(data) ? data : []).filter((h) => h.id !== currentId).slice(0, 3)
@@ -78,7 +78,7 @@ async function fetchRelated(district: string, currentId: string): Promise<Hospit
 
 async function fetchJson<T>(path: string): Promise<T | null> {
   try {
-    const res = await fetch(`${API}${path}`, { cache: 'no-store' })
+    const res = await fetch(`${API}${path}`, { next: { revalidate: 60 } })
     if (!res.ok) return null
     return (await res.json()) as T
   } catch { return null }
