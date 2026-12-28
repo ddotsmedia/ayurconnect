@@ -38,6 +38,10 @@ function detectMimeFromMagic(buf: Buffer): string | null {
   return null
 }
 
+const MAX_OUTPUT_BYTES = 1_000_000
+// [longest side in px, WebP quality], best first. The last step always fits.
+const WEBP_STEPS = [[1600, 88], [1600, 82], [1600, 76], [1280, 80], [1024, 75], [800, 70]] as const
+
 const uploads: FastifyPluginAsync = async (fastify) => {
   // POST /uploads — authenticated. multipart/form-data with `file` and optional `bucket`.
   // Returns { url } pointing at /api/uploads/<bucket>/<key> which streams from MinIO.
@@ -93,10 +97,16 @@ const uploads: FastifyPluginAsync = async (fastify) => {
         .resize({ width: 1600, withoutEnlargement: true })
         .toFormat(sniffed === 'image/png' ? 'png' : 'jpeg', { quality: 90, mozjpeg: true })
         .toBuffer()
-      webp = await pipeline.clone()
-        .resize({ width: 1600, withoutEnlargement: true })
-        .webp({ quality: 88, effort: 5 })
-        .toBuffer()
+      // Keep the served WebP at 1 MB or below: lower quality gently first,
+      // then dimensions. Most photos fit on the first, highest-quality step.
+      webp = Buffer.alloc(0)
+      for (const [side, quality] of WEBP_STEPS) {
+        webp = await pipeline.clone()
+          .resize({ width: side, height: side, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality, effort: 5 })
+          .toBuffer()
+        if (webp.byteLength <= MAX_OUTPUT_BYTES) break
+      }
     } catch (err) {
       fastify.log.warn({ err }, 'sharp re-encode failed — rejecting upload')
       return reply.code(400).send({ error: 'image could not be processed (corrupted or unsupported)' })
