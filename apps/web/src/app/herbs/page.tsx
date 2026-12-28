@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '../../components/quiet-link'
 import { GradientHero } from '@ayurconnect/ui'
 import { Leaf, BookOpen } from 'lucide-react'
 import { API_INTERNAL as API } from '../../lib/server-fetch'
@@ -25,18 +25,23 @@ const VIRYA_TONE: Record<string, string> = {
   sheeta: 'bg-blue-100 text-blue-800 border-blue-200',
 }
 
-async function fetchHerbs(): Promise<Herb[]> {
+const PER_PAGE = 24
+
+type SearchParams = Promise<{ page?: string }>
+
+const toPage = (v?: string) => Math.max(1, Math.floor(Number(v)) || 1)
+
+async function fetchHerbs(page: number): Promise<{ herbs: Herb[]; total: number; pages: number }> {
   try {
-    const res = await fetch(`${API}/herbs?limit=100`, { cache: 'no-store' })
-    if (!res.ok) return []
-    const data = (await res.json()) as { herbs: Herb[] }
-    return data.herbs ?? []
-  } catch { return [] }
+    const res = await fetch(`${API}/herbs?limit=${PER_PAGE}&page=${page}`, { next: { revalidate: 300 } })
+    if (!res.ok) return { herbs: [], total: 0, pages: 1 }
+    const data = (await res.json()) as { herbs?: Herb[]; pagination?: { total: number; pages: number } }
+    return { herbs: data.herbs ?? [], total: data.pagination?.total ?? 0, pages: data.pagination?.pages ?? 1 }
+  } catch { return { herbs: [], total: 0, pages: 1 } }
 }
 
-export const metadata = {
+const BASE_METADATA = {
   title: 'Kerala Ayurvedic Herb Database — ആയുർവേദ ഔഷധ സസ്യങ്ങൾ',
-  alternates: { canonical: '/herbs' },
   description: 'ആയുർവേദ ഔഷധ സസ്യങ്ങൾ — comprehensive Ayurvedic herb encyclopedia with Sanskrit, Malayalam, English names; Rasa-Guna-Virya-Vipaka properties and classical uses from Charaka Samhita.',
   keywords: [
     ...AYURVEDA_KEYWORDS.herbs,
@@ -45,8 +50,14 @@ export const metadata = {
   ],
 }
 
-export default async function HerbsPage() {
-  const herbs = await fetchHerbs()
+export async function generateMetadata({ searchParams }: { searchParams: SearchParams }) {
+  const page = toPage((await searchParams).page)
+  return { ...BASE_METADATA, alternates: { canonical: page > 1 ? `/herbs?page=${page}` : '/herbs' } }
+}
+
+export default async function HerbsPage({ searchParams }: { searchParams: SearchParams }) {
+  const page = toPage((await searchParams).page)
+  const { herbs, total, pages } = await fetchHerbs(page)
 
   return (
     <>
@@ -70,7 +81,7 @@ export default async function HerbsPage() {
         <SemanticHerbSearch />
 
         <p className="text-sm text-muted mb-6">
-          <strong className="text-ink">{herbs.length}</strong> herbs catalogued
+          <strong className="text-ink">{total}</strong> herbs catalogued
           <span className="text-subtle"> · sourced from Charaka Samhita, Ashtanga Hridayam and Kerala practice traditions</span>
         </p>
 
@@ -138,6 +149,22 @@ export default async function HerbsPage() {
               </article>
             ))}
           </div>
+        )}
+
+        {pages > 1 && (
+          <nav aria-label="Herb pages" className="mt-8 flex items-center justify-center gap-4 text-sm">
+            {page > 1 && (
+              <Link href={page === 2 ? '/herbs' : `/herbs?page=${page - 1}`} className="px-4 py-2 bg-white border border-gray-200 rounded-card text-kerala-700">
+                Previous
+              </Link>
+            )}
+            <span className="text-muted">Page {page} of {pages}</span>
+            {page < pages && (
+              <Link href={`/herbs?page=${page + 1}`} className="px-4 py-2 bg-white border border-gray-200 rounded-card text-kerala-700">
+                Next
+              </Link>
+            )}
+          </nav>
         )}
 
         <div className="mt-10 text-center text-sm text-muted">
