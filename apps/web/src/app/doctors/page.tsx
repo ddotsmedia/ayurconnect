@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { Suspense } from 'react'
-import { headers as nextHeaders } from 'next/headers'
 import { DoctorCard, GradientHero, type DoctorCardData } from '@ayurconnect/ui'
 import { X } from 'lucide-react'
 import { API_INTERNAL as API } from '../../lib/server-fetch'
@@ -17,14 +16,13 @@ type DoctorListResponse = {
 }
 
 async function fetchDoctors(params: SearchParams): Promise<DoctorListResponse> {
-  const cookie = (await nextHeaders()).get('cookie') ?? ''
   const qs = new URLSearchParams()
   for (const [k, v] of Object.entries(params)) {
     if (v && typeof v === 'string') qs.set(k, v)
   }
   if (!qs.has('limit')) qs.set('limit', '12')
   try {
-    const res = await fetch(`${API}/doctors?${qs.toString()}`, { headers: { cookie }, cache: 'no-store' })
+    const res = await fetch(`${API}/doctors?${qs.toString()}`, { next: { revalidate: 60 } })
     if (!res.ok) return { doctors: [], pagination: { page: 1, limit: 12, total: 0, pages: 0 } }
     return (await res.json()) as DoctorListResponse
   } catch {
@@ -34,7 +32,7 @@ async function fetchDoctors(params: SearchParams): Promise<DoctorListResponse> {
 
 async function fetchDoctorCountries(): Promise<CountryCount[]> {
   try {
-    const res = await fetch(`${API}/doctors/countries`, { cache: 'no-store' })
+    const res = await fetch(`${API}/doctors/countries`, { next: { revalidate: 60 } })
     if (!res.ok) return []
     return (await res.json()) as CountryCount[]
   } catch { return [] }
