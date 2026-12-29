@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { notFound, redirect } from 'next/navigation'
+import { headers } from 'next/headers'
 import { LEGACY_DOCTOR_SLUGS, LEGACY_SLUG_TO_SEED_ID } from './_legacy-slugs'
 import { BookingCard } from '../../../components/doctor/BookingCard'
 import { ReportListing } from '../../../components/report-listing'
@@ -58,8 +59,12 @@ type DoctorDetail = DoctorCardData & {
 async function fetchDoctor(id: string): Promise<DoctorDetail | null> {
   try {
     const res = await fetch(`${API}/doctors/${id}`, { next: { revalidate: 60 } })
-    if (!res.ok) return null
-    return (await res.json()) as DoctorDetail
+    if (res.ok) return (await res.json()) as DoctorDetail
+    // Not public. The owner or an admin may still preview it when signed in.
+    const cookie = (await headers()).get('cookie')
+    if (!cookie) return null
+    const own = await fetch(`${API}/doctors/${id}`, { headers: { cookie }, cache: 'no-store' })
+    return own.ok ? ((await own.json()) as DoctorDetail) : null
   } catch {
     return null
   }
