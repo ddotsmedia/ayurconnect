@@ -82,6 +82,8 @@ export function BulkPosterUpload({
   const [category, setCategory] = useState('lifestyle')
   const [language, setLanguage] = useState('en')
   const [working, setWorking] = useState(false)
+  const [mode, setMode] = useState<'now' | 'draft' | 'daily'>('now')
+  const [start, setStart] = useState('')
 
   const update = (key: string, patch: Partial<Item>) =>
     setItems((list) => list.map((i) => (i.key === key ? { ...i, ...patch } : i)))
@@ -103,9 +105,13 @@ export function BulkPosterUpload({
 
   async function publish() {
     if (pending.some((i) => !i.title.trim())) { alert('Every poster needs a title.'); return }
+    if (mode === 'daily' && !start) { alert('Choose the date and time of the first poster.'); return }
     setWorking(true)
     // One at a time, so a slow server is not hit with many uploads together.
     for (const item of pending) {
+      // "One per day": each poster's day follows its place in the list.
+      const when = mode === 'daily' ? new Date(start) : null
+      when?.setDate(when.getDate() + items.indexOf(item))
       update(item.key, { state: 'busy', error: undefined })
       let url = item.url
       try {
@@ -118,6 +124,8 @@ export function BulkPosterUpload({
           language,
           featuredImage: url,
           featuredImageAlt: title.slice(0, 200),
+          status: mode === 'draft' ? 'draft' : 'published',
+          ...(when ? { publishedAt: when.toISOString() } : {}),
         })
         update(item.key, { state: 'done', url })
       } catch (e) {
@@ -149,6 +157,20 @@ export function BulkPosterUpload({
             <option value="ml">Malayalam</option>
           </select>
         </label>
+        <label className="text-sm">
+          When{' '}
+          <select className={inputClass} value={mode} onChange={(e) => setMode(e.target.value as typeof mode)}>
+            <option value="now">Publish now</option>
+            <option value="daily">One per day</option>
+            <option value="draft">Save as drafts</option>
+          </select>
+        </label>
+        {mode === 'daily' && (
+          <label className="text-sm">
+            First poster on{' '}
+            <input type="datetime-local" className={inputClass} value={start} onChange={(e) => setStart(e.target.value)} />
+          </label>
+        )}
       </div>
 
       <label className="block cursor-pointer border-2 border-dashed border-gray-300 rounded-md p-6 text-center text-sm text-gray-600 hover:border-kerala-400">
@@ -169,7 +191,7 @@ export function BulkPosterUpload({
             </div>
             <div className="w-16 shrink-0 text-xs text-right">
               {i.state === 'busy' && <Loader2 className="w-4 h-4 animate-spin inline" />}
-              {i.state === 'done' && <span className="text-emerald-700 inline-flex items-center gap-1"><Check className="w-4 h-4" /> Live</span>}
+              {i.state === 'done' && <span className="text-emerald-700 inline-flex items-center gap-1"><Check className="w-4 h-4" /> {mode === 'now' ? 'Live' : 'Saved'}</span>}
               {(i.state === 'ready' || i.state === 'failed') && !working && (
                 <button type="button" aria-label="Remove poster" onClick={() => setItems((l) => l.filter((x) => x.key !== i.key))}><X className="w-4 h-4 text-gray-500" /></button>
               )}

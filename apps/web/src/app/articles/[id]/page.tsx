@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import { ArrowLeft, BookOpen, Download, Calendar, ScrollText, FlaskConical, Leaf } from 'lucide-react'
 import { API_INTERNAL as API } from '../../../lib/server-fetch'
 import { articleLd, breadcrumbLd, ldGraph, clip, SITE_URL } from '../../../lib/seo'
 import { ArticleEngagement } from '../_engagement'
 import { ArticleShareBar } from '../_share-bar'
+import { ReaderTools } from '../_reader-tools'
 
 type Article = {
   id: string
@@ -23,7 +25,12 @@ type Article = {
   seoKeywords?:      string | null
   readTimeMinutes?:  number | null
   publishedAt?:      string | null
+  status?:           string
+  reviewedBy?:       string | null
 }
+
+const isDraft = (a: Article) =>
+  (!!a.status && a.status !== 'published') || (!!a.publishedAt && new Date(a.publishedAt) > new Date())
 
 const CATEGORY_LABEL: Record<string, string> = {
   'classical-text':  'Classical Text',
@@ -41,7 +48,9 @@ const CATEGORY_ICON: Record<string, typeof BookOpen> = {
 
 async function fetchArticle(id: string): Promise<Article | null> {
   try {
-    const res = await fetch(`${API}/articles/${id}`, { cache: 'no-store' })
+    // Forwarding the cookie lets a signed-in admin preview drafts.
+    const cookie = (await cookies()).toString()
+    const res = await fetch(`${API}/articles/${id}`, { cache: 'no-store', headers: cookie ? { cookie } : {} })
     if (!res.ok) return null
     return (await res.json()) as Article
   } catch { return null }
@@ -96,6 +105,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     ? { url: a.featuredImage.startsWith('http') ? a.featuredImage : `${SITE_URL}${a.featuredImage}`, width: 1200, height: 630, alt: a.featuredImageAlt ?? a.title }
     : { url: `${SITE_URL}/articles/${a.id}/opengraph-image`, width: 1200, height: 630, alt: a.title }
   return {
+    robots: isDraft(a) ? { index: false, follow: false } : undefined,
     title: `${title}`,
     description,
     keywords: a.seoKeywords ? a.seoKeywords.split(',').map((k) => k.trim()).filter(Boolean) : undefined,
@@ -304,10 +314,22 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
           )}
         </div>
 
+        {isDraft(article) && (
+          <p className="mb-4 rounded bg-amber-100 text-amber-900 px-3 py-2 text-sm font-semibold">Preview: visitors cannot see this article yet.</p>
+        )}
+
         <h1 className="font-serif text-3xl md:text-5xl text-ink leading-tight mb-4">{article.title}</h1>
 
         {article.source && (
           <p className="text-sm text-gray-500 italic mb-6">Source: {article.source}</p>
+        )}
+
+        {article.reviewedBy && (
+          <p className="mb-6">
+            <Link href={`/doctors?q=${encodeURIComponent(article.reviewedBy.replace(/^dr\.?\s*/i, ''))}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold hover:bg-emerald-100">
+              ✓ Reviewed by Dr. {article.reviewedBy.replace(/^dr\.?\s*/i, '')}
+            </Link>
+          </p>
         )}
 
         {article.featuredImage && (
@@ -339,10 +361,12 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
           </figure>
         )}
 
-        <div className="prose prose-kerala max-w-none text-gray-800 space-y-4 text-[15px]">
-          {/* Poster-only articles repeat the title as their text; don't show it twice. */}
-          {article.content.trim() !== article.title.trim() && renderContent(article.content)}
-        </div>
+        <ReaderTools id={article.id} title={article.title} language={article.language}>
+          <div className="prose prose-kerala max-w-none text-gray-800 space-y-4 text-[15px]">
+            {/* Poster-only articles repeat the title as their text; don't show it twice. */}
+            {article.content.trim() !== article.title.trim() && renderContent(article.content)}
+          </div>
+        </ReaderTools>
 
         <ArticleEngagement id={article.id} title={article.title} />
 
@@ -351,6 +375,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
         <div className="mt-6 p-4 rounded-card bg-amber-50 border border-amber-100 text-sm text-amber-900">
           <strong>Consult a doctor about this topic.</strong> Articles are educational. For diagnosis + personalised treatment, talk to a verified Ayurveda doctor.
           <Link href="/doctors" className="text-kerala-800 hover:underline ml-1 font-semibold">Browse verified doctors →</Link>
+          <Link href="/online-consultation" className="mt-3 block w-fit px-4 py-2 rounded bg-kerala-700 text-white font-semibold hover:bg-kerala-800">Book an online consultation</Link>
         </div>
 
         <p className="mt-4 text-xs text-gray-400">Published {new Date(article.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>

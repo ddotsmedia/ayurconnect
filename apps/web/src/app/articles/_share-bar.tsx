@@ -23,7 +23,13 @@ export function ArticleShareBar({ id, title }: { id: string; title: string }) {
   // /cdn-cgi/l/email-protection JS-decoder link — which breaks the share
   // flow because there's no address to hide. We open the mailto: URL on
   // click instead so Cloudflare has nothing to intercept in the HTML.
+  // Counts shares for the admin report; never blocks the share itself.
+  const countShare = () => {
+    fetch(`/api/article-categories/articles/${id}/share`, { method: 'POST', keepalive: true }).catch(() => null)
+  }
+
   function shareEmail() {
+    countShare()
     window.location.href = `mailto:?subject=${encodedTitle}&body=${encodedUrl}`
   }
 
@@ -46,6 +52,7 @@ export function ArticleShareBar({ id, title }: { id: string; title: string }) {
               key={t.key}
               href={t.href}
               target="_blank"
+              onClick={countShare}
               rel="noopener noreferrer"
               className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded ${t.bg}`}
               aria-label={`Share on ${t.label}`}
