@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { GradientHero } from '@ayurconnect/ui'
-import { BookOpen, ScrollText, FlaskConical, Leaf, Calendar } from 'lucide-react'
+import { BookOpen, ScrollText, FlaskConical, Leaf, Calendar, Search, MessageCircle, Star } from 'lucide-react'
 import { API_INTERNAL as API } from '../../lib/server-fetch'
 import { AYURVEDA_KEYWORDS } from '../../lib/seo'
 import { Breadcrumbs } from '../../components/Breadcrumbs'
@@ -13,6 +13,10 @@ type Article = {
   source: string | null
   language: string
   createdAt: string
+  featuredImage?: string | null
+  featuredImageAlt?: string | null
+  isFeatured?: boolean
+  viewCount?: number
 }
 
 type Category = { id: string; name: string; description: string }
@@ -24,7 +28,25 @@ const CATEGORY_TONE: Record<string, { bg: string; chip: string; icon: typeof Boo
   lifestyle:          { bg: 'bg-kerala-50',  chip: 'bg-kerala-700 text-white',  icon: Leaf },
 }
 
-type SP = { category?: string; language?: string; search?: string }
+type SP = { category?: string; language?: string; search?: string; sort?: string }
+
+// Keeps the other filters when one of them changes.
+function hrefWith(sp: SP, patch: SP): string {
+  const qs = new URLSearchParams()
+  for (const [k, v] of Object.entries({ ...sp, ...patch })) if (v) qs.set(k, v)
+  const s = qs.toString()
+  return s ? `/articles?${s}` : '/articles'
+}
+
+// Uploaded pictures come in 1200/800/400 widths; cards need only the small ones.
+function cardImage(url: string) {
+  if (!url.endsWith('-1200.webp')) return { src: url }
+  const base = url.slice(0, -'-1200.webp'.length)
+  return { src: `${base}-800.webp`, srcSet: `${base}-400.webp 400w, ${base}-800.webp 800w` }
+}
+
+const shareHref = (a: Article) =>
+  `https://wa.me/?text=${encodeURIComponent(`${a.title} https://ayurconnect.com/articles/${a.id}`)}`
 
 async function fetchArticles(params: SP): Promise<Article[]> {
   try {
@@ -32,8 +54,9 @@ async function fetchArticles(params: SP): Promise<Article[]> {
     if (params.category) qs.set('category', params.category)
     if (params.language) qs.set('language', params.language)
     if (params.search)   qs.set('search',   params.search)
+    if (params.sort)     qs.set('sort',     params.sort)
     qs.set('limit', '60')
-    const res = await fetch(`${API}/articles?${qs.toString()}`, { next: { revalidate: 600 } })
+    const res = await fetch(`${API}/articles?${qs.toString()}`, { next: { revalidate: 60 } })
     if (!res.ok) return []
     const data = await res.json() as { articles: Article[] }
     return data.articles ?? []
@@ -65,13 +88,26 @@ export const metadata = {
 }
 
 function previewOf(content: string, max = 220): string {
-  const clean = content.replace(/\s+/g, ' ').trim()
+  const clean = content
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+    .replace(/^#{1,4}\s+|\*\*|__|`/gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
   return clean.length > max ? clean.slice(0, max).trimEnd() + '…' : clean
 }
 
 export default async function ArticlesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams
   const [articles, categories] = await Promise.all([fetchArticles(sp), fetchCategories()])
+
+  // The banner shows only on the unfiltered page: the newest article marked
+  // "featured", otherwise the newest one that has a picture.
+  const filtered = !!(sp.category || sp.language || sp.search || sp.sort)
+  const banner = filtered
+    ? undefined
+    : articles.find((a) => a.isFeatured && a.featuredImage) ?? articles.find((a) => a.featuredImage)
+  const cards = banner ? articles.filter((a) => a.id !== banner.id) : articles
 
   return (
     <>
@@ -91,11 +127,53 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
       <Breadcrumbs items={[{ label: 'Articles' }]} />
 
       <div className="container mx-auto px-4 py-10">
+        {banner && (
+          <section aria-label="Featured article" className="mb-8 grid md:grid-cols-2 bg-white rounded-card border border-gray-100 shadow-cardLg overflow-hidden">
+            <Link href={`/articles/${banner.id}`} className="bg-kerala-50 flex items-center justify-center">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img {...cardImage(banner.featuredImage!)} sizes="(max-width: 768px) 100vw, 50vw" alt={banner.featuredImageAlt || banner.title} className="w-full h-72 md:h-96 object-contain" fetchPriority="high" />
+            </Link>
+            <div className="p-6 md:p-8 flex flex-col justify-center">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-amber-700 mb-3">
+                <Star className="w-3.5 h-3.5" /> Featured
+              </span>
+              <h2 className="font-serif text-2xl md:text-3xl text-ink leading-snug mb-3">{banner.title}</h2>
+              {banner.content.trim() !== banner.title.trim() && (
+                <p className="text-sm text-gray-600 line-clamp-4">{previewOf(banner.content, 320)}</p>
+              )}
+              <div className="mt-5 flex flex-wrap gap-2">
+                <Link href={`/articles/${banner.id}`} className="px-4 py-2 rounded bg-kerala-700 text-white text-sm font-semibold hover:bg-kerala-800">Read more</Link>
+                <a href={shareHref(banner)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#25D366] text-white text-sm font-semibold hover:opacity-90">
+                  <MessageCircle className="w-4 h-4" /> WhatsApp
+                </a>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <form action="/articles" method="get" role="search" className="mb-4 flex flex-wrap gap-2">
+          {sp.category && <input type="hidden" name="category" value={sp.category} />}
+          <input type="search" name="search" defaultValue={sp.search} placeholder="Search articles…" aria-label="Search articles" className="flex-1 min-w-[180px] border border-gray-200 rounded-md px-3 py-2 text-sm" />
+          <select name="language" defaultValue={sp.language ?? ''} aria-label="Language" className="border border-gray-200 rounded-md px-3 py-2 text-sm bg-white">
+            <option value="">All languages</option>
+            <option value="en">English</option>
+            <option value="ml">മലയാളം</option>
+          </select>
+          <select name="sort" defaultValue={sp.sort ?? ''} aria-label="Sort by" className="border border-gray-200 rounded-md px-3 py-2 text-sm bg-white">
+            <option value="">Newest first</option>
+            <option value="popular">Most read</option>
+            <option value="oldest">Oldest first</option>
+          </select>
+          <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-kerala-700 text-white text-sm font-semibold hover:bg-kerala-800">
+            <Search className="w-4 h-4" /> Search
+          </button>
+        </form>
+
         {/* Category filter strip */}
         <nav aria-label="Filter by category" className="mb-6">
           <div className="flex items-center gap-2 overflow-x-auto pb-2 -mx-4 px-4">
             <Link
-              href="/articles"
+              href={hrefWith(sp, { category: undefined })}
               className={
                 'shrink-0 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm border transition-colors whitespace-nowrap ' +
                 (!sp.category
@@ -113,7 +191,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
               return (
                 <Link
                   key={c.id}
-                  href={`/articles?category=${c.id}`}
+                  href={hrefWith(sp, { category: c.id })}
                   title={c.description}
                   className={
                     'shrink-0 inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm border transition-colors whitespace-nowrap ' +
@@ -132,6 +210,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
 
         <p className="text-sm text-muted mb-5">
           <strong className="text-ink">{articles.length}</strong> article{articles.length === 1 ? '' : 's'}
+          {sp.search ? ` matching “${sp.search}”` : ''}
           {sp.category ? ` in ${categories.find((c) => c.id === sp.category)?.name ?? sp.category}` : ''}
         </p>
 
@@ -146,29 +225,38 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-            {articles.map((a) => {
+            {cards.map((a) => {
               const tone = CATEGORY_TONE[a.category]
               const Icon = tone?.icon ?? BookOpen
               return (
-                <Link
-                  key={a.id}
-                  href={`/articles/${a.id}`}
-                  className="group bg-white rounded-card border border-gray-100 shadow-card hover:shadow-cardLg transition-shadow p-5 flex flex-col"
-                >
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium ${tone?.chip ?? 'bg-gray-200 text-gray-800'}`}>
-                      <Icon className="w-3 h-3" /> {a.category.replace(/-/g, ' ')}
-                    </span>
-                    {a.language !== 'en' && (
-                      <span className="text-[10px] uppercase tracking-wider text-gray-400 font-mono">{a.language}</span>
+                <article key={a.id} className="group bg-white rounded-card border border-gray-100 shadow-card hover:shadow-cardLg transition-shadow overflow-hidden flex flex-col">
+                  <Link href={`/articles/${a.id}`} className="flex flex-col flex-1">
+                    {a.featuredImage && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img {...cardImage(a.featuredImage)} sizes="(max-width: 768px) 100vw, 33vw" alt={a.featuredImageAlt || a.title} loading="lazy" className="w-full aspect-square object-contain bg-kerala-50" />
                     )}
-                  </div>
-                  <h2 className="font-serif text-lg text-ink leading-snug mb-2 group-hover:text-kerala-700 transition-colors line-clamp-2">{a.title}</h2>
-                  <p className="text-sm text-gray-600 line-clamp-3 flex-1">{previewOf(a.content)}</p>
-                  {a.source && (
-                    <p className="text-xs text-gray-400 italic mt-3 pt-3 border-t border-gray-100">— {a.source}</p>
-                  )}
-                </Link>
+                    <div className="p-5 flex flex-col flex-1">
+                      <div className="flex items-start justify-between gap-3 mb-3">
+                        <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium ${tone?.chip ?? 'bg-gray-200 text-gray-800'}`}>
+                          <Icon className="w-3 h-3" /> {a.category.replace(/-/g, ' ')}
+                        </span>
+                        {a.language !== 'en' && (
+                          <span className="text-[10px] uppercase tracking-wider text-gray-400 font-mono">{a.language}</span>
+                        )}
+                      </div>
+                      <h2 className="font-serif text-lg text-ink leading-snug mb-2 group-hover:text-kerala-700 transition-colors line-clamp-2">{a.title}</h2>
+                      {a.content.trim() !== a.title.trim() && (
+                        <p className="text-sm text-gray-600 line-clamp-3 flex-1">{previewOf(a.content)}</p>
+                      )}
+                      {a.source && (
+                        <p className="text-xs text-gray-400 italic mt-3 pt-3 border-t border-gray-100">— {a.source}</p>
+                      )}
+                    </div>
+                  </Link>
+                  <a href={shareHref(a)} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-1.5 py-2.5 border-t border-gray-100 text-xs font-semibold text-[#128C4B] hover:bg-emerald-50">
+                    <MessageCircle className="w-3.5 h-3.5" /> Share on WhatsApp
+                  </a>
+                </article>
               )
             })}
           </div>
