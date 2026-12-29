@@ -36,6 +36,8 @@ on:
           - repoint-db-5432
           - diagnose-web-assets
           - backup-db-now
+          - audit-all-backups
+          - fix-db-ownership
       email:
         description: 'User email (required for make-admin, create-admin)'
         required: false
@@ -259,9 +261,202 @@ jobs:
             echo '=== IMPORTANT: Admin password is Admin@12345 -- change after first login! ==='
           "
 
+      - name: fix-db-ownership (back up, give the app account ownership of its tables, clear the failed migration, verify)
+        if: inputs.action == 'fix-db-ownership'
+        run: |
+          ssh vps 'cat > /tmp/fixown.sh && bash /tmp/fixown.sh </dev/null; rc=$?; rm -f /tmp/fixown.sh; exit $rc' <<'FIXOWN'
+          set -euo pipefail
+          ROOT=${ROOT:-/opt/ayurconnect}
+          DIR=${BACKUP_DIR:-/root/backups/ayurconnect}
+          MIG=20261229000000_article_series_questions
+          su_psql() { sudo -u postgres psql -p 5432 -d ayurconnect -X -At -v ON_ERROR_STOP=1 "$@"; }
+
+          echo '=== 1. which database account does the app use (password never printed) ==='
+          url_of() { grep -E '^DATABASE_URL=' "$1" | head -1 | cut -d= -f2- | tr -d "\"'\r"; }
+          DEPLOY_ENV=''
+          for f in "$ROOT/.env.local" "$ROOT/.env.production" "$ROOT/.env" "$ROOT/packages/db/.env"; do
+            [ -f "$f" ] && { DEPLOY_ENV=$f; break; }
+          done
+          target() { url_of "$1" | python3 -c 'import sys,urllib.parse as u; p=u.urlsplit(sys.stdin.read().strip()); print(u.unquote(p.username or ""), p.hostname, p.port or 5432, p.path.lstrip("/"))'; }
+          read -r ROLE HOST PORT DB <<< "$(target "$ROOT/apps/api/.env")"
+          echo "api:    role=$ROLE host=$HOST port=$PORT db=$DB"
+          if [ -n "$DEPLOY_ENV" ] && [ -n "$(url_of "$DEPLOY_ENV" || true)" ]; then
+            echo "deploy: $(target "$DEPLOY_ENV")"
+            [ "$(target "$DEPLOY_ENV")" = "$ROLE $HOST $PORT $DB" ] || { echo 'STOP: deploy and API use different database settings'; exit 1; }
+          fi
+          case "$HOST" in localhost|127.0.0.1) ;; *) echo 'STOP: database is not local'; exit 1 ;; esac
+          [ "$PORT" = 5432 ] && [ "$DB" = ayurconnect ] || { echo 'STOP: unexpected port or database'; exit 1; }
+          [[ "$ROLE" =~ ^[a-z_][a-z0-9_]*$ ]] || { echo 'STOP: unexpected role name'; exit 1; }
+          [ "$(su_psql -c "select count(*) from pg_roles where rolname='$ROLE'")" = 1 ] || { echo 'STOP: role does not exist'; exit 1; }
+
+          # exact row count of every table, to prove no data changes
+          counts() {
+            su_psql -c "select format('select %L || '' '' || count(*) from public.%I;', tablename, tablename) from pg_tables where schemaname='public' and tablename <> 'ArticleQuestion' order by tablename" | su_psql
+          }
+          not_owned() {
+            su_psql -c "
+              select count(*) from pg_class c join pg_namespace n on n.oid=c.relnamespace
+              where n.nspname='public' and c.relkind in ('r','p','v','m','S') and pg_get_userbyid(c.relowner) <> '$ROLE'
+                and not exists (select 1 from pg_depend d where d.objid=c.oid and d.deptype='e')"
+          }
+
+          echo '=== 2. state before ==='
+          echo "tables, views, sequences not owned by $ROLE: $(not_owned)"
+          su_psql -c "select 'owner ' || tableowner || ': ' || count(*) || ' tables' from pg_tables where schemaname='public' group by tableowner"
+          BEFORE=$(counts)
+          echo "tables counted: $(echo "$BEFORE" | wc -l)"
+          echo "$BEFORE" | grep -E '^(Doctor|User|Hospital|KnowledgeArticle) '
+
+          echo '=== 3. backup ==='
+          mkdir -p "$DIR"; chmod 700 "$DIR"
+          BASE="$DIR/ayurconnect_db_prefix_$(date +%Y%m%d_%H%M%S)"
+          sudo -u postgres pg_dump -p 5432 -d ayurconnect -Fc > "$BASE.dump"
+          sudo -u postgres pg_dump -p 5432 -d ayurconnect | gzip -9 > "$BASE.sql.gz"
+          chmod 600 "$BASE".*
+          gzip -t "$BASE.sql.gz"
+          # read through stdin: the postgres user cannot open root-only files itself
+          TOC=$(sudo -u postgres pg_restore -l < "$BASE.dump" | grep -c 'TABLE DATA')
+          in_dump() { zcat "$BASE.sql.gz" | awk -v t="COPY public.\"$1\" " 'index($0,t)==1{i=1;next} i&&/^\\\./{i=0} i{n++} END{print n+0}'; }
+          for t in Doctor User KnowledgeArticle; do
+            live=$(su_psql -c "select count(*) from public.\"$t\"")
+            echo "$t: live=$live backup=$(in_dump $t)"
+            [ "$(in_dump $t)" = "$live" ] || { echo 'STOP: backup does not match'; exit 1; }
+          done
+          [ "$TOC" -gt 0 ] || { echo 'STOP: custom dump is empty'; exit 1; }
+          sha256sum "$BASE.dump" "$BASE.sql.gz" > "$BASE.SHA256SUMS"
+          echo "BACKUP-VERIFIED $BASE (tables in dump: $TOC)"
+
+          echo '=== 4. give the app account ownership (one transaction) ==='
+          su_psql -1 -q <<SQL
+          DO \$\$
+          DECLARE r record;
+          BEGIN
+            -- tables and views first: sequences that belong to a column move with their table
+            FOR r IN SELECT c.relname, c.relkind FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+              WHERE n.nspname='public' AND c.relkind IN ('r','p','v','m')
+                AND pg_get_userbyid(c.relowner) <> '$ROLE'
+                AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid=c.oid AND d.deptype='e')
+            LOOP
+              EXECUTE format('ALTER %s public.%I OWNER TO %I',
+                CASE r.relkind WHEN 'v' THEN 'VIEW' WHEN 'm' THEN 'MATERIALIZED VIEW' ELSE 'TABLE' END, r.relname, '$ROLE');
+            END LOOP;
+            FOR r IN SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
+              WHERE n.nspname='public' AND c.relkind='S' AND pg_get_userbyid(c.relowner) <> '$ROLE'
+                AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid=c.oid AND d.deptype IN ('e','a','i'))
+            LOOP
+              EXECUTE format('ALTER SEQUENCE public.%I OWNER TO %I', r.relname, '$ROLE');
+            END LOOP;
+            FOR r IN SELECT t.typname FROM pg_type t JOIN pg_namespace n ON n.oid=t.typnamespace
+              WHERE n.nspname='public' AND t.typtype IN ('e','d') AND pg_get_userbyid(t.typowner) <> '$ROLE'
+                AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid=t.oid AND d.deptype='e')
+            LOOP
+              EXECUTE format('ALTER TYPE public.%I OWNER TO %I', r.typname, '$ROLE');
+            END LOOP;
+          END \$\$;
+          GRANT USAGE, CREATE ON SCHEMA public TO "$ROLE";
+          SQL
+
+          echo '=== 5. mark the failed migration as rolled back ==='
+          FAILED=$(su_psql -c "select count(*) from _prisma_migrations where migration_name='$MIG' and finished_at is null and rolled_back_at is null")
+          PARTIAL=$(su_psql -c "select (select count(*) from information_schema.columns where table_schema='public' and table_name='KnowledgeArticle' and column_name in ('series','seriesPart','contentUpdatedAt')) + (select count(*) from pg_tables where schemaname='public' and tablename='ArticleQuestion')")
+          echo "failed records: $FAILED, new columns/table present: $PARTIAL"
+          if [ "$FAILED" != 0 ]; then
+            [ "$PARTIAL" = 0 ] || { echo 'STOP: migration is partly applied, needs a manual look'; exit 1; }
+            su_psql -q -c "update _prisma_migrations set rolled_back_at=now() where migration_name='$MIG' and finished_at is null and rolled_back_at is null"
+            echo 'marked as rolled back'
+          else
+            echo 'nothing to mark'
+          fi
+
+          echo '=== 6. verify ==='
+          [ "$(not_owned)" = 0 ] && echo "ownership OK: everything belongs to $ROLE" || { echo 'STOP: some objects are still not owned'; exit 1; }
+          [ "$(counts)" = "$BEFORE" ] && echo 'row counts OK: unchanged in every table' || echo 'NOTE: row counts moved (live traffic?)'
+          echo "unfinished migrations: $(su_psql -c 'select count(*) from _prisma_migrations where finished_at is null and rolled_back_at is null')"
+          echo "latest migration applied: $(su_psql -c "select count(*) from _prisma_migrations where migration_name='$MIG' and finished_at is not null") (0 = waiting for deploy, 1 = done)"
+          # log in as the app and try the kind of change that failed, then undo it
+          export PGPASSWORD="$(url_of "$ROOT/apps/api/.env" | python3 -c 'import sys,urllib.parse as u; print(u.unquote(u.urlsplit(sys.stdin.read().strip()).password or ""))')"
+          psql -h "$HOST" -p "$PORT" -U "$ROLE" -d "$DB" -X -q -v ON_ERROR_STOP=1 <<'SQL'
+          BEGIN;
+          ALTER TABLE "KnowledgeArticle" ADD COLUMN "_probe" int;
+          CREATE TABLE "_probe" (id int);
+          ROLLBACK;
+          SQL
+          unset PGPASSWORD
+          echo 'app account can change and create tables OK'
+          echo 'DB-FIX-VERIFIED'
+          FIXOWN
+
+      - name: audit-all-backups (read-only doctor counts in every backup file and database)
+        if: inputs.action == 'audit-all-backups'
+        run: |
+          ssh vps 'cat > /tmp/audit.sh && bash /tmp/audit.sh </dev/null; rc=$?; rm -f /tmp/audit.sh; exit $rc' <<'AUDIT'
+          set -uo pipefail
+          ROOTS=${ROOTS:-/}
+          W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+          LIVE() { sudo -u postgres psql -p 5432 -d ayurconnect -X -At "$@"; }
+          LIVE -c 'select id from "Doctor"' | sort > "$W/live_all"
+          LIVE -c "select id from \"Doctor\" where \"moderationStatus\"='approved'" | sort > "$W/live_app"
+          echo "LIVE 5432/ayurconnect | total $(wc -l < "$W/live_all") | approved $(wc -l < "$W/live_app")"
+
+          # reads SQL text; prints one line per Doctor table found, writes ids for comparison
+          summarise() {
+            : > "$W/all"; : > "$W/app"
+            awk -v allf="$W/all" -v appf="$W/app" '
+              /^COPY public\."Doctor" \(/ {
+                h=$0; sub(/^[^(]*\(/,"",h); sub(/\).*/,"",h); gsub(/"| /,"",h); n=split(h,c,",")
+                ms=0; id=0; for(i=1;i<=n;i++){ if(c[i]=="moderationStatus")ms=i; if(c[i]=="id")id=i }
+                inb=1; seen=1; next }
+              inb && /^\\\./ { inb=0; next }
+              inb { split($0,f,"\t"); t++; print f[id] >> allf
+                    if(ms){ s[f[ms]]++; if(f[ms]=="approved") print f[id] >> appf } }
+              END { if(!seen){ print "no Doctor table"; exit }
+                    printf "total %d | approved %d | pending %d | needs-info %d%s", t, s["approved"], s["pending"], s["needs-info"], (ms?"":" | (older format: no status column)") }'
+            sort -u -o "$W/all" "$W/all"; sort -u -o "$W/app" "$W/app"
+          }
+          compare() {
+            [ -s "$W/all" ] || return 0
+            echo "      vs live: doctors missing from live=$(comm -23 "$W/all" "$W/live_all" | wc -l)  approved there but not approved now=$(comm -23 "$W/app" "$W/live_app" | wc -l)"
+          }
+
+          echo '=== every database backup file on the server ==='
+          find $ROOTS -xdev \( -path /proc -o -path /sys -o -path /usr -o -path '*/node_modules' -o -path '*/.git' -o -path /var/lib/docker -o -path /var/snap \) -prune -o -type f -size +0 \
+            \( -iname '*.sql' -o -iname '*.sql.gz' -o -iname '*.dump' -o -iname '*.dump.gz' -o -iname '*.backup' -o -iname '*.pgdump' \) -print 2>/dev/null \
+            | grep -iE 'ayur|backup|dump' | grep -viE '/migrations/' > "$W/files"
+          echo "files found: $(wc -l < "$W/files")"
+          while IFS= read -r f; do
+            case "$f" in *.gz) r=(zcat -- "$f") ;; *) r=(cat -- "$f") ;; esac
+            if [ "$("${r[@]}" 2>/dev/null | head -c5 | tr -d '\0')" = PGDMP ]; then
+              out=$("${r[@]}" | pg_restore -a -t Doctor -f - 2>/dev/null | { summarise; })
+            else
+              out=$("${r[@]}" 2>/dev/null | { summarise; })
+            fi
+            echo "$(date -r "$f" +%Y-%m-%d_%H:%M) | $f | $out"
+            compare
+          done < <(xargs -r -d '\n' ls -1tr -- < "$W/files")
+
+          echo '=== every running database ==='
+          Q="select 'total '||count(*)||' | approved '||count(*) filter (where to_jsonb(d)->>'moderationStatus'='approved')||' | pending '||count(*) filter (where to_jsonb(d)->>'moderationStatus'='pending') from \"Doctor\" d"
+          for p in $(pg_lsclusters -h 2>/dev/null | awk '{print $3}'); do
+            for db in $(sudo -u postgres psql -p "$p" -X -At -c 'select datname from pg_database where not datistemplate' 2>/dev/null); do
+              out=$(sudo -u postgres psql -p "$p" -d "$db" -X -At -c "$Q" 2>/dev/null) && echo "host $p/$db | $out"
+            done
+          done
+          for c in $(docker ps --format '{{.Names}}' 2>/dev/null | grep -iE 'ayur|vaidh'); do
+            out=$(echo "$Q" | docker exec -i "$c" sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -X -At' 2>/dev/null) && echo "docker $c | $out"
+          done
+          echo 'AUDIT-DONE'
+          AUDIT
+
       - name: Run action (list-users, list-admins, make-admin)
         if: >
           inputs.action != 'check-db' &&
+          inputs.action != 'audit-all-backups' &&
+          inputs.action != 'backup-db-now' &&
+          inputs.action != 'scan-all-db' &&
+          inputs.action != 'doctor-diagnose' &&
+          inputs.action != 'diagnose-db-target' &&
+          inputs.action != 'fix-db-ownership' &&
+          inputs.action != 'backup-db-now' &&
           inputs.action != 'check-data' &&
           inputs.action != 'fix-db-port' &&
           inputs.action != 'fix-pm2-env' &&

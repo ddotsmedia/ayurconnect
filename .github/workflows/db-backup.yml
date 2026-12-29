@@ -1,0 +1,54 @@
+name: database backup (daily)
+
+# Read-only for the database: dumps it, checks the dump, and FAILS the run (GitHub emails
+# you) if the number of doctor records is lower than at the previous backup.
+on:
+  schedule:
+    - cron: '17 21 * * *'   # 01:17 UAE
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
+          printf 'Host vps\n  HostName %s\n  User root\n  IdentityFile ~/.ssh/deploy_key\n  StrictHostKeyChecking yes\n' \
+            "${{ secrets.SSH_HOST }}" > ~/.ssh/config
+
+      - name: back up and verify (counts only in the log)
+        run: |
+          ssh vps 'cat > /tmp/ayur-backup.sh && bash /tmp/ayur-backup.sh </dev/null; rc=$?; rm -f /tmp/ayur-backup.sh; exit $rc' <<'BACKUP'
+          set -euo pipefail
+          umask 077
+          cd /tmp
+          DIR=/root/backups/ayurconnect
+          mkdir -p "$DIR"
+          FILE="$DIR/ayurconnect_db_daily_$(date +%Y%m%d_%H%M%S).dump"
+          q() { sudo -u postgres psql -p 5432 -d ayurconnect -XAtc "$1"; }
+          LIVE=$(q 'select count(*) from "Doctor"')
+          APPROVED=$(q "select count(*) from \"Doctor\" where \"moderationStatus\"='approved'")
+          sudo -u postgres pg_dump -p 5432 -d ayurconnect -Fc > "$FILE"
+          SAVED=$(pg_restore -a -t Doctor -f - "$FILE" | awk '/^COPY /{i=1;next} i&&/^\\\.$/{i=0} i{n++} END{print n+0}')
+          echo "live doctors: $LIVE (approved $APPROVED) | inside backup: $SAVED | $(du -h "$FILE" | cut -f1) $FILE"
+          [ "$SAVED" = "$LIVE" ] || { echo 'ERROR: backup does not match the live database'; exit 1; }
+          PREV=$(cat "$DIR/last_counts" 2>/dev/null || echo '0 0')
+          read -r PREV_TOTAL PREV_APPROVED <<< "$PREV"
+          echo "$LIVE $APPROVED" > "$DIR/last_counts"
+          if [ "$LIVE" -lt "$PREV_TOTAL" ] || [ "$APPROVED" -lt "$PREV_APPROVED" ]; then
+            echo "ERROR: doctor counts went DOWN since the last backup (total $PREV_TOTAL -> $LIVE, approved $PREV_APPROVED -> $APPROVED)"
+            exit 1
+          fi
+          echo BACKUP-VERIFIED
+          BACKUP
