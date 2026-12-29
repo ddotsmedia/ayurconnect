@@ -84,6 +84,7 @@ export function BulkPosterUpload({
   const [working, setWorking] = useState(false)
   const [mode, setMode] = useState<'now' | 'draft' | 'daily'>('now')
   const [start, setStart] = useState('')
+  const [series, setSeries] = useState('')
 
   const update = (key: string, patch: Partial<Item>) =>
     setItems((list) => list.map((i) => (i.key === key ? { ...i, ...patch } : i)))
@@ -125,6 +126,8 @@ export function BulkPosterUpload({
           featuredImage: url,
           featuredImageAlt: title.slice(0, 200),
           status: mode === 'draft' ? 'draft' : 'published',
+          // Parts are numbered by their place in the list.
+          ...(series.trim() ? { series: series.trim(), seriesPart: items.indexOf(item) + 1 } : {}),
           ...(when ? { publishedAt: when.toISOString() } : {}),
         })
         update(item.key, { state: 'done', url })
@@ -164,6 +167,10 @@ export function BulkPosterUpload({
             <option value="daily">One per day</option>
             <option value="draft">Save as drafts</option>
           </select>
+        </label>
+        <label className="text-sm">
+          Series (optional){' '}
+          <input className={inputClass} maxLength={120} value={series} onChange={(e) => setSeries(e.target.value)} />
         </label>
         {mode === 'daily' && (
           <label className="text-sm">
