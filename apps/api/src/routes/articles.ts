@@ -31,6 +31,7 @@ function pickMetaFields(body: Record<string, unknown>): Record<string, unknown> 
   if (typeof body.readTimeMinutes === 'number' && Number.isFinite(body.readTimeMinutes)) {
     out.readTimeMinutes = Math.max(0, Math.min(120, Math.round(body.readTimeMinutes as number)))
   }
+  if (typeof body.isFeatured === 'boolean') out.isFeatured = body.isFeatured
   return out
 }
 
@@ -61,7 +62,7 @@ function sniffImageMime(buf: Buffer): string | null {
 
 const articles: FastifyPluginAsync = async (fastify) => {
   fastify.get('/', async (request) => {
-    const { page = '1', limit = '20', category, language, search } = request.query as Record<string, string>
+    const { page = '1', limit = '20', category, language, search, sort } = request.query as Record<string, string>
     const pageNum = Number(page) || 1
     const limitNum = Math.min(Number(limit) || 20, 100)
     const where: Record<string, unknown> = {}
@@ -76,7 +77,9 @@ const articles: FastifyPluginAsync = async (fastify) => {
     const [items, total] = await Promise.all([
       fastify.prisma.knowledgeArticle.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy: sort === 'popular' ? [{ viewCount: 'desc' }, { createdAt: 'desc' }]
+          : sort === 'oldest' ? { createdAt: 'asc' }
+          : { createdAt: 'desc' },
         skip: (pageNum - 1) * limitNum,
         take: limitNum,
       }),
@@ -153,13 +156,20 @@ const articles: FastifyPluginAsync = async (fastify) => {
     const sniffed = sniffImageMime(buf)
     if (!sniffed) return reply.code(400).send({ error: 'file bytes do not match an image' })
 
+    // Posters carry text right up to the edges, so they are scaled, never cropped.
+    const poster = (request.query as { mode?: string }).mode === 'poster'
+    const box = (width: number, height: number) => poster
+      ? { width, height: width * 2, fit: 'inside' as const, withoutEnlargement: true }
+      : { width, height, fit: 'cover' as const, withoutEnlargement: true }
+    const q = poster ? 88 : 82
+
     const id = randomUUID()
     let large: Buffer, medium: Buffer, thumb: Buffer
     try {
       const pipeline = sharp(buf, { failOn: 'truncated' }).rotate()
-      large  = await pipeline.clone().resize({ width: 1200, height: 600, fit: 'cover', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
-      medium = await pipeline.clone().resize({ width:  800, height: 400, fit: 'cover', withoutEnlargement: true }).webp({ quality: 82 }).toBuffer()
-      thumb  = await pipeline.clone().resize({ width:  400, height: 300, fit: 'cover', withoutEnlargement: true }).webp({ quality: 80 }).toBuffer()
+      large  = await pipeline.clone().resize(box(1200, 600)).webp({ quality: q }).toBuffer()
+      medium = await pipeline.clone().resize(box(800, 400)).webp({ quality: q }).toBuffer()
+      thumb  = await pipeline.clone().resize(box(400, 300)).webp({ quality: 80 }).toBuffer()
     } catch (err) {
       fastify.log.warn({ err }, 'sharp resize failed')
       return reply.code(400).send({ error: 'image could not be processed' })
