@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { GradientHero } from '@ayurconnect/ui'
-import { BookOpen, ScrollText, FlaskConical, Leaf, Calendar, Search, MessageCircle, Star } from 'lucide-react'
+import { BookOpen, ScrollText, FlaskConical, Leaf, Calendar, Search, MessageCircle, Star, Soup } from 'lucide-react'
 import { API_INTERNAL as API } from '../../lib/server-fetch'
 import { AYURVEDA_KEYWORDS } from '../../lib/seo'
 import { Breadcrumbs } from '../../components/Breadcrumbs'
@@ -28,9 +28,20 @@ const CATEGORY_TONE: Record<string, { bg: string; chip: string; icon: typeof Boo
   research:           { bg: 'bg-blue-50',    chip: 'bg-blue-600 text-white',    icon: FlaskConical },
   'seasonal-health':  { bg: 'bg-emerald-50', chip: 'bg-emerald-600 text-white', icon: Calendar },
   lifestyle:          { bg: 'bg-kerala-50',  chip: 'bg-kerala-700 text-white',  icon: Leaf },
+  recipes:            { bg: 'bg-orange-50',  chip: 'bg-orange-600 text-white',  icon: Soup },
 }
 
-type SP = { category?: string; language?: string; search?: string; sort?: string; topic?: string; page?: string; write?: string }
+type SP = { category?: string; language?: string; search?: string; sort?: string; topic?: string; page?: string; write?: string; series?: string; by?: string }
+
+type Doctor = { id: string; name: string; qualification: string | null; district: string | null; photoUrl: string | null }
+
+async function fetchDoctor(name: string): Promise<Doctor | null> {
+  try {
+    const res = await fetch(`${API}/articles/person?name=${encodeURIComponent(name)}`, { next: { revalidate: 600 } })
+    if (!res.ok) return null
+    return ((await res.json()) as { doctor: Doctor | null }).doctor
+  } catch { return null }
+}
 
 const PAGE_SIZE = 24
 const TOPICS = [
@@ -66,6 +77,8 @@ async function fetchArticles(params: SP): Promise<{ articles: Article[]; total: 
     if (params.sort)     qs.set('sort',     params.sort)
     if (params.topic)    qs.set('topic',    params.topic)
     if (params.page)     qs.set('page',     params.page)
+    if (params.series)   qs.set('series',   params.series)
+    if (params.by)       qs.set('by',       params.by)
     qs.set('limit', String(PAGE_SIZE))
     const res = await fetch(`${API}/articles?${qs.toString()}`, { next: { revalidate: 60 } })
     if (!res.ok) return { articles: [], total: 0, pages: 0 }
@@ -116,7 +129,9 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
   // The banner shows only on the unfiltered page: the newest article marked
   // "featured", otherwise the newest one that has a picture.
   const page = Math.max(1, Number(sp.page) || 1)
-  const filtered = !!(sp.category || sp.language || sp.search || sp.sort || sp.topic || page > 1)
+  const filtered = !!(sp.category || sp.language || sp.search || sp.sort || sp.topic || sp.series || sp.by || page > 1)
+  const doctor = sp.by ? await fetchDoctor(sp.by) : null
+  const byName = sp.by ? sp.by.replace(/^dr\.?\s*/i, '') : ''
   const banner = filtered
     ? undefined
     : articles.find((a) => a.isFeatured && a.featuredImage) ?? articles.find((a) => a.featuredImage)
@@ -141,6 +156,28 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
 
       <div className="container mx-auto px-4 py-10">
         {sp.write && <SubmitArticle />}
+
+        {sp.by && (
+          <section className="mb-8 flex flex-wrap items-center gap-4 bg-white border border-gray-100 rounded-card shadow-card p-5">
+            {doctor?.photoUrl && (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img src={doctor.photoUrl} alt="" className="w-20 h-20 rounded-full object-cover" />
+            )}
+            <div className="min-w-0">
+              <h2 className="font-serif text-2xl text-ink">Dr. {byName}</h2>
+              {doctor && <p className="text-sm text-muted">{[doctor.qualification, doctor.district].filter(Boolean).join(' · ')}</p>}
+              <p className="text-sm text-muted">Articles written or reviewed</p>
+              {doctor && <Link href={`/doctors/${doctor.id}`} className="inline-block mt-2 text-sm font-semibold text-kerala-700 hover:underline">View full profile →</Link>}
+            </div>
+          </section>
+        )}
+
+        {sp.series && (
+          <p className="mb-6 text-sm">
+            <strong className="font-serif text-xl text-ink">Series: {sp.series}</strong>{' '}
+            <Link href="/articles" className="text-kerala-700 underline">Show all articles</Link>
+          </p>
+        )}
 
         {banner && (
           <section aria-label="Featured article" className="mb-8 grid md:grid-cols-2 bg-white rounded-card border border-gray-100 shadow-cardLg overflow-hidden">

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 
-const CATEGORIES = [['lifestyle', 'Lifestyle'], ['seasonal-health', 'Seasonal health'], ['research', 'Research'], ['classical-text', 'Classical texts']]
+const CATEGORIES = [['lifestyle', 'Lifestyle'], ['seasonal-health', 'Seasonal health'], ['research', 'Research'], ['classical-text', 'Classical texts'], ['recipes', 'Recipes']]
 const field = 'w-full border border-gray-200 rounded-md px-3 py-2 text-sm'
 
 /** Doctors send an article; an admin approves it before it is public. */
