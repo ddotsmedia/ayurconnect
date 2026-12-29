@@ -890,7 +890,12 @@ model KnowledgeArticle {
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
+  series            String? // e.g. "7 days of better digestion"
+  seriesPart        Int?
+  contentUpdatedAt  DateTime? // set when title/text is edited (updatedAt also moves on every view)
+
   categoryRef ArticleCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  questions   ArticleQuestion[]
 
   @@index([categoryId, language])
   @@index([isFeatured, isPinned, publishedAt])
@@ -902,6 +907,23 @@ model KnowledgeArticle {
 // admin-managed table. Existing string categories on KnowledgeArticle
 // remain valid (and unchanged) — the new `categoryId` FK is optional so
 // migration can be gradual.
+// Reader questions under an article; public only after an admin approves.
+model ArticleQuestion {
+  id         String    @id @default(cuid())
+  articleId  String
+  name       String?
+  question   String
+  answer     String?
+  status     String    @default("pending") // 'pending' | 'approved'
+  createdAt  DateTime  @default(now())
+  answeredAt DateTime?
+
+  article KnowledgeArticle @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId, status])
+  @@index([status, createdAt])
+}
+
 model ArticleCategory {
   id            String   @id @default(cuid())
   slug          String   @unique
