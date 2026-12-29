@@ -2,12 +2,13 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { cookies } from 'next/headers'
-import { ArrowLeft, BookOpen, Download, Calendar, ScrollText, FlaskConical, Leaf } from 'lucide-react'
+import { ArrowLeft, BookOpen, Download, Calendar, ScrollText, FlaskConical, Leaf, Soup } from 'lucide-react'
 import { API_INTERNAL as API } from '../../../lib/server-fetch'
 import { articleLd, breadcrumbLd, ldGraph, clip, SITE_URL } from '../../../lib/seo'
 import { ArticleEngagement } from '../_engagement'
 import { ArticleShareBar } from '../_share-bar'
 import { ReaderTools } from '../_reader-tools'
+import { ArticleQuestions } from '../_questions'
 
 type Article = {
   id: string
@@ -27,7 +28,29 @@ type Article = {
   publishedAt?:      string | null
   status?:           string
   reviewedBy?:       string | null
+  series?:           string | null
+  seriesPart?:       number | null
+  contentUpdatedAt?: string | null
 }
+
+async function fetchSeries(name: string): Promise<Article[]> {
+  try {
+    const res = await fetch(`${API}/articles?series=${encodeURIComponent(name)}&limit=50`, { next: { revalidate: 60 } })
+    if (!res.ok) return []
+    return ((await res.json()) as { articles?: Article[] }).articles ?? []
+  } catch { return [] }
+}
+
+const headingRx = /^(#{1,4})\s+(.+)$/
+
+function headingsOf(content: string) {
+  return content.split(/\n\s*\n+/).map((b) => b.trim()).filter(Boolean)
+    .map((b, i) => ({ id: `sec-${i}`, text: headingRx.exec(b)?.[2].replace(/[*_`]/g, '') }))
+    .filter((h): h is { id: string; text: string } => !!h.text)
+}
+
+const bareName = (n: string) => n.replace(/^dr\.?\s*/i, '')
+const longDate = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 
 const isDraft = (a: Article) =>
   (!!a.status && a.status !== 'published') || (!!a.publishedAt && new Date(a.publishedAt) > new Date())
@@ -37,6 +60,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   research:          'Research',
   'seasonal-health': 'Seasonal Health',
   lifestyle:         'Lifestyle',
+  recipes:           'Recipe',
 }
 
 const CATEGORY_ICON: Record<string, typeof BookOpen> = {
@@ -44,6 +68,7 @@ const CATEGORY_ICON: Record<string, typeof BookOpen> = {
   research:          FlaskConical,
   'seasonal-health': Calendar,
   lifestyle:         Leaf,
+  recipes:           Soup,
 }
 
 async function fetchArticle(id: string): Promise<Article | null> {
@@ -118,7 +143,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
       locale,
       alternateLocale: [a.language === 'ml' ? 'en_IN' : 'ml_IN'],
       publishedTime: a.publishedAt ?? a.createdAt,
-      modifiedTime:  a.updatedAt,
+      modifiedTime:  a.contentUpdatedAt ?? a.createdAt,
       authors: a.source ? [a.source] : ['AyurConnect Editorial'],
       section: categoryLabel,
       tags: tagList,
@@ -221,14 +246,14 @@ function renderContent(content: string) {
   const blocks = content.split(/\n\s*\n+/).map((b) => b.trim()).filter(Boolean)
   return blocks.map((block, i) => {
     // Heading: 1-4 leading '#'
-    const h = /^(#{1,4})\s+(.+)$/.exec(block)
+    const h = headingRx.exec(block)
     if (h) {
       const level = h[1].length + 1 // # → h2, ## → h3, etc (h1 is the page title)
       const Tag = (`h${Math.min(level, 5)}`) as 'h2' | 'h3' | 'h4' | 'h5'
       const cls = level === 2 ? 'font-serif text-2xl text-kerala-800 mt-6 mb-2'
                 : level === 3 ? 'font-serif text-xl text-kerala-800 mt-5 mb-2'
                               : 'font-serif text-lg text-kerala-800 mt-4 mb-2'
-      return <Tag key={i} className={cls}>{renderInline(h[2], `h${i}`)}</Tag>
+      return <Tag key={i} id={`sec-${i}`} className={cls + ' scroll-mt-24'}>{renderInline(h[2], `h${i}`)}</Tag>
     }
 
     // Bullet list: every line begins with '- ' or '* '
@@ -268,7 +293,16 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
   // rather than silent redirects.
   if (!article) notFound()
 
-  const related = await fetchRelated(article.id, article.category)
+  const [related, seriesList] = await Promise.all([
+    fetchRelated(article.id, article.category),
+    article.series ? fetchSeries(article.series) : Promise.resolve([] as Article[]),
+  ])
+  const headings = headingsOf(article.content)
+  const minutes = article.readTimeMinutes || Math.max(1, Math.ceil(article.content.trim().split(/\s+/).length / 200))
+  // Only worth showing when the text changed on a later day than it was published.
+  const updated = article.contentUpdatedAt && longDate(article.contentUpdatedAt) !== longDate(article.createdAt)
+    ? longDate(article.contentUpdatedAt) : null
+  const writer = article.source && /^dr\.?\s/i.test(article.source) ? bareName(article.source) : null
 
   const Icon = CATEGORY_ICON[article.category] ?? BookOpen
   const categoryLabel = CATEGORY_LABEL[article.category] ?? article.category
@@ -281,7 +315,7 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
       category: article.category,
       language: article.language,
       createdAt: article.createdAt,
-      updatedAt: article.updatedAt,
+      updatedAt: article.contentUpdatedAt ?? article.createdAt,
       authorName: article.source ?? null,
       urlPath: `/articles/${article.id}`,
     }),
@@ -320,14 +354,20 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
 
         <h1 className="font-serif text-3xl md:text-5xl text-ink leading-tight mb-4">{article.title}</h1>
 
-        {article.source && (
-          <p className="text-sm text-gray-500 italic mb-6">Source: {article.source}</p>
+        <p className="text-sm text-gray-500 mb-3">
+          {longDate(article.createdAt)}{updated ? ` · Updated ${updated}` : ''} · {minutes} min read
+        </p>
+
+        {writer ? (
+          <p className="text-sm mb-3">By <Link href={`/articles?by=${encodeURIComponent(writer)}`} className="font-semibold text-kerala-700 hover:underline">Dr. {writer}</Link></p>
+        ) : article.source && (
+          <p className="text-sm text-gray-500 italic mb-3">Source: {article.source}</p>
         )}
 
         {article.reviewedBy && (
           <p className="mb-6">
-            <Link href={`/doctors?q=${encodeURIComponent(article.reviewedBy.replace(/^dr\.?\s*/i, ''))}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold hover:bg-emerald-100">
-              ✓ Reviewed by Dr. {article.reviewedBy.replace(/^dr\.?\s*/i, '')}
+            <Link href={`/articles?by=${encodeURIComponent(bareName(article.reviewedBy))}`} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm font-semibold hover:bg-emerald-100">
+              ✓ Reviewed by Dr. {bareName(article.reviewedBy)}
             </Link>
           </p>
         )}
@@ -361,6 +401,32 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
           </figure>
         )}
 
+        {article.series && seriesList.length > 1 && (
+          <nav aria-label="Series" className="mb-6 rounded-card border border-amber-200 bg-amber-50 p-4 text-sm">
+            <p className="font-semibold text-amber-900 mb-2">Series: {article.series}</p>
+            <ol className="list-decimal pl-5 space-y-1">
+              {seriesList.map((a) => (
+                <li key={a.id}>
+                  {a.id === article.id
+                    ? <strong>{a.title}</strong>
+                    : <Link href={`/articles/${a.id}`} className="text-kerala-700 hover:underline">{a.title}</Link>}
+                </li>
+              ))}
+            </ol>
+          </nav>
+        )}
+
+        {headings.length >= 3 && (
+          <nav aria-label="Table of contents" className="mb-6 rounded-card border border-gray-200 bg-white p-4 text-sm">
+            <p className="font-semibold text-ink mb-2">In this article</p>
+            <ul className="space-y-1">
+              {headings.map((h) => (
+                <li key={h.id}><a href={`#${h.id}`} className="text-kerala-700 hover:underline">{h.text}</a></li>
+              ))}
+            </ul>
+          </nav>
+        )}
+
         <ReaderTools id={article.id} title={article.title} language={article.language}>
           <div className="prose prose-kerala max-w-none text-gray-800 space-y-4 text-[15px]">
             {/* Poster-only articles repeat the title as their text; don't show it twice. */}
@@ -371,6 +437,8 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
         <ArticleEngagement id={article.id} title={article.title} />
 
         <ArticleShareBar id={article.id} title={article.title} />
+
+        <ArticleQuestions articleId={article.id} />
 
         <div className="mt-6 p-4 rounded-card bg-amber-50 border border-amber-100 text-sm text-amber-900">
           <strong>Consult a doctor about this topic.</strong> Articles are educational. For diagnosis + personalised treatment, talk to a verified Ayurveda doctor.
