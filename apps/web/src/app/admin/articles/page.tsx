@@ -5,9 +5,10 @@ import { adminApi } from '../../../lib/admin-api'
 import { EntityFormShell, Field, inputClass } from '../../../components/admin/entity-form-shell'
 import { ArticleImageUpload, AiOptimizeButton, SocialPreview } from './_editor-widgets'
 import { PosterField, BulkPosterUpload } from './_poster-upload'
+import { QuestionsAdmin } from './_questions-admin'
 import { ArticleReport, StatusBadge, toLocalInput } from './_article-report'
 
-const CATEGORIES = ['classical-text', 'research', 'seasonal-health', 'lifestyle']
+const CATEGORIES = ['classical-text', 'research', 'seasonal-health', 'lifestyle', 'recipes']
 const LANGUAGES = [{ id: 'en', name: 'English' }, { id: 'ml', name: 'Malayalam' }]
 
 type Article = {
@@ -27,6 +28,8 @@ type Article = {
   status?: string
   publishedAt?: string | null
   reviewedBy?: string | null
+  series?: string | null
+  seriesPart?: number | null
   viewCount?: number
   likeCount?: number
   shareCount?: number
@@ -38,7 +41,7 @@ const empty = {
   featuredImage: '', featuredImageAlt: '',
   seoTitle: '', seoDescription: '', seoKeywords: '',
   readTimeMinutes: 0, isFeatured: false,
-  status: 'published', publishedAt: '', reviewedBy: '',
+  status: 'published', publishedAt: '', reviewedBy: '', series: '', seriesPart: 0,
 }
 
 type Tab = 'content' | 'seo' | 'social'
@@ -81,6 +84,8 @@ export default function ArticlesAdminPage() {
       status:           a.status           ?? 'published',
       publishedAt:      toLocalInput(a.publishedAt),
       reviewedBy:       a.reviewedBy       ?? '',
+      series:           a.series           ?? '',
+      seriesPart:       a.seriesPart       ?? 0,
     })
     setTab('content')
     setShowForm(true)
@@ -150,6 +155,8 @@ export default function ArticlesAdminPage() {
 
       {showReport && <ArticleReport articles={items} />}
 
+      {!showForm && <QuestionsAdmin />}
+
       {showBulk && <BulkPosterUpload categories={CATEGORIES} onPublished={load} onClose={() => setShowBulk(false)} />}
 
       {showForm && (
@@ -193,6 +200,24 @@ export default function ArticlesAdminPage() {
               <input className={inputClass} maxLength={120} value={form.reviewedBy} onChange={(e) => setForm({ ...form, reviewedBy: e.target.value })} placeholder="Leave empty if not reviewed" />
             </Field>
           </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="md:col-span-2">
+              <Field label="Series name (optional, same spelling for every part)">
+                <input className={inputClass} list="series-names" maxLength={120} value={form.series} onChange={(e) => setForm({ ...form, series: e.target.value })} placeholder="7 days of better digestion" />
+                <datalist id="series-names">
+                  {[...new Set(items.map((a) => a.series).filter(Boolean))].map((n) => <option key={n} value={n!} />)}
+                </datalist>
+              </Field>
+            </div>
+            <Field label="Part number">
+              <input type="number" min={0} max={999} className={inputClass} value={form.seriesPart || ''} onChange={(e) => setForm({ ...form, seriesPart: Number(e.target.value) || 0 })} />
+            </Field>
+          </div>
+          {form.category === 'recipes' && !form.content.trim() && (
+            <button type="button" className="text-sm text-kerala-700 underline" onClick={() => setForm({ ...form, content: '## Ingredients\n\n- \n\n## Method\n\n- \n\n## When to take it\n\n' })}>
+              Insert recipe outline
+            </button>
+          )}
           <Field label="Source (book / paper / URL)">
             <input className={inputClass} value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} placeholder="Charaka Samhita, Sutrasthana 5.1" />
           </Field>
