@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
-import { ArrowLeft, BookOpen, Calendar, ScrollText, FlaskConical, Leaf } from 'lucide-react'
+import { ArrowLeft, BookOpen, Download, Calendar, ScrollText, FlaskConical, Leaf } from 'lucide-react'
 import { API_INTERNAL as API } from '../../../lib/server-fetch'
 import { articleLd, breadcrumbLd, ldGraph, clip, SITE_URL } from '../../../lib/seo'
 import { ArticleEngagement } from '../_engagement'
@@ -320,18 +320,28 @@ export default async function ArticleDetailPage({ params }: { params: Promise<{ 
               alt={article.featuredImageAlt ?? article.title}
               width={1200}
               height={630}
-              className="w-full h-auto object-cover rounded-lg max-h-96"
+              className="w-auto max-w-full h-auto max-h-[85vh] mx-auto rounded-lg"
               fetchPriority="high"
               loading="eager"
             />
-            {article.featuredImageAlt && (
+            <div className="mt-3 text-center">
+              <a
+                href={article.featuredImage}
+                download={`ayurconnect-${article.id}.webp`}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded border border-gray-300 text-gray-700 hover:bg-kerala-50"
+              >
+                <Download className="w-3.5 h-3.5" /> Download poster
+              </a>
+            </div>
+            {article.featuredImageAlt && article.featuredImageAlt !== article.title && (
               <figcaption className="text-xs text-gray-500 mt-2 text-center italic">{article.featuredImageAlt}</figcaption>
             )}
           </figure>
         )}
 
         <div className="prose prose-kerala max-w-none text-gray-800 space-y-4 text-[15px]">
-          {renderContent(article.content)}
+          {/* Poster-only articles repeat the title as their text; don't show it twice. */}
+          {article.content.trim() !== article.title.trim() && renderContent(article.content)}
         </div>
 
         <ArticleEngagement id={article.id} title={article.title} />
