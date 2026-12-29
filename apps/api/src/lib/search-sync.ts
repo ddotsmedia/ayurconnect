@@ -94,6 +94,7 @@ export async function reindexAll(fastify: FastifyInstance): Promise<{ doctors: n
       },
     }),
     fastify.prisma.knowledgeArticle.findMany({
+      where: { status: 'published', OR: [{ publishedAt: null }, { publishedAt: { lte: new Date() } }] },
       select: { id: true, title: true, content: true, category: true, language: true, createdAt: true },
     }),
     fastify.prisma.ayurvedaFormulation.findMany({
