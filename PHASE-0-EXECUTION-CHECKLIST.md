@@ -67,7 +67,9 @@ mkdir -p backups/$BACKUP_DATE
 echo "Backup directory: backups/$BACKUP_DATE"
 
 # 2.4 Backup PostgreSQL database (CRITICAL)
-pg_dump postgresql://ayurconnect:KBX1vH3SMtXvJp3R9WiXTcsxoKlwLJSL@localhost:5435/ayurconnect \
+# DATABASE_URL comes from apps/api/.env. Never write the password into this file.
+export DATABASE_URL=$(grep -E '^DATABASE_URL=' apps/api/.env | head -1 | cut -d= -f2- | tr -d '"')
+pg_dump "$DATABASE_URL" \
   > backups/$BACKUP_DATE/ayurconnect-db-backup-$BACKUP_DATE.sql
 
 # 2.5 Verify backup created and has content
@@ -135,7 +137,7 @@ netstat -tuln | grep -E '3100|4100|5435'
 #   tcp    0    0 127.0.0.1:5435        LISTEN  (PostgreSQL)
 
 # 3.4 Test database connection (CRITICAL)
-psql postgresql://ayurconnect:KBX1vH3SMtXvJp3R9WiXTcsxoKlwLJSL@localhost:5435/ayurconnect -c "SELECT version();"
+psql "$DATABASE_URL" -c "SELECT version();"
 # Expected: PostgreSQL version info printed (e.g., PostgreSQL 14.x)
 
 # 3.5 Verify database not corrupted
