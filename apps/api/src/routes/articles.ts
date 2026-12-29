@@ -40,6 +40,11 @@ function pickMetaFields(body: Record<string, unknown>): Record<string, unknown> 
     // createdAt drives ordering and the date shown, so a scheduled article carries its release date.
     if (!Number.isNaN(d.getTime())) { out.publishedAt = d; out.createdAt = d }
   }
+  if (typeof body.series === 'string') out.series = body.series.trim().slice(0, 120) || null
+  if (body.seriesPart === null || body.seriesPart === '' || body.seriesPart === 0) out.seriesPart = null
+  else if (typeof body.seriesPart === 'number' && Number.isFinite(body.seriesPart)) {
+    out.seriesPart = Math.max(1, Math.min(999, Math.round(body.seriesPart)))
+  }
   if (typeof body.reviewedBy === 'string') {
     const v = body.reviewedBy.trim().slice(0, 120)
     out.reviewedBy = v || null
@@ -97,7 +102,7 @@ function sniffImageMime(buf: Buffer): string | null {
 
 const articles: FastifyPluginAsync = async (fastify) => {
   fastify.get('/', async (request) => {
-    const { page = '1', limit = '20', category, language, search, sort, topic } = request.query as Record<string, string>
+    const { page = '1', limit = '20', category, language, search, sort, topic, series, by } = request.query as Record<string, string>
     const pageNum = Number(page) || 1
     const limitNum = Math.min(Number(limit) || 20, 100)
     const base = publicOnly()
@@ -108,7 +113,17 @@ const articles: FastifyPluginAsync = async (fastify) => {
         { seoKeywords: { contains: w, mode: 'insensitive' } },
       ]) })
     }
+    // Everything a named doctor wrote or reviewed.
+    if (by) {
+      const bare = by.replace(/^dr\.?\s*/i, '').trim().slice(0, 120)
+      and.push({ OR: [
+        { source: { equals: `Dr. ${bare}`, mode: 'insensitive' } },
+        { reviewedBy: { equals: bare, mode: 'insensitive' } },
+        { reviewedBy: { equals: `Dr. ${bare}`, mode: 'insensitive' } },
+      ] })
+    }
     const where: Record<string, unknown> = { status: base.status, AND: and }
+    if (series) where.series = series
     if (category) where.category = category
     if (language) where.language = language
     if (search) where.OR = [
@@ -120,7 +135,8 @@ const articles: FastifyPluginAsync = async (fastify) => {
     const [items, total] = await Promise.all([
       fastify.prisma.knowledgeArticle.findMany({
         where,
-        orderBy: sort === 'popular' ? [{ viewCount: 'desc' }, { createdAt: 'desc' }]
+        orderBy: series ? [{ seriesPart: 'asc' }, { createdAt: 'asc' }]
+          : sort === 'popular' ? [{ viewCount: 'desc' }, { createdAt: 'desc' }]
           : sort === 'oldest' ? { createdAt: 'asc' }
           : { createdAt: 'desc' },
         skip: (pageNum - 1) * limitNum,
@@ -129,6 +145,81 @@ const articles: FastifyPluginAsync = async (fastify) => {
       fastify.prisma.knowledgeArticle.count({ where }),
     ])
     return { articles: items, pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) } }
+  })
+
+  // Profile card for /articles?by=…, only when exactly one approved doctor matches.
+  fastify.get('/person', async (request) => {
+    const { name = '' } = request.query as { name?: string }
+    const bare = name.replace(/^dr\.?\s*/i, '').trim().slice(0, 120)
+    if (bare.length < 3) return { doctor: null }
+    const found = await fastify.prisma.doctor.findMany({
+      where: { name: { contains: bare, mode: 'insensitive' }, moderationStatus: 'approved' },
+      select: { id: true, name: true, qualification: true, district: true, photoUrl: true },
+      take: 2,
+    })
+    return { doctor: found.length === 1 ? found[0] : null }
+  })
+
+  // ─── Reader questions ─────────────────────────────────────────────────
+  fastify.get('/:id/questions', async (request) => {
+    const { id } = request.params as { id: string }
+    const questions = await fastify.prisma.articleQuestion.findMany({
+      where: { articleId: id, status: 'approved' },
+      select: { id: true, name: true, question: true, answer: true, createdAt: true },
+      orderBy: { createdAt: 'asc' },
+      take: 100,
+    })
+    return { questions }
+  })
+
+  fastify.post('/:id/questions', async (request, reply) => {
+    const { id } = request.params as { id: string }
+    const body = (request.body ?? {}) as Record<string, unknown>
+    // Hidden field that people never see; bots fill it in.
+    if (typeof body.website === 'string' && body.website) return reply.code(201).send({ ok: true })
+    const question = typeof body.question === 'string' ? body.question.trim() : ''
+    const name = typeof body.name === 'string' ? body.name.trim().slice(0, 80) : ''
+    if (question.length < 10 || question.length > 1000) {
+      return reply.code(400).send({ error: 'Write a question of 10 to 1000 characters.' })
+    }
+    const article = await fastify.prisma.knowledgeArticle.findUnique({ where: { id } })
+    if (!article || !isLive(article)) return reply.code(404).send({ error: 'Article not found' })
+    // Caps stop a flood from filling the approval queue.
+    const [here, everywhere] = await Promise.all([
+      fastify.prisma.articleQuestion.count({ where: { articleId: id, status: 'pending' } }),
+      fastify.prisma.articleQuestion.count({ where: { status: 'pending' } }),
+    ])
+    if (here >= 20 || everywhere >= 200) return reply.code(429).send({ error: 'Too many questions are waiting. Please try again later.' })
+    await fastify.prisma.articleQuestion.create({ data: { articleId: id, name: name || null, question } })
+    return reply.code(201).send({ ok: true })
+  })
+
+  fastify.get('/questions/manage', { preHandler: fastify.requireAdmin }, async () => {
+    const questions = await fastify.prisma.articleQuestion.findMany({
+      include: { article: { select: { title: true } } },
+      // 'pending' sorts after 'approved', so descending puts new ones first.
+      orderBy: [{ status: 'desc' }, { createdAt: 'desc' }],
+      take: 300,
+    })
+    return { questions }
+  })
+
+  fastify.patch('/questions/:qid', { preHandler: fastify.requireAdmin }, async (request) => {
+    const { qid } = request.params as { qid: string }
+    const body = (request.body ?? {}) as { answer?: unknown; status?: unknown }
+    const data: Record<string, unknown> = {}
+    if (typeof body.answer === 'string') {
+      data.answer = body.answer.trim().slice(0, 3000) || null
+      data.answeredAt = data.answer ? new Date() : null
+    }
+    if (body.status === 'approved' || body.status === 'pending') data.status = body.status
+    return fastify.prisma.articleQuestion.update({ where: { id: qid }, data })
+  })
+
+  fastify.delete('/questions/:qid', { preHandler: fastify.requireAdmin }, async (request, reply) => {
+    const { qid } = request.params as { qid: string }
+    await fastify.prisma.articleQuestion.delete({ where: { id: qid } })
+    return reply.code(204).send()
   })
 
   // Everything, including drafts and submissions, for the admin screen.
@@ -212,6 +303,10 @@ const articles: FastifyPluginAsync = async (fastify) => {
       if (typeof body[k] === 'string') data[k] = k === 'content' ? body[k] : body[k].slice(0, caps[k])
     }
     Object.assign(data, pickMetaFields(body))
+    const before = await fastify.prisma.knowledgeArticle.findUnique({ where: { id }, select: { title: true, content: true } })
+    if (before && ((data.title && data.title !== before.title) || (data.content && data.content !== before.content))) {
+      data.contentUpdatedAt = new Date()
+    }
     return fastify.prisma.knowledgeArticle.update({ where: { id }, data })
   })
 
@@ -302,6 +397,7 @@ const articles: FastifyPluginAsync = async (fastify) => {
     { id: 'research', name: 'Research', description: 'PubMed papers and modern Ayurveda studies' },
     { id: 'seasonal-health', name: 'Seasonal Health', description: 'Ritucharya — seasonal regimens' },
     { id: 'lifestyle', name: 'Lifestyle', description: 'Dinacharya, diet, yoga' },
+    { id: 'recipes', name: 'Recipes', description: 'Ayurvedic food and drink recipes' },
   ])
 }
 
