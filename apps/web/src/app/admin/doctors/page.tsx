@@ -70,10 +70,17 @@ const empty = {
   featuredPosts:    [] as FeaturedPost[],
 }
 
-type DoctorListResponse = { doctors: Doctor[]; pagination: { total: number } }
+type DoctorListResponse = {
+  doctors: Doctor[]
+  statusCounts?: Record<string, number>
+  pagination: { total: number; pages: number }
+}
 
 export default function DoctorsAdminPage() {
   const [items, setItems] = useState<Doctor[]>([])
+  const [counts, setCounts] = useState<Record<string, number> | null>(null)
+  const [page, setPage] = useState(1)
+  const [pages, setPages] = useState(1)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState({ ...empty })
   const [showForm, setShowForm] = useState(false)
@@ -92,13 +99,15 @@ export default function DoctorsAdminPage() {
       // /doctors?status=X&sort=newest — API filters by moderationStatus when
       // status is one of pending/approved/declined/needs-info/flagged. 'all'
       // drops the filter server-side.
-      const qs = new URLSearchParams({ limit: '60', sort: 'newest', status: tab })
+      const qs = new URLSearchParams({ limit: '60', sort: 'newest', status: tab, page: String(page) })
       const data = await adminApi.get<DoctorListResponse>(`/doctors?${qs}`)
       setItems(data.doctors)
+      setCounts(data.statusCounts ?? null)
+      setPages(Math.max(1, data.pagination.pages))
     } catch (e) { setError(String(e)) } finally { setLoading(false) }
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { load() }, [tab])
+  useEffect(() => { load() }, [tab, page])
 
   async function approve(id: string) {
     setBusyModId(id); setError(null)
@@ -180,12 +189,23 @@ export default function DoctorsAdminPage() {
     catch (e) { setError(e instanceof Error ? e.message : String(e)) }
   }
 
+  function tabCount(t: Tab): number {
+    const c = counts ?? {}
+    if (t === 'all') return Object.values(c).reduce((a, b) => a + b, 0)
+    if (t === 'pending') return (c.pending ?? 0) + (c['needs-info'] ?? 0) + (c.flagged ?? 0)
+    return c[t] ?? 0
+  }
+
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Doctors</h1>
-          <p className="text-gray-600 mt-1">{items.length} total</p>
+          {counts && (
+            <p className="text-gray-600 mt-1">
+              {tabCount('all')} records in total · {tabCount('approved')} approved (shown on the public site) · {tabCount('pending')} waiting for approval · {tabCount('declined')} rejected
+            </p>
+          )}
         </div>
         {!showForm && (
           <button onClick={startNew} className="px-4 py-2 bg-kerala-700 text-white rounded text-sm hover:bg-kerala-800">+ New doctor</button>
@@ -339,10 +359,10 @@ export default function DoctorsAdminPage() {
         {(['pending', 'approved', 'declined', 'all'] as Tab[]).map((t) => (
           <button
             key={t}
-            onClick={() => setTab(t)}
+            onClick={() => { setTab(t); setPage(1) }}
             className={'px-3 py-1.5 rounded ' + (tab === t ? 'bg-white shadow-sm font-semibold' : 'text-gray-600')}
           >
-            {TAB_LABEL[t]}
+            {TAB_LABEL[t]}{counts && ` (${tabCount(t)})`}
           </button>
         ))}
       </nav>
@@ -406,6 +426,14 @@ export default function DoctorsAdminPage() {
           </tbody>
         </table>
       </div>
+
+      {pages > 1 && (
+        <div className="flex items-center justify-end gap-3 text-sm">
+          <button disabled={page <= 1 || loading} onClick={() => setPage(page - 1)} className="px-3 py-1.5 border border-gray-300 rounded disabled:opacity-40">Previous</button>
+          <span className="text-gray-600">Page {page} of {pages}</span>
+          <button disabled={page >= pages || loading} onClick={() => setPage(page + 1)} className="px-3 py-1.5 border border-gray-300 rounded disabled:opacity-40">Next</button>
+        </div>
+      )}
 
       {rejecting && (
         <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={() => { setRejecting(null); setRejectReason('') }}>

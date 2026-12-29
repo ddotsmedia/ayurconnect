@@ -14,6 +14,16 @@ cd "$ROOT"
 ENV_DB="$(grep -m1 '^DATABASE_URL=' apps/api/.env 2>/dev/null | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//" || true)"
 if [ -n "$ENV_DB" ]; then export DATABASE_URL="$ENV_DB"; fi
 
+# Guard: the live site has exactly one database (host Postgres 5432/ayurconnect). Refuse
+# to deploy against anything else, such as the old docker copy on 5435. Never prints the URL.
+LIVE_DB_RE='^postgres(ql)?://[^@]+@(localhost|127\.0\.0\.1):5432/ayurconnect(\?.*)?$'
+if ! [[ "${DATABASE_URL:-}" =~ $LIVE_DB_RE ]]; then
+  echo 'ERROR: DATABASE_URL in apps/api/.env is not localhost:5432/ayurconnect — deploy stopped, nothing changed.'
+  exit 1
+fi
+PG_URL="${DATABASE_URL%%\?*}"   # psql/pg_dump reject Prisma's ?schema= suffix
+doctor_count() { psql "$PG_URL" -XAtc 'select count(*) from "Doctor"'; }
+
 WEB_NEXT=apps/web/.next
 WEB_PREV=apps/web/.next.prev
 API_DIST=apps/api/dist
@@ -44,6 +54,15 @@ pnpm --filter api exec tsc --noEmit
 rm -rf "$WEB_NEXT/types"
 pnpm --filter @ayurconnect/web exec tsc --noEmit --incremental false
 
+echo '==> database backup (before anything on the live site changes)'
+BACKUP_DIR="$HOME/backups/ayurconnect"
+mkdir -p "$BACKUP_DIR" && chmod 700 "$BACKUP_DIR"
+BACKUP="$BACKUP_DIR/ayurconnect_db_predeploy_$(date +%Y%m%d_%H%M%S).dump"
+(umask 077; pg_dump "$PG_URL" -n public -Fc -f "$BACKUP")
+pg_restore -l "$BACKUP" >/dev/null
+DOCTORS_BEFORE="$(doctor_count)"
+echo "  backup OK: $BACKUP (doctors: $DOCTORS_BEFORE)"
+
 echo '==> 4/8 back up current build'
 # Only back up a COMPLETE build (BUILD_ID present) so a broken one never overwrites a good backup.
 [ -f "$WEB_NEXT/BUILD_ID" ] && rsync -a --delete --exclude cache "$WEB_NEXT/" "$WEB_PREV/"
@@ -64,11 +83,19 @@ for _env_file in "$ROOT/.env.local" "$ROOT/.env.production" "$ROOT/.env" "$ROOT/
     break
   fi
 done
+# A root .env file must not silently switch databases: apps/api/.env always wins.
+export DATABASE_URL="$ENV_DB"
 if [ -z "${DATABASE_URL:-}" ]; then
   echo '  ERROR: DATABASE_URL not set. Add DATABASE_URL to GitHub Actions secrets.'
   false
 fi
 pnpm --filter @ayurconnect/db db:deploy
+DOCTORS_AFTER="$(doctor_count)"
+echo "  doctors before: $DOCTORS_BEFORE, after: $DOCTORS_AFTER"
+if [ "$DOCTORS_AFTER" -lt "$DOCTORS_BEFORE" ]; then
+  echo "  ERROR: doctor records decreased during migration. Backup: $BACKUP"
+  false
+fi
 
 if [ "$RUN_SEED" = 'true' ]; then
   echo '==> db:seed'
@@ -76,7 +103,9 @@ if [ "$RUN_SEED" = 'true' ]; then
 fi
 
 echo '==> 7/8 docker compose up (infrastructure) + pm2 reload ayurconnect only'
-docker compose up -d --remove-orphans
+# Not `postgres`: that service is an old second copy of the database. The app uses the
+# host Postgres. (Its existing container and volume are left exactly as they are.)
+docker compose up -d redis meilisearch minio
 pm2 startOrReload ecosystem.config.js --update-env
 
 echo '==> 8/8 health check'

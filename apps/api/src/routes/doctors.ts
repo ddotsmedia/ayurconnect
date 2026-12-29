@@ -117,6 +117,14 @@ const doctors: FastifyPluginAsync = async (fastify) => {
     // surface publicly regardless of ccimVerified. Admin views hit the
     // /admin/verify queue (verifyRouter.list) instead.
     const where: Record<string, unknown> = { moderationStatus: 'approved' }
+    // Admin screens may ask for another moderation queue with ?status=. Ignored for everyone else.
+    const isAdminRequest = request.session?.user?.role === 'ADMIN'
+    const { status } = request.query as Record<string, string>
+    if (isAdminRequest && status) {
+      if (status === 'all') delete where.moderationStatus
+      else if (status === 'pending') where.moderationStatus = { in: ['pending', 'needs-info', 'flagged'] }
+      else if (status === 'declined') where.moderationStatus = 'declined'
+    }
     if (country && /^[A-Z]{2}$/.test(country)) where.country = country
     if (state)    where.state    = { contains: state, mode: 'insensitive' }
     if (district) where.district = { contains: district, mode: 'insensitive' }
@@ -168,8 +176,17 @@ const doctors: FastifyPluginAsync = async (fastify) => {
       return { ...base, reviewsCount: ratings.length, averageRating: avg ? Math.round(avg * 10) / 10 : null }
     })
 
+    // Per-status totals so the admin screen never shows one number that can be mistaken for another.
+    const statusCounts = isAdminRequest
+      ? Object.fromEntries(
+          (await fastify.prisma.doctor.groupBy({ by: ['moderationStatus'], _count: { _all: true } }))
+            .map((g) => [String(g.moderationStatus), g._count._all]),
+        )
+      : undefined
+
     return {
       doctors: enriched,
+      ...(statusCounts ? { statusCounts } : {}),
       pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) },
     }
   })
