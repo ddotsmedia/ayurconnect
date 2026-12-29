@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { adminApi } from '../../../lib/admin-api'
 import { EntityFormShell, Field, inputClass } from '../../../components/admin/entity-form-shell'
 import { ArticleImageUpload, AiOptimizeButton, SocialPreview } from './_editor-widgets'
+import { PosterField, BulkPosterUpload } from './_poster-upload'
 
 const CATEGORIES = ['classical-text', 'research', 'seasonal-health', 'lifestyle']
 const LANGUAGES = [{ id: 'en', name: 'English' }, { id: 'ml', name: 'Malayalam' }]
@@ -21,6 +22,7 @@ type Article = {
   seoDescription?: string | null
   seoKeywords?: string | null
   readTimeMinutes?: number | null
+  isFeatured?: boolean
   createdAt: string
 }
 
@@ -28,7 +30,7 @@ const empty = {
   title: '', content: '', category: '', source: '', language: 'en',
   featuredImage: '', featuredImageAlt: '',
   seoTitle: '', seoDescription: '', seoKeywords: '',
-  readTimeMinutes: 0,
+  readTimeMinutes: 0, isFeatured: false,
 }
 
 type Tab = 'content' | 'seo' | 'social'
@@ -38,6 +40,7 @@ export default function ArticlesAdminPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState({ ...empty })
   const [showForm, setShowForm] = useState(false)
+  const [showBulk, setShowBulk] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -65,6 +68,7 @@ export default function ArticlesAdminPage() {
       seoDescription:   a.seoDescription   ?? '',
       seoKeywords:      a.seoKeywords      ?? '',
       readTimeMinutes:  a.readTimeMinutes  ?? 0,
+      isFeatured:       a.isFeatured       ?? false,
     })
     setTab('content')
     setShowForm(true)
@@ -82,10 +86,15 @@ export default function ArticlesAdminPage() {
   }
 
   async function save(e: React.FormEvent) {
-    e.preventDefault(); setSaving(true)
+    e.preventDefault()
+    // A poster can stand on its own: its title doubles as the text.
+    const content = form.content.trim() || (form.featuredImage ? form.title.trim() : '')
+    if (!content) { alert('Add a poster or write the article text.'); return }
+    setSaving(true)
+    const body = { ...form, content, featuredImageAlt: form.featuredImageAlt || (form.featuredImage ? form.title : '') }
     try {
-      if (editingId) await adminApi.patch(`/articles/${editingId}`, form)
-      else await adminApi.post('/articles', form)
+      if (editingId) await adminApi.patch(`/articles/${editingId}`, body)
+      else await adminApi.post('/articles', body)
       setShowForm(false); await load()
     } catch (err) { alert(String(err)) } finally { setSaving(false) }
   }
@@ -102,14 +111,21 @@ export default function ArticlesAdminPage() {
           <h1 className="text-3xl font-bold">Knowledge articles</h1>
           <p className="text-gray-600 mt-1">{items.length} loaded</p>
         </div>
-        {!showForm && (
-          <button onClick={() => { setEditingId(null); setForm({ ...empty }); setShowForm(true) }} className="px-4 py-2 bg-kerala-700 text-white rounded text-sm hover:bg-kerala-800">
-            + New article
-          </button>
+        {!showForm && !showBulk && (
+          <div className="flex flex-wrap gap-2 justify-end">
+            <button onClick={() => setShowBulk(true)} className="px-4 py-2 border border-kerala-700 text-kerala-700 rounded text-sm hover:bg-kerala-50">
+              Upload many posters
+            </button>
+            <button onClick={() => { setEditingId(null); setForm({ ...empty }); setShowForm(true) }} className="px-4 py-2 bg-kerala-700 text-white rounded text-sm hover:bg-kerala-800">
+              + New article
+            </button>
+          </div>
         )}
       </header>
 
       {error && <div className="p-3 rounded bg-red-50 text-red-800 text-sm">{error}</div>}
+
+      {showBulk && <BulkPosterUpload categories={CATEGORIES} onPublished={load} onClose={() => setShowBulk(false)} />}
 
       {showForm && (
         <EntityFormShell title="article" isEditing={!!editingId} onSubmit={save} onCancel={() => setShowForm(false)} saving={saving}>
@@ -129,11 +145,19 @@ export default function ArticlesAdminPage() {
               </select>
             </Field>
           </div>
+          <PosterField
+            url={form.featuredImage}
+            onChange={(url) => setForm((f) => ({ ...f, featuredImage: url }))}
+          />
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={form.isFeatured} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} />
+            Show as the featured banner on the articles page
+          </label>
           <Field label="Source (book / paper / URL)">
             <input className={inputClass} value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} placeholder="Charaka Samhita, Sutrasthana 5.1" />
           </Field>
-          <Field label="Content (Markdown OK) *">
-            <textarea ref={contentRef} required rows={12} className={inputClass + ' font-mono text-xs'} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
+          <Field label={form.featuredImage ? 'Text or short caption (optional with a poster)' : 'Content (Markdown OK) *'}>
+            <textarea ref={contentRef} rows={form.featuredImage ? 5 : 12} className={inputClass + ' font-mono text-xs'} value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} />
           </Field>
 
           {/* Tabs */}
@@ -225,7 +249,15 @@ export default function ArticlesAdminPage() {
             )}
             {items.map((a) => (
               <tr key={a.id}>
-                <td className="px-4 py-2.5 font-medium">{a.title}</td>
+                <td className="px-4 py-2.5 font-medium">
+                  <span className="flex items-center gap-2">
+                    {a.featuredImage && (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img src={a.featuredImage.replace('-1200.webp', '-400.webp')} alt="" loading="lazy" className="w-10 h-10 object-contain rounded bg-gray-50 shrink-0" />
+                    )}
+                    {a.title}
+                  </span>
+                </td>
                 <td className="px-4 py-2.5 text-xs">{a.category}</td>
                 <td className="px-4 py-2.5 text-xs text-gray-500">{a.source ?? '—'}</td>
                 <td className="px-4 py-2.5 text-xs uppercase">{a.language}</td>
