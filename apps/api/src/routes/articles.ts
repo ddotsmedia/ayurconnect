@@ -32,7 +32,42 @@ function pickMetaFields(body: Record<string, unknown>): Record<string, unknown> 
     out.readTimeMinutes = Math.max(0, Math.min(120, Math.round(body.readTimeMinutes as number)))
   }
   if (typeof body.isFeatured === 'boolean') out.isFeatured = body.isFeatured
+  if (typeof body.status === 'string' && STATUSES.has(body.status)) out.status = body.status
+  if (body.publishedAt === null || body.publishedAt === '') {
+    out.publishedAt = null
+  } else if (typeof body.publishedAt === 'string') {
+    const d = new Date(body.publishedAt)
+    // createdAt drives ordering and the date shown, so a scheduled article carries its release date.
+    if (!Number.isNaN(d.getTime())) { out.publishedAt = d; out.createdAt = d }
+  }
+  if (typeof body.reviewedBy === 'string') {
+    const v = body.reviewedBy.trim().slice(0, 120)
+    out.reviewedBy = v || null
+    if (!v) out.reviewedAt = null
+    else if (typeof body.reviewedAt !== 'string') out.reviewedAt = new Date()
+  }
   return out
+}
+
+// Drafts, submissions waiting for approval and future-dated articles stay
+// private. Wrapped in AND so it can sit beside a search's own OR.
+const publicOnly = () => ({
+  status: 'published',
+  AND: [{ OR: [{ publishedAt: null }, { publishedAt: { lte: new Date() } }] }],
+})
+const isLive = (a: { status: string; publishedAt: Date | null }) =>
+  a.status === 'published' && (!a.publishedAt || a.publishedAt <= new Date())
+
+const STATUSES = new Set(['draft', 'pending_review', 'published'])
+
+// Health-concern buttons on /articles. Matched against title + keywords.
+const TOPICS: Record<string, string[]> = {
+  immunity:  ['immunity', 'immune', 'rasayana', 'പ്രതിരോധ'],
+  digestion: ['digest', 'agni', 'gut', 'stomach', 'constipation', 'ദഹന'],
+  sleep:     ['sleep', 'insomnia', 'ഉറക്ക'],
+  skin:      ['skin', 'hair', 'ചർമ്മ'],
+  joints:    ['joint', 'arthritis', 'back pain', 'vata', 'സന്ധി'],
+  stress:    ['stress', 'anxiety', 'mind', 'മാനസിക'],
 }
 
 // Tokenize a text for keyword-overlap scoring. Drops stopwords + tokens <4 chars.
@@ -62,10 +97,18 @@ function sniffImageMime(buf: Buffer): string | null {
 
 const articles: FastifyPluginAsync = async (fastify) => {
   fastify.get('/', async (request) => {
-    const { page = '1', limit = '20', category, language, search, sort } = request.query as Record<string, string>
+    const { page = '1', limit = '20', category, language, search, sort, topic } = request.query as Record<string, string>
     const pageNum = Number(page) || 1
     const limitNum = Math.min(Number(limit) || 20, 100)
-    const where: Record<string, unknown> = {}
+    const base = publicOnly()
+    const and: unknown[] = [...base.AND]
+    if (topic && TOPICS[topic]) {
+      and.push({ OR: TOPICS[topic].flatMap((w) => [
+        { title: { contains: w, mode: 'insensitive' } },
+        { seoKeywords: { contains: w, mode: 'insensitive' } },
+      ]) })
+    }
+    const where: Record<string, unknown> = { status: base.status, AND: and }
     if (category) where.category = category
     if (language) where.language = language
     if (search) where.OR = [
@@ -88,11 +131,43 @@ const articles: FastifyPluginAsync = async (fastify) => {
     return { articles: items, pagination: { page: pageNum, limit: limitNum, total, pages: Math.ceil(total / limitNum) } }
   })
 
+  // Everything, including drafts and submissions, for the admin screen.
+  fastify.get('/manage', { preHandler: fastify.requireAdmin }, async () => {
+    const items = await fastify.prisma.knowledgeArticle.findMany({ orderBy: { createdAt: 'desc' }, take: 500 })
+    return { articles: items }
+  })
+
   fastify.get('/:id', async (request, reply) => {
     const { id } = request.params as { id: string }
     const article = await fastify.prisma.knowledgeArticle.findUnique({ where: { id } })
-    if (!article) return reply.code(404).send({ error: 'Article not found' })
+    // Admins may preview unpublished articles.
+    if (!article || (!isLive(article) && request.session?.user.role !== 'ADMIN')) {
+      return reply.code(404).send({ error: 'Article not found' })
+    }
     return article
+  })
+
+  // Verified doctors send text articles; nothing is public until an admin publishes it.
+  fastify.post('/submit', { preHandler: fastify.requireSession }, async (request, reply) => {
+    const user = request.session!.user
+    if (user.role !== 'DOCTOR' && user.role !== 'ADMIN') {
+      return reply.code(403).send({ error: 'Only verified doctors can submit articles.' })
+    }
+    const body = (request.body ?? {}) as Record<string, unknown>
+    const title = typeof body.title === 'string' ? body.title.trim().slice(0, 200) : ''
+    const content = typeof body.content === 'string' ? body.content.trim() : ''
+    const category = typeof body.category === 'string' ? body.category.slice(0, 80) : ''
+    if (!title || !category || content.length < 200) {
+      return reply.code(400).send({ error: 'Add a title, a category and at least 200 characters of text.' })
+    }
+    if (content.length > 30_000) return reply.code(400).send({ error: 'The article is too long.' })
+    const source = `Dr. ${user.name.replace(/^dr\.?\s*/i, '')}`.slice(0, 500)
+    const waiting = await fastify.prisma.knowledgeArticle.count({ where: { source, status: 'pending_review' } })
+    if (waiting >= 10) return reply.code(429).send({ error: 'You already have 10 articles waiting for approval.' })
+    await fastify.prisma.knowledgeArticle.create({
+      data: { title, content, category, source, language: body.language === 'ml' ? 'ml' : 'en', status: 'pending_review' },
+    })
+    return reply.code(201).send({ ok: true })
   })
 
   // 200 KB content cap. The /articles/[id] page renders this as Markdown +
@@ -201,7 +276,7 @@ const articles: FastifyPluginAsync = async (fastify) => {
     if (!current) return reply.code(404).send({ error: 'article not found' })
 
     const pool = await fastify.prisma.knowledgeArticle.findMany({
-      where: { id: { not: id }, language: current.language },
+      where: { id: { not: id }, language: current.language, ...publicOnly() },
       orderBy: { createdAt: 'desc' },
       take: 60,
     })
