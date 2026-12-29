@@ -43,7 +43,7 @@ export default function BookPage({ params }: { params: Promise<{ doctorId: strin
 
   useEffect(() => {
     Promise.all([
-      fetch(`/api/doctors/${doctorId}`).then((r) => r.json()),
+      fetch(`/api/doctors/${doctorId}`).then((r) => { if (!r.ok) throw new Error('Doctor not found'); return r.json() }),
       fetch(`/api/doctors/${doctorId}/slots`).then((r) => r.ok ? r.json() : { slots: [] }),
     ]).then(([d, s]) => {
       setDoctor(d as Doctor)

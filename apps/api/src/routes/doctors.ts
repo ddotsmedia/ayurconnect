@@ -82,6 +82,24 @@ function num(v: unknown): number | null | undefined {
   const n = Number(v); return Number.isFinite(n) ? n : null
 }
 
+// Fields anyone may see. An allow-list, so a column added to the Doctor model
+// stays private until it is listed here. Deliberately absent: credential
+// uploads, moderation data, referral code and import provenance.
+const PUBLIC_DOCTOR_FIELDS = [
+  'id', 'name', 'firstName', 'lastName', 'specialization', 'country', 'state', 'district',
+  'ccimVerified', 'profile', 'bio', 'aboutMl', 'qualification', 'experienceYears', 'languages',
+  'photoUrl', 'availableDays', 'availableForOnline', 'availableToday', 'respondsWithin',
+  'contact', 'address', 'websiteUrl', 'linkedinUrl', 'facebookUrl', 'instagramUrl',
+  'twitterUrl', 'youtubeUrl', 'workplace', 'workplaceUrl', 'featuredArticles', 'featuredPosts',
+  'registrationNumber', 'ksmcRegNumber', 'homeDistrict', 'college', 'collegeSlug', 'batchYear',
+  'lineageOrTradition', 'localRegBody', 'localRegNumber', 'localRegCountry', 'practiceMode',
+  'specialTreatmentsOffered', 'featured', 'profileBadges', 'createdAt', 'updatedAt',
+] as const
+
+export function publicDoctor(d: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(PUBLIC_DOCTOR_FIELDS.filter((k) => k in d).map((k) => [k, d[k]]))
+}
+
 const doctors: FastifyPluginAsync = async (fastify) => {
   fastify.get('/', async (request) => {
     const {
@@ -143,9 +161,11 @@ const doctors: FastifyPluginAsync = async (fastify) => {
     const enriched = items.map((d) => {
       const ratings = d.reviews.map((r) => r.rating)
       const avg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null
-      // consultationFee is a deprecated DB column — strip from public responses.
-      const { consultationFee: _fee, ...rest } = d
-      return { ...rest, reviewsCount: ratings.length, averageRating: avg ? Math.round(avg * 10) / 10 : null }
+      // Admins get the full record (the admin screens edit it); everyone else
+      // gets public fields. consultationFee is a deprecated column.
+      const { consultationFee: _fee, reviews, ...rest } = d
+      const base = request.session?.user?.role === 'ADMIN' ? { ...rest, reviews } : publicDoctor(rest)
+      return { ...base, reviewsCount: ratings.length, averageRating: avg ? Math.round(avg * 10) / 10 : null }
     })
 
     return {
@@ -161,6 +181,7 @@ const doctors: FastifyPluginAsync = async (fastify) => {
   fastify.get('/countries', async () => {
     const groups = await fastify.prisma.doctor.groupBy({
       by: ['country'],
+      where: { moderationStatus: 'approved' },
       _count: { _all: true },
       orderBy: { _count: { country: 'desc' } },
     })
@@ -183,10 +204,31 @@ const doctors: FastifyPluginAsync = async (fastify) => {
       },
     })
     if (!doctor) return reply.code(404).send({ error: 'Doctor not found' })
+
+    // Unapproved profiles are visible only to admins and the doctor who owns
+    // them. Everyone else gets the same 404 as for a missing record.
+    const user = request.session?.user
+    const isAdmin = user?.role === 'ADMIN'
+    if (!isAdmin && doctor.moderationStatus !== 'approved') {
+      const me = user
+        ? await fastify.prisma.user.findUnique({ where: { id: user.id }, select: { doctorId: true } })
+        : null
+      if (me?.doctorId !== doctor.id) return reply.code(404).send({ error: 'Doctor not found' })
+    }
+
     const ratings = doctor.reviews.map((r) => r.rating)
-    const { consultationFee: _fee, ...rest } = doctor
+    const { consultationFee: _fee, reviews, ...rest } = doctor
+    const base = isAdmin
+      ? { ...rest, reviews }
+      : {
+          ...publicDoctor(rest),
+          reviews: reviews.map((r) => ({
+            id: r.id, rating: r.rating, comment: r.comment, createdAt: r.createdAt,
+            user: { name: r.user?.name ?? null },
+          })),
+        }
     return {
-      ...rest,
+      ...base,
       averageRating: ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null,
       reviewsCount: ratings.length,
     }
