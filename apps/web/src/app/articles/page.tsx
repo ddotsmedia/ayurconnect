@@ -4,6 +4,8 @@ import { BookOpen, ScrollText, FlaskConical, Leaf, Calendar, Search, MessageCirc
 import { API_INTERNAL as API } from '../../lib/server-fetch'
 import { AYURVEDA_KEYWORDS } from '../../lib/seo'
 import { Breadcrumbs } from '../../components/Breadcrumbs'
+import { SavedArticles } from './_reader-tools'
+import { SubmitArticle } from './_submit-form'
 
 type Article = {
   id: string
@@ -28,12 +30,19 @@ const CATEGORY_TONE: Record<string, { bg: string; chip: string; icon: typeof Boo
   lifestyle:          { bg: 'bg-kerala-50',  chip: 'bg-kerala-700 text-white',  icon: Leaf },
 }
 
-type SP = { category?: string; language?: string; search?: string; sort?: string }
+type SP = { category?: string; language?: string; search?: string; sort?: string; topic?: string; page?: string; write?: string }
+
+const PAGE_SIZE = 24
+const TOPICS = [
+  ['immunity', 'Immunity'], ['digestion', 'Digestion'], ['sleep', 'Sleep'],
+  ['skin', 'Skin & hair'], ['joints', 'Joints'], ['stress', 'Stress'],
+] as const
 
 // Keeps the other filters when one of them changes.
 function hrefWith(sp: SP, patch: SP): string {
   const qs = new URLSearchParams()
-  for (const [k, v] of Object.entries({ ...sp, ...patch })) if (v) qs.set(k, v)
+  // Changing a filter goes back to the first page.
+  for (const [k, v] of Object.entries({ ...sp, page: undefined, ...patch })) if (v) qs.set(k, v)
   const s = qs.toString()
   return s ? `/articles?${s}` : '/articles'
 }
@@ -48,19 +57,22 @@ function cardImage(url: string) {
 const shareHref = (a: Article) =>
   `https://wa.me/?text=${encodeURIComponent(`${a.title} https://ayurconnect.com/articles/${a.id}`)}`
 
-async function fetchArticles(params: SP): Promise<Article[]> {
+async function fetchArticles(params: SP): Promise<{ articles: Article[]; total: number; pages: number }> {
   try {
     const qs = new URLSearchParams()
     if (params.category) qs.set('category', params.category)
     if (params.language) qs.set('language', params.language)
     if (params.search)   qs.set('search',   params.search)
     if (params.sort)     qs.set('sort',     params.sort)
-    qs.set('limit', '60')
+    if (params.topic)    qs.set('topic',    params.topic)
+    if (params.page)     qs.set('page',     params.page)
+    qs.set('limit', String(PAGE_SIZE))
     const res = await fetch(`${API}/articles?${qs.toString()}`, { next: { revalidate: 60 } })
-    if (!res.ok) return []
-    const data = await res.json() as { articles: Article[] }
-    return data.articles ?? []
-  } catch { return [] }
+    if (!res.ok) return { articles: [], total: 0, pages: 0 }
+    const data = await res.json() as { articles: Article[]; pagination?: { total: number; pages: number } }
+    const list = data.articles ?? []
+    return { articles: list, total: data.pagination?.total ?? list.length, pages: data.pagination?.pages ?? 1 }
+  } catch { return { articles: [], total: 0, pages: 0 } }
 }
 
 async function fetchCategories(): Promise<Category[]> {
@@ -99,11 +111,12 @@ function previewOf(content: string, max = 220): string {
 
 export default async function ArticlesPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams
-  const [articles, categories] = await Promise.all([fetchArticles(sp), fetchCategories()])
+  const [{ articles, total, pages }, categories] = await Promise.all([fetchArticles(sp), fetchCategories()])
 
   // The banner shows only on the unfiltered page: the newest article marked
   // "featured", otherwise the newest one that has a picture.
-  const filtered = !!(sp.category || sp.language || sp.search || sp.sort)
+  const page = Math.max(1, Number(sp.page) || 1)
+  const filtered = !!(sp.category || sp.language || sp.search || sp.sort || sp.topic || page > 1)
   const banner = filtered
     ? undefined
     : articles.find((a) => a.isFeatured && a.featuredImage) ?? articles.find((a) => a.featuredImage)
@@ -127,6 +140,8 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
       <Breadcrumbs items={[{ label: 'Articles' }]} />
 
       <div className="container mx-auto px-4 py-10">
+        {sp.write && <SubmitArticle />}
+
         {banner && (
           <section aria-label="Featured article" className="mb-8 grid md:grid-cols-2 bg-white rounded-card border border-gray-100 shadow-cardLg overflow-hidden">
             <Link href={`/articles/${banner.id}`} className="bg-kerala-50 flex items-center justify-center">
@@ -153,6 +168,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
 
         <form action="/articles" method="get" role="search" className="mb-4 flex flex-wrap gap-2">
           {sp.category && <input type="hidden" name="category" value={sp.category} />}
+          {sp.topic && <input type="hidden" name="topic" value={sp.topic} />}
           <input type="search" name="search" defaultValue={sp.search} placeholder="Search articles…" aria-label="Search articles" className="flex-1 min-w-[180px] border border-gray-200 rounded-md px-3 py-2 text-sm" />
           <select name="language" defaultValue={sp.language ?? ''} aria-label="Language" className="border border-gray-200 rounded-md px-3 py-2 text-sm bg-white">
             <option value="">All languages</option>
@@ -168,6 +184,20 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
             <Search className="w-4 h-4" /> Search
           </button>
         </form>
+
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted">Health topic:</span>
+          {TOPICS.map(([id, label]) => (
+            <Link
+              key={id}
+              href={hrefWith(sp, { topic: sp.topic === id ? undefined : id })}
+              aria-current={sp.topic === id ? 'true' : undefined}
+              className={'px-3 py-1 rounded-full border ' + (sp.topic === id ? 'bg-amber-600 text-white border-amber-600' : 'bg-white text-gray-700 border-gray-200 hover:bg-amber-50')}
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
 
         {/* Category filter strip */}
         <nav aria-label="Filter by category" className="mb-6">
@@ -209,7 +239,7 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
         </nav>
 
         <p className="text-sm text-muted mb-5">
-          <strong className="text-ink">{articles.length}</strong> article{articles.length === 1 ? '' : 's'}
+          <strong className="text-ink">{total}</strong> article{total === 1 ? '' : 's'}
           {sp.search ? ` matching “${sp.search}”` : ''}
           {sp.category ? ` in ${categories.find((c) => c.id === sp.category)?.name ?? sp.category}` : ''}
         </p>
@@ -261,6 +291,20 @@ export default async function ArticlesPage({ searchParams }: { searchParams: Pro
             })}
           </div>
         )}
+
+        {pages > 1 && (
+          <nav aria-label="Pages" className="mt-8 flex items-center justify-center gap-4 text-sm">
+            {page > 1 && <Link href={hrefWith(sp, { page: page === 2 ? undefined : String(page - 1) })} className="px-4 py-2 rounded border border-gray-200 bg-white hover:bg-kerala-50">← Previous</Link>}
+            <span className="text-muted">Page {page} of {pages}</span>
+            {page < pages && <Link href={hrefWith(sp, { page: String(page + 1) })} className="px-4 py-2 rounded border border-gray-200 bg-white hover:bg-kerala-50">Next →</Link>}
+          </nav>
+        )}
+
+        <SavedArticles />
+
+        <p className="mt-8 text-center text-sm text-muted">
+          Are you a doctor? <Link href="/articles?write=1" className="text-kerala-700 font-semibold hover:underline">Write an article</Link>
+        </p>
       </div>
     </>
   )
