@@ -5,6 +5,7 @@ import { adminApi } from '../../../lib/admin-api'
 import { EntityFormShell, Field, inputClass } from '../../../components/admin/entity-form-shell'
 import { ArticleImageUpload, AiOptimizeButton, SocialPreview } from './_editor-widgets'
 import { PosterField, BulkPosterUpload } from './_poster-upload'
+import { ArticleReport, StatusBadge, toLocalInput } from './_article-report'
 
 const CATEGORIES = ['classical-text', 'research', 'seasonal-health', 'lifestyle']
 const LANGUAGES = [{ id: 'en', name: 'English' }, { id: 'ml', name: 'Malayalam' }]
@@ -23,6 +24,12 @@ type Article = {
   seoKeywords?: string | null
   readTimeMinutes?: number | null
   isFeatured?: boolean
+  status?: string
+  publishedAt?: string | null
+  reviewedBy?: string | null
+  viewCount?: number
+  likeCount?: number
+  shareCount?: number
   createdAt: string
 }
 
@@ -31,6 +38,7 @@ const empty = {
   featuredImage: '', featuredImageAlt: '',
   seoTitle: '', seoDescription: '', seoKeywords: '',
   readTimeMinutes: 0, isFeatured: false,
+  status: 'published', publishedAt: '', reviewedBy: '',
 }
 
 type Tab = 'content' | 'seo' | 'social'
@@ -41,6 +49,7 @@ export default function ArticlesAdminPage() {
   const [form, setForm] = useState({ ...empty })
   const [showForm, setShowForm] = useState(false)
   const [showBulk, setShowBulk] = useState(false)
+  const [showReport, setShowReport] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -48,7 +57,7 @@ export default function ArticlesAdminPage() {
   async function load() {
     setLoading(true); setError(null)
     try {
-      const data = await adminApi.get<{ articles: Article[]; pagination: unknown }>('/articles?limit=100')
+      const data = await adminApi.get<{ articles: Article[] }>('/articles/manage')
       setItems(data.articles)
     } catch (e) { setError(String(e)) } finally { setLoading(false) }
   }
@@ -69,6 +78,9 @@ export default function ArticlesAdminPage() {
       seoKeywords:      a.seoKeywords      ?? '',
       readTimeMinutes:  a.readTimeMinutes  ?? 0,
       isFeatured:       a.isFeatured       ?? false,
+      status:           a.status           ?? 'published',
+      publishedAt:      toLocalInput(a.publishedAt),
+      reviewedBy:       a.reviewedBy       ?? '',
     })
     setTab('content')
     setShowForm(true)
@@ -91,7 +103,15 @@ export default function ArticlesAdminPage() {
     const content = form.content.trim() || (form.featuredImage ? form.title.trim() : '')
     if (!content) { alert('Add a poster or write the article text.'); return }
     setSaving(true)
-    const body = { ...form, content, featuredImageAlt: form.featuredImageAlt || (form.featuredImage ? form.title : '') }
+    const original = items.find((a) => a.id === editingId)
+    const body = {
+      ...form, content,
+      featuredImageAlt: form.featuredImageAlt || (form.featuredImage ? form.title : ''),
+      // The browser knows the admin's time zone; send an exact moment.
+      publishedAt: form.publishedAt ? new Date(form.publishedAt).toISOString() : null,
+      // Keep the original review date unless the reviewer changes.
+      reviewedBy: original && (original.reviewedBy ?? '') === form.reviewedBy ? undefined : form.reviewedBy,
+    }
     try {
       if (editingId) await adminApi.patch(`/articles/${editingId}`, body)
       else await adminApi.post('/articles', body)
@@ -113,6 +133,9 @@ export default function ArticlesAdminPage() {
         </div>
         {!showForm && !showBulk && (
           <div className="flex flex-wrap gap-2 justify-end">
+            <button onClick={() => setShowReport((v) => !v)} className="px-4 py-2 border border-gray-300 rounded text-sm hover:bg-gray-50">
+              {showReport ? 'Hide report' : 'Report'}
+            </button>
             <button onClick={() => setShowBulk(true)} className="px-4 py-2 border border-kerala-700 text-kerala-700 rounded text-sm hover:bg-kerala-50">
               Upload many posters
             </button>
@@ -124,6 +147,8 @@ export default function ArticlesAdminPage() {
       </header>
 
       {error && <div className="p-3 rounded bg-red-50 text-red-800 text-sm">{error}</div>}
+
+      {showReport && <ArticleReport articles={items} />}
 
       {showBulk && <BulkPosterUpload categories={CATEGORIES} onPublished={load} onClose={() => setShowBulk(false)} />}
 
@@ -153,6 +178,21 @@ export default function ArticlesAdminPage() {
             <input type="checkbox" checked={form.isFeatured} onChange={(e) => setForm({ ...form, isFeatured: e.target.checked })} />
             Show as the featured banner on the articles page
           </label>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <Field label="Status">
+              <select className={inputClass} value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })}>
+                <option value="published">Published</option>
+                <option value="draft">Draft (only admins see it)</option>
+                <option value="pending_review">Waiting for approval</option>
+              </select>
+            </Field>
+            <Field label="Publish date and time (optional)">
+              <input type="datetime-local" className={inputClass} value={form.publishedAt} onChange={(e) => setForm({ ...form, publishedAt: e.target.value })} />
+            </Field>
+            <Field label="Reviewed by (doctor's name)">
+              <input className={inputClass} maxLength={120} value={form.reviewedBy} onChange={(e) => setForm({ ...form, reviewedBy: e.target.value })} placeholder="Leave empty if not reviewed" />
+            </Field>
+          </div>
           <Field label="Source (book / paper / URL)">
             <input className={inputClass} value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} placeholder="Charaka Samhita, Sutrasthana 5.1" />
           </Field>
@@ -255,7 +295,8 @@ export default function ArticlesAdminPage() {
                       /* eslint-disable-next-line @next/next/no-img-element */
                       <img src={a.featuredImage.replace('-1200.webp', '-400.webp')} alt="" loading="lazy" className="w-10 h-10 object-contain rounded bg-gray-50 shrink-0" />
                     )}
-                    {a.title}
+                    <a href={`/articles/${a.id}`} target="_blank" rel="noopener noreferrer" className="hover:underline">{a.title}</a>
+                    <StatusBadge status={a.status} publishedAt={a.publishedAt} />
                   </span>
                 </td>
                 <td className="px-4 py-2.5 text-xs">{a.category}</td>
