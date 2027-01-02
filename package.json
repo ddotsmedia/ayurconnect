@@ -25,10 +25,10 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "turbo": "^2.11.18"
+    "turbo": "^2.11.19"
   },
   "dependencies": {
-    "@sentry/nextjs": "^11.29.0",
+    "@sentry/nextjs": "^11.30.0",
     "@sentry/node": "^10.78.3",
     "express-rate-limit": "^8.7.6",
     "xss": "^1.0.17",
