@@ -53,8 +53,7 @@ export function registerJobDigestCron(fastify: FastifyInstance): ScheduledTask |
     } catch (err) {
       fastify.log.error({ err }, '[jobDigest] cron error')
     }
-  }, { scheduled: false })
-  task.start()
+  })
   fastify.log.info(`[jobDigest] cron started on schedule ${SCHEDULE}`)
   return task
 }
