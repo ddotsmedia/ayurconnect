@@ -26,5 +26,7 @@ export default fp(async (fastify) => {
   await fastify.register(cors, {
     origin: origins,
     credentials: true,
+    // @fastify/cors 11 narrowed the default to GET,HEAD,POST; keep edits and deletes working.
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE'],
   })
 }, { name: 'cors' })
